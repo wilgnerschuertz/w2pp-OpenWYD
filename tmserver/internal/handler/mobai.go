@@ -39,11 +39,14 @@ const (
 // tile), roaming/segments/summons, and the player death/resurrection flow (a
 // player dropped to 0 HP just stops being a valid target).
 func (d *Dispatcher) Tick(w *world.World) {
-	// One bump per tick, up front: both regenPlayers (natural-regen phase) and
-	// sweepAffects (per-player stagger) read this counter, and regenPlayers runs
-	// first, so it cannot live inside either sweep.
-	d.tickCount++
-	d.ensureGuildStateLoaded(w)
+	// Movement/targeting runs on the fast visual pulse. All legacy one-second
+	// timers retain their original cadence through tickCount below.
+	d.pulseCount++
+	perSecond := d.pulseCount%d.ticksPerSecond == 0
+	if perSecond {
+		d.tickCount++
+		d.ensureGuildStateLoaded(w)
+	}
 
 	// Dormancy gate: snapshot the (few) in-play player positions once, so the
 	// ~10k idle mobs far from any player skip the 81-cell aggro scan. The scratch
@@ -93,6 +96,9 @@ func (d *Dispatcher) Tick(w *world.World) {
 			d.mobBattle(w, id, e)
 		}
 	})
+	if !perSecond {
+		return
+	}
 	d.guardQuest256Areas(w)
 	d.regenPlayers(w)
 	d.sweepAffects(w)
@@ -868,6 +874,9 @@ func setSegment(e *world.Entity) int {
 // tick. The AttackRun&0xF gate (a mob flagged to never reposition) is not
 // modeled — UNVERIFIED which templates carry it.
 func (d *Dispatcher) mobRetreat(w *world.World, id int, e, target *world.Entity) {
+	if !mobMayMove(d, w, e) {
+		return
+	}
 	nx, ny := e.X, e.Y
 	if target.X > e.X {
 		nx -= int16(1 + w.Rand().Intn(2))
@@ -897,6 +906,7 @@ func (d *Dispatcher) mobRetreat(w *world.World, id int, e, target *world.Entity)
 	}
 	oldX, oldY := e.X, e.Y
 	w.SetEntityPos(id, nx, ny)
+	e.LastMoveTick = w.Now()
 
 	body := protocol.MsgActionBody{PosX: oldX, PosY: oldY, Speed: 2, TargetX: nx, TargetY: ny}
 	d.moveMulticast(w, id, oldX, oldY, protocol.MsgAction, body.Encode())
@@ -954,6 +964,9 @@ func (d *Dispatcher) mobStep(w *world.World, id int, e, target *world.Entity) {
 // If the chosen cell is occupied the mob holds position this tick rather than
 // stacking on another entity (the pMobGrid check in GetTargetPos).
 func (d *Dispatcher) stepToward(w *world.World, id int, e *world.Entity, tx, ty int16) bool {
+	if !mobMayMove(d, w, e) {
+		return false
+	}
 	var nx, ny int16
 	if d.heights != nil {
 		rx, ry, moved := route.Next(d.heights, int(e.X), int(e.Y), int(tx), int(ty), 1)
@@ -973,10 +986,26 @@ func (d *Dispatcher) stepToward(w *world.World, id int, e *world.Entity, tx, ty 
 	}
 	oldX, oldY := e.X, e.Y
 	w.SetEntityPos(id, nx, ny)
+	e.LastMoveTick = w.Now()
 
 	body := protocol.MsgActionBody{PosX: oldX, PosY: oldY, Speed: 2, TargetX: nx, TargetY: ny}
 	d.moveMulticast(w, id, oldX, oldY, protocol.MsgAction, body.Encode())
 	return true
+}
+
+func mobMayMove(d *Dispatcher, w *world.World, e *world.Entity) bool {
+	if e == nil {
+		return false
+	}
+	interval := e.Behavior.MoveIntervalMS
+	if interval <= 0 && d.ticksPerSecond > 1 {
+		interval = 500
+	}
+	if interval <= 0 {
+		return true
+	}
+	now := w.Now()
+	return e.LastMoveTick == 0 || now-e.LastMoveTick >= uint32(interval)
 }
 
 // step returns the unit move (-1/0/+1) toward a delta, for an 8-direction step.

@@ -187,6 +187,7 @@ type Entity struct {
 	Target         int
 	EnemyList      [protocol.MaxTarget]int
 	AtkTick        uint32
+	LastMoveTick   uint32
 	SpawnX, SpawnY int16
 	Range          int16
 

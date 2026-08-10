@@ -34,6 +34,9 @@ type Config struct {
 	ServerIndex   int              // legacy guild id high bits (server_index * 4096)
 	Log           *slog.Logger     // default slog.Default()
 	Now           func() time.Time // wall clock for calendar-gated guild ops
+	// TicksPerSecond controls cadence compensation when the world receives a
+	// faster visual-AI pulse. Zero keeps the legacy one-second unit for tests.
+	TicksPerSecond int
 
 	// CombineFamilies overrides the per-Type combine recipe/rate logic. When nil,
 	// UNVERIFIED placeholders are installed (every recipe reports "no match").
@@ -159,13 +162,15 @@ type Dispatcher struct {
 	heights         *content.Grid                // baked walkability grid (mob pathfinding)
 	now             func() time.Time             // wall clock for calendar-gated guild ops
 	tickCount       int                          // loop-only tick counter (affect sweep phase)
-	serverIndex     int                          // legacy guild id high bits
-	guildZones      [5]world.GuildZone           // loop-owned city/guild-zone cache
-	taxChangedAt    [5]time.Time                 // day each zone's guildtax last changed (one change/day, lote2-chat.md)
-	guildWars       map[uint16]uint16            // directed guild -> current war target
-	guildAllies     map[uint16]uint16            // directed guild -> current ally target
-	towerState      world.GuildTowerState        // loop-owned GTorre ownership cache
-	castleState     world.CastleQuestState       // loop-owned Castle/Zakum state cache
+	pulseCount      int                          // every visual-AI pulse
+	ticksPerSecond  int
+	serverIndex     int                    // legacy guild id high bits
+	guildZones      [5]world.GuildZone     // loop-owned city/guild-zone cache
+	taxChangedAt    [5]time.Time           // day each zone's guildtax last changed (one change/day, lote2-chat.md)
+	guildWars       map[uint16]uint16      // directed guild -> current war target
+	guildAllies     map[uint16]uint16      // directed guild -> current ally target
+	towerState      world.GuildTowerState  // loop-owned GTorre ownership cache
+	castleState     world.CastleQuestState // loop-owned Castle/Zakum state cache
 	castleQuests    []content.CastleQuest
 	castleParty     [world.MaxParty + 1]int
 	guildStateLoad  bool // guild persistence boot snapshot has been applied
@@ -257,6 +262,9 @@ func New(cfg Config) *Dispatcher {
 	if cfg.EventRNGSeed == 0 {
 		cfg.EventRNGSeed = worldEventRNGSeed
 	}
+	if cfg.TicksPerSecond <= 0 {
+		cfg.TicksPerSecond = 1
+	}
 	d := &Dispatcher{
 		cfg:              cfg,
 		log:              cfg.Log,
@@ -280,6 +288,7 @@ func New(cfg Config) *Dispatcher {
 		spells:           cfg.Spells,
 		heights:          cfg.Heights,
 		now:              cfg.Now,
+		ticksPerSecond:   cfg.TicksPerSecond,
 		serverIndex:      cfg.ServerIndex,
 		guildWars:        make(map[uint16]uint16),
 		guildAllies:      make(map[uint16]uint16),
