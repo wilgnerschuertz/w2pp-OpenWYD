@@ -27,6 +27,7 @@ const rankingClient = new api.RankingWebService(webAddress, grpc.credentials.cre
 const characterClient = new api.CharacterWebService(webAddress, grpc.credentials.createInsecure())
 const mobAdminClient = new api.MobTemplateAdminService(webAddress, grpc.credentials.createInsecure())
 const npcAdminClient = new api.NpcAdminService(webAddress, grpc.credentials.createInsecure())
+const moderationClient = new api.AccountModerationService(webAddress, grpc.credentials.createInsecure())
 const sessions = new Map()
 
 function rpc(client, method, payload) {
@@ -169,6 +170,27 @@ app.put('/api/admin/mobs/:template', requireAdmin, async (req, res) => {
 app.get('/api/admin/drops', requireAdmin, async (req, res) => {
   try { const reply = await rpc(npcAdminClient, 'listMobDrops', { moderatorId: req.session.accountId, mobQuery: req.query.q || '' }); res.json({ mobs: reply.mobs || [] }) }
   catch { res.status(502).json({ error: 'Não foi possível consultar os drops.' }) }
+})
+
+app.get('/api/admin/accounts', requireAdmin, async (req, res) => {
+  try {
+    const reply = await rpc(moderationClient, 'listModerationAccounts', { moderatorId: req.session.accountId, query: req.query.q || '' })
+    if (reply.result !== 'ADMIN_RESULT_OK') { res.status(400).json({ error: 'Consulta recusada pelo servidor.' }); return }
+    res.json({ accounts: reply.accounts || [] })
+  } catch { res.status(502).json({ error: 'NÃ£o foi possÃ­vel consultar as contas.' }) }
+})
+
+const moderationActions = { ban_3h: 'ACCOUNT_MODERATION_ACTION_BAN_3H', ban_1d: 'ACCOUNT_MODERATION_ACTION_BAN_1D', ban_3d: 'ACCOUNT_MODERATION_ACTION_BAN_3D', ban_permanent: 'ACCOUNT_MODERATION_ACTION_BAN_PERMANENT', unban: 'ACCOUNT_MODERATION_ACTION_UNBAN' }
+
+app.post('/api/admin/accounts/:accountId/moderation', requireAdmin, async (req, res) => {
+  const action = moderationActions[req.body.action]
+  const accountId = Number(req.params.accountId)
+  if (!action || !Number.isSafeInteger(accountId) || accountId <= 0) { res.status(400).json({ error: 'AÃ§Ã£o ou conta invÃ¡lida.' }); return }
+  try {
+    const reply = await rpc(moderationClient, 'moderateAccount', { moderatorId: req.session.accountId, accountId, action })
+    if (reply.result !== 'ADMIN_RESULT_OK') { res.status(400).json({ error: 'A operaÃ§Ã£o foi recusada pelo servidor.' }); return }
+    res.json({ account: reply.account })
+  } catch { res.status(502).json({ error: 'NÃ£o foi possÃ­vel atualizar o bloqueio da conta.' }) }
 })
 
 app.use(express.static(staticDir))

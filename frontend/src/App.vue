@@ -18,7 +18,8 @@ const mobRule = ref(null)
 const adminDrops = ref([])
 const adminMessage = ref('')
 const adminTab = ref('mobs')
-const onlinePlayers = ref([])
+const moderationAccounts = ref([])
+const moderationQuery = ref('')
 
 const title = computed(() => (mode.value === 'login' ? 'Entre no seu destino' : 'Crie sua jornada'))
 
@@ -67,18 +68,18 @@ async function loadDrops() {
   try { adminDrops.value = (await api.adminDrops(selectedMob.value)).mobs } catch (error) { adminMessage.value = error.message }
 }
 
-async function loadOnlinePlayers() {
-  try { onlinePlayers.value = (await api.adminOnlinePlayers()).players || [] } catch (error) { adminMessage.value = error.message }
+async function loadModerationAccounts() {
+  try { moderationAccounts.value = (await api.adminAccounts(moderationQuery.value)).accounts || [] } catch (error) { adminMessage.value = error.message }
 }
 
-async function playerAction(accountId, action) {
-  try { await api.adminPlayerAction(accountId, action); await loadOnlinePlayers(); adminMessage.value = 'Ação aplicada.' } catch (error) { adminMessage.value = error.message }
+async function accountAction(accountId, action) {
+  try { await api.adminAccountAction(accountId, action); await loadModerationAccounts(); adminMessage.value = 'Bloqueio atualizado.' } catch (error) { adminMessage.value = error.message }
 }
 
 onMounted(async () => {
   try {
     await Promise.all([auth.restore(), loadPublicData()])
-    if (auth.authenticated) { await loadCharacters(); await loadAdmin(); if (auth.session?.role === 'admin') await loadOnlinePlayers() }
+    if (auth.authenticated) { await loadCharacters(); await loadAdmin(); if (auth.session?.role === 'admin') await loadModerationAccounts() }
   } catch (error) {
     dataError.value = 'O portal não conseguiu carregar os dados do servidor.'
   }
@@ -144,9 +145,10 @@ onMounted(async () => {
     </section>
 
     <section v-if="auth.authenticated && auth.session.role === 'admin'" class="panel admin-panel">
-      <div class="panel-heading"><p class="eyebrow">ADMINISTRAÇÃO</p><h2>Jogadores online</h2><button class="secondary compact" @click="loadOnlinePlayers">Atualizar</button></div>
-      <p v-if="onlinePlayers.length === 0" class="empty">Nenhum jogador conectado.</p>
-      <ul v-else class="characters"><li v-for="player in onlinePlayers" :key="player.accountId"><div><b>{{ player.characterName }}</b><small>{{ player.accountName }} · nível {{ player.level }}</small></div><div class="player-actions"><button @click="playerAction(player.accountId, 'disconnect')">Desconectar</button><button @click="playerAction(player.accountId, 'ban_3h')">Ban 3h</button><button @click="playerAction(player.accountId, 'ban_1d')">Ban 1d</button><button @click="playerAction(player.accountId, 'ban_3d')">Ban 3d</button><button @click="playerAction(player.accountId, player.banned ? 'unban' : 'ban_permanent')">{{ player.banned ? 'Unban' : 'Ban permanente' }}</button></div></li></ul>
+      <div class="panel-heading"><p class="eyebrow">ADMINISTRAÇÃO</p><h2>Bloqueio de contas</h2><button class="secondary compact" @click="loadModerationAccounts">Atualizar</button></div>
+      <div class="admin-toolbar"><input v-model.trim="moderationQuery" placeholder="Filtrar por conta" @keyup.enter="loadModerationAccounts" /><button class="secondary" @click="loadModerationAccounts">Buscar</button></div>
+      <p v-if="moderationAccounts.length === 0" class="empty">Nenhuma conta encontrada.</p>
+      <ul v-else class="characters"><li v-for="account in moderationAccounts" :key="account.accountId"><div><b>{{ account.characterName || account.accountName }}</b><small>{{ account.accountName }} · nível {{ account.level }}<template v-if="account.permanentlyBlocked"> · ban permanente</template><template v-else-if="account.blockedUntil"> · ban até {{ new Date(account.blockedUntil).toLocaleString() }}</template></small></div><div class="player-actions"><button @click="accountAction(account.accountId, 'ban_3h')">Ban 3h</button><button @click="accountAction(account.accountId, 'ban_1d')">Ban 1d</button><button @click="accountAction(account.accountId, 'ban_3d')">Ban 3d</button><button @click="accountAction(account.accountId, 'ban_permanent')">Ban permanente</button><button v-if="account.blocked" @click="accountAction(account.accountId, 'unban')">Unban</button></div></li></ul>
     </section>
   </main>
 </template>

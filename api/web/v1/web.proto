@@ -206,6 +206,51 @@ enum AdminResult {
 
 message AdminAck { AdminResult result = 1; }
 
+// AccountModerationService is the administrator-only account-ban surface used
+// by the portal. It changes durable login eligibility; disconnecting an
+// already connected game session remains a tmServer concern.
+service AccountModerationService {
+  rpc ListModerationAccounts(ListModerationAccountsRequest) returns (ListModerationAccountsResponse);
+  rpc ModerateAccount(ModerateAccountRequest) returns (ModerateAccountResponse);
+}
+
+enum AccountModerationAction {
+  ACCOUNT_MODERATION_ACTION_UNSPECIFIED = 0;
+  ACCOUNT_MODERATION_ACTION_BAN_3H = 1;
+  ACCOUNT_MODERATION_ACTION_BAN_1D = 2;
+  ACCOUNT_MODERATION_ACTION_BAN_3D = 3;
+  ACCOUNT_MODERATION_ACTION_BAN_PERMANENT = 4;
+  ACCOUNT_MODERATION_ACTION_UNBAN = 5;
+}
+
+message ModerationAccount {
+  int64 account_id = 1;
+  string account_name = 2;
+  string character_name = 3;
+  int32 level = 4;
+  bool permanently_blocked = 5;
+  string blocked_until = 6; // RFC 3339 UTC; empty when no temporary ban exists
+  bool blocked = 7; // effective state at response time
+}
+
+message ListModerationAccountsRequest {
+  int64 moderator_id = 1;
+  string query = 2;
+}
+message ListModerationAccountsResponse {
+  AdminResult result = 1;
+  repeated ModerationAccount accounts = 2;
+}
+message ModerateAccountRequest {
+  int64 moderator_id = 1;
+  int64 account_id = 2;
+  AccountModerationAction action = 3;
+}
+message ModerateAccountResponse {
+  AdminResult result = 1;
+  ModerationAccount account = 2;
+}
+
 // AdminNpcShopItem mirrors the DB shop slot; price is global, not per-slot.
 message AdminNpcShopItem {
   int32 slot = 1;

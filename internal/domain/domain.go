@@ -5,6 +5,8 @@
 // normalized into slices; empty item slots (sIndex==0) are dropped.
 package domain
 
+import "time"
+
 // Account is one migrated account with its characters and shared cargo.
 //
 // Secrets are stored ONLY as hashes: PassHash, PinHash and BlockPassHash are
@@ -28,6 +30,17 @@ type Account struct {
 	YearDay       int32
 	Characters    []Character
 	Cargo         []Item // owner_kind = account_cargo
+}
+
+// ModerationAccount is the admin-safe projection of an account's current ban
+// state and its highest-level character for the web moderation panel.
+type ModerationAccount struct {
+	ID           int64
+	Name         string
+	Character    string
+	Level        int32
+	IsBlocked    bool
+	BlockedUntil *time.Time
 }
 
 // Character is one of an account's up to four characters.

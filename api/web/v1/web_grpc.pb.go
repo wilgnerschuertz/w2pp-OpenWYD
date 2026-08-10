@@ -1074,6 +1074,155 @@ var NpcAdminService_ServiceDesc = grpc.ServiceDesc{
 }
 
 const (
+	AccountModerationService_ListModerationAccounts_FullMethodName = "/web.v1.AccountModerationService/ListModerationAccounts"
+	AccountModerationService_ModerateAccount_FullMethodName        = "/web.v1.AccountModerationService/ModerateAccount"
+)
+
+// AccountModerationServiceClient is the client API for AccountModerationService service.
+//
+// For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
+//
+// AccountModerationService is the administrator-only account-ban surface used
+// by the portal. It changes durable login eligibility; disconnecting an
+// already connected game session remains a tmServer concern.
+type AccountModerationServiceClient interface {
+	ListModerationAccounts(ctx context.Context, in *ListModerationAccountsRequest, opts ...grpc.CallOption) (*ListModerationAccountsResponse, error)
+	ModerateAccount(ctx context.Context, in *ModerateAccountRequest, opts ...grpc.CallOption) (*ModerateAccountResponse, error)
+}
+
+type accountModerationServiceClient struct {
+	cc grpc.ClientConnInterface
+}
+
+func NewAccountModerationServiceClient(cc grpc.ClientConnInterface) AccountModerationServiceClient {
+	return &accountModerationServiceClient{cc}
+}
+
+func (c *accountModerationServiceClient) ListModerationAccounts(ctx context.Context, in *ListModerationAccountsRequest, opts ...grpc.CallOption) (*ListModerationAccountsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListModerationAccountsResponse)
+	err := c.cc.Invoke(ctx, AccountModerationService_ListModerationAccounts_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *accountModerationServiceClient) ModerateAccount(ctx context.Context, in *ModerateAccountRequest, opts ...grpc.CallOption) (*ModerateAccountResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ModerateAccountResponse)
+	err := c.cc.Invoke(ctx, AccountModerationService_ModerateAccount_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// AccountModerationServiceServer is the server API for AccountModerationService service.
+// All implementations must embed UnimplementedAccountModerationServiceServer
+// for forward compatibility.
+//
+// AccountModerationService is the administrator-only account-ban surface used
+// by the portal. It changes durable login eligibility; disconnecting an
+// already connected game session remains a tmServer concern.
+type AccountModerationServiceServer interface {
+	ListModerationAccounts(context.Context, *ListModerationAccountsRequest) (*ListModerationAccountsResponse, error)
+	ModerateAccount(context.Context, *ModerateAccountRequest) (*ModerateAccountResponse, error)
+	mustEmbedUnimplementedAccountModerationServiceServer()
+}
+
+// UnimplementedAccountModerationServiceServer must be embedded to have
+// forward compatible implementations.
+//
+// NOTE: this should be embedded by value instead of pointer to avoid a nil
+// pointer dereference when methods are called.
+type UnimplementedAccountModerationServiceServer struct{}
+
+func (UnimplementedAccountModerationServiceServer) ListModerationAccounts(context.Context, *ListModerationAccountsRequest) (*ListModerationAccountsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListModerationAccounts not implemented")
+}
+func (UnimplementedAccountModerationServiceServer) ModerateAccount(context.Context, *ModerateAccountRequest) (*ModerateAccountResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ModerateAccount not implemented")
+}
+func (UnimplementedAccountModerationServiceServer) mustEmbedUnimplementedAccountModerationServiceServer() {
+}
+func (UnimplementedAccountModerationServiceServer) testEmbeddedByValue() {}
+
+// UnsafeAccountModerationServiceServer may be embedded to opt out of forward compatibility for this service.
+// Use of this interface is not recommended, as added methods to AccountModerationServiceServer will
+// result in compilation errors.
+type UnsafeAccountModerationServiceServer interface {
+	mustEmbedUnimplementedAccountModerationServiceServer()
+}
+
+func RegisterAccountModerationServiceServer(s grpc.ServiceRegistrar, srv AccountModerationServiceServer) {
+	// If the following call pancis, it indicates UnimplementedAccountModerationServiceServer was
+	// embedded by pointer and is nil.  This will cause panics if an
+	// unimplemented method is ever invoked, so we test this at initialization
+	// time to prevent it from happening at runtime later due to I/O.
+	if t, ok := srv.(interface{ testEmbeddedByValue() }); ok {
+		t.testEmbeddedByValue()
+	}
+	s.RegisterService(&AccountModerationService_ServiceDesc, srv)
+}
+
+func _AccountModerationService_ListModerationAccounts_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListModerationAccountsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AccountModerationServiceServer).ListModerationAccounts(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AccountModerationService_ListModerationAccounts_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AccountModerationServiceServer).ListModerationAccounts(ctx, req.(*ListModerationAccountsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AccountModerationService_ModerateAccount_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ModerateAccountRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AccountModerationServiceServer).ModerateAccount(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AccountModerationService_ModerateAccount_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AccountModerationServiceServer).ModerateAccount(ctx, req.(*ModerateAccountRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+// AccountModerationService_ServiceDesc is the grpc.ServiceDesc for AccountModerationService service.
+// It's only intended for direct use with grpc.RegisterService,
+// and not to be introspected or modified (even as a copy)
+var AccountModerationService_ServiceDesc = grpc.ServiceDesc{
+	ServiceName: "web.v1.AccountModerationService",
+	HandlerType: (*AccountModerationServiceServer)(nil),
+	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "ListModerationAccounts",
+			Handler:    _AccountModerationService_ListModerationAccounts_Handler,
+		},
+		{
+			MethodName: "ModerateAccount",
+			Handler:    _AccountModerationService_ModerateAccount_Handler,
+		},
+	},
+	Streams:  []grpc.StreamDesc{},
+	Metadata: "api/web/v1/web.proto",
+}
+
+const (
 	MobTemplateAdminService_ListMobTemplates_FullMethodName      = "/web.v1.MobTemplateAdminService/ListMobTemplates"
 	MobTemplateAdminService_GetMobTemplateStat_FullMethodName    = "/web.v1.MobTemplateAdminService/GetMobTemplateStat"
 	MobTemplateAdminService_UpsertMobTemplateStat_FullMethodName = "/web.v1.MobTemplateAdminService/UpsertMobTemplateStat"

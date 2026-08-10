@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/jeanluca/w2pp-openwyd/internal/domain"
 )
@@ -123,6 +124,80 @@ func (s *Store) SetTemporaryBanByID(ctx context.Context, accountID int64, until 
 		`UPDATE account SET blocked_until = $2 WHERE id = $1`, accountID, until)
 	if err != nil {
 		return fmt.Errorf("store: set temporary ban account=%d: %w", accountID, err)
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+// ListModerationAccounts returns a bounded admin projection. Each account is
+// represented by its highest-level character when it has one.
+func (s *Store) ListModerationAccounts(ctx context.Context, query string) ([]domain.ModerationAccount, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT a.id, a.name, COALESCE(c.name, ''), COALESCE(c.level, 0), a.is_blocked, a.blocked_until
+		  FROM account a
+		  LEFT JOIN LATERAL (
+			SELECT name, level FROM character WHERE account_id = a.id ORDER BY level DESC, slot LIMIT 1
+		  ) c ON true
+		 WHERE a.name ILIKE '%' || $1 || '%'
+		 ORDER BY a.name
+		 LIMIT 100`, query)
+	if err != nil {
+		return nil, fmt.Errorf("store: list moderation accounts: %w", err)
+	}
+	defer rows.Close()
+
+	var accounts []domain.ModerationAccount
+	for rows.Next() {
+		var account domain.ModerationAccount
+		if err := rows.Scan(&account.ID, &account.Name, &account.Character, &account.Level, &account.IsBlocked, &account.BlockedUntil); err != nil {
+			return nil, fmt.Errorf("store: scan moderation account: %w", err)
+		}
+		accounts = append(accounts, account)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("store: list moderation accounts: %w", err)
+	}
+	return accounts, nil
+}
+
+// ModerationAccountByID returns the same account projection used by the panel
+// without the list endpoint's pagination limit.
+func (s *Store) ModerationAccountByID(ctx context.Context, accountID int64) (domain.ModerationAccount, error) {
+	var account domain.ModerationAccount
+	err := s.pool.QueryRow(ctx, `
+		SELECT a.id, a.name, COALESCE(c.name, ''), COALESCE(c.level, 0), a.is_blocked, a.blocked_until
+		  FROM account a
+		  LEFT JOIN LATERAL (
+			SELECT name, level FROM character WHERE account_id = a.id ORDER BY level DESC, slot LIMIT 1
+		  ) c ON true
+		 WHERE a.id = $1`, accountID).
+		Scan(&account.ID, &account.Name, &account.Character, &account.Level, &account.IsBlocked, &account.BlockedUntil)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return domain.ModerationAccount{}, ErrNotFound
+	}
+	if err != nil {
+		return domain.ModerationAccount{}, fmt.Errorf("store: moderation account id=%d: %w", accountID, err)
+	}
+	return account, nil
+}
+
+// SetModerationBan updates the durable ban state in one statement. A temporary
+// ban never clears a permanent one; only the explicit unban action can do that.
+func (s *Store) SetModerationBan(ctx context.Context, accountID int64, permanent bool, until *time.Time, clear bool) error {
+	var tag pgconn.CommandTag
+	var err error
+	switch {
+	case clear:
+		tag, err = s.pool.Exec(ctx, `UPDATE account SET is_blocked = false, blocked_until = NULL WHERE id = $1`, accountID)
+	case permanent:
+		tag, err = s.pool.Exec(ctx, `UPDATE account SET is_blocked = true, blocked_until = NULL WHERE id = $1`, accountID)
+	default:
+		tag, err = s.pool.Exec(ctx, `UPDATE account SET blocked_until = $2 WHERE id = $1`, accountID, until)
+	}
+	if err != nil {
+		return fmt.Errorf("store: set moderation ban account=%d: %w", accountID, err)
 	}
 	if tag.RowsAffected() == 0 {
 		return ErrNotFound
