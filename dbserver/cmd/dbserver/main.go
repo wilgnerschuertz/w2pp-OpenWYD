@@ -100,6 +100,11 @@ func main() {
 			logger.Error("import-item-catalog failed", "err", err)
 			os.Exit(1)
 		}
+	case "import-rates":
+		if err := runImportRates(os.Args[2:], logger); err != nil {
+			logger.Error("import-rates failed", "err", err)
+			os.Exit(1)
+		}
 	case "export-skilldata":
 		if err := runExportSkillData(os.Args[2:], logger); err != nil {
 			logger.Error("export-skilldata failed", "err", err)
@@ -122,6 +127,7 @@ func usage() {
 	fmt.Fprintln(os.Stderr, "  dbserver import-prime-savebuff -dir <TMSrv/run/SaveBuff> -dsn <postgres-url>")
 	fmt.Fprintln(os.Stderr, "  dbserver import-mob-generators -file <TMSrv/run/NPCGener.txt> -dsn <postgres-url>")
 	fmt.Fprintln(os.Stderr, "  dbserver import-item-catalog -file <Common/ItemList.csv> -dsn <postgres-url>")
+	fmt.Fprintln(os.Stderr, "  dbserver import-rates -comp <Common/Settings/CompRate.txt> -sanc <Common/Settings/SancRate.txt> -dsn <postgres-url>")
 	fmt.Fprintln(os.Stderr, "  dbserver export-skilldata -base <client/SkillData.bin> -out <SkillData.bin> -dsn <postgres-url>")
 }
 
@@ -1085,6 +1091,85 @@ func ensureSkillCatalog(ctx context.Context, st *store.Store, path string) error
 	if err := st.UpsertSkillDefinitions(ctx, defs); err != nil {
 		return fmt.Errorf("seed skill catalog: %w", err)
 	}
+	return nil
+}
+
+func runImportRates(args []string, logger *slog.Logger) error {
+	fs := flag.NewFlagSet("import-rates", flag.ContinueOnError)
+	compPath := fs.String("comp", "", "path to CompRate.txt")
+	sancPath := fs.String("sanc", "", "path to SancRate.txt")
+	dsn := fs.String("dsn", envOr("W2PP_DB_DSN", ""), "PostgreSQL DSN")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *compPath == "" || *sancPath == "" || *dsn == "" {
+		return fmt.Errorf("-comp, -sanc and -dsn are required")
+	}
+	parse := func(path string) ([][]string, error) {
+		f, err := os.Open(path)
+		if err != nil {
+			return nil, err
+		}
+		defer f.Close()
+		var rows [][]string
+		sc := bufio.NewScanner(f)
+		for sc.Scan() {
+			if fields := strings.Fields(sc.Text()); len(fields) == 3 {
+				rows = append(rows, fields)
+			}
+		}
+		return rows, sc.Err()
+	}
+	comp, err := parse(*compPath)
+	if err != nil {
+		return fmt.Errorf("read CompRate: %w", err)
+	}
+	sanc, err := parse(*sancPath)
+	if err != nil {
+		return fmt.Errorf("read SancRate: %w", err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	defer cancel()
+	pool, err := pgxpool.New(ctx, *dsn)
+	if err != nil {
+		return fmt.Errorf("connect: %w", err)
+	}
+	defer pool.Close()
+	if err := store.Migrate(ctx, pool); err != nil {
+		return err
+	}
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	for _, row := range comp {
+		rate, e := strconv.Atoi(row[2])
+		if e != nil || rate < 0 || rate > 100 {
+			continue
+		}
+		if _, e = tx.Exec(ctx, `INSERT INTO game_combine_rate (family,rate_key,success_rate) VALUES ($1,$2,$3) ON CONFLICT (family,rate_key) DO UPDATE SET success_rate=EXCLUDED.success_rate,updated_at=now()`, row[0], row[1], rate); e != nil {
+			return e
+		}
+	}
+	for _, row := range sanc {
+		idx, e1 := strconv.Atoi(row[1])
+		rate, e2 := strconv.Atoi(row[2])
+		if e1 != nil || e2 != nil || idx < 0 || idx > 11 || rate < 0 || rate > 100 {
+			continue
+		}
+		anvil := strings.ToUpper(row[0])
+		if anvil == "ÂMAGO" || anvil == "Ã‚MAGO" {
+			anvil = "AMAGO"
+		}
+		if _, e1 = tx.Exec(ctx, `INSERT INTO game_refine_rate (anvil,level_index,success_rate) VALUES ($1,$2,$3) ON CONFLICT (anvil,level_index) DO UPDATE SET success_rate=EXCLUDED.success_rate,updated_at=now()`, anvil, idx, rate); e1 != nil {
+			return e1
+		}
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return err
+	}
+	logger.Info("combine/refine rates imported", "combine", len(comp), "refine", len(sanc))
 	return nil
 }
 
