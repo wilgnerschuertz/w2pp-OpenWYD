@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"net/mail"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgconn"
 
@@ -116,7 +117,7 @@ func (s *Service) Verify(ctx context.Context, name, password string) (ok bool, a
 	if !match {
 		return false, 0, false, "", nil
 	}
-	return true, auth.ID, auth.IsBlocked, auth.Role, nil
+	return true, auth.ID, auth.Blocked(time.Now()), auth.Role, nil
 }
 
 // validName enforces the 4–12 ASCII-alphanumeric login rule on an already

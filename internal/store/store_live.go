@@ -25,10 +25,18 @@ var ErrConflict = errors.New("store: conflict")
 // id, the stored argon2id password hash and the blocked flag. The caller
 // verifies the password (store never sees plaintext beyond the hash).
 type AccountAuth struct {
-	ID        int64
-	PassHash  string
-	IsBlocked bool
-	Role      string // account.role ('player'/'moderator'/'admin'); web-only UI gate
+	ID           int64
+	PassHash     string
+	IsBlocked    bool
+	BlockedUntil *time.Time
+	Role         string // account.role ('player'/'moderator'/'admin'); web-only UI gate
+}
+
+// Blocked reports whether a permanent or currently active temporary ban denies
+// access. The database clock is used when a ban is written; this comparison is
+// intentionally repeated at every login so expiry needs no background job.
+func (a AccountAuth) Blocked(now time.Time) bool {
+	return a.IsBlocked || (a.BlockedUntil != nil && a.BlockedUntil.After(now))
 }
 
 // AccountByName fetches the auth row for a canonical (lowercase) account name.
@@ -36,8 +44,8 @@ type AccountAuth struct {
 func (s *Store) AccountByName(ctx context.Context, name string) (AccountAuth, error) {
 	var a AccountAuth
 	err := s.pool.QueryRow(ctx,
-		`SELECT id, pass_hash, is_blocked, role FROM account WHERE name = $1`, name).
-		Scan(&a.ID, &a.PassHash, &a.IsBlocked, &a.Role)
+		`SELECT id, pass_hash, is_blocked, blocked_until, role FROM account WHERE name = $1`, name).
+		Scan(&a.ID, &a.PassHash, &a.IsBlocked, &a.BlockedUntil, &a.Role)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return AccountAuth{}, ErrNotFound
 	}
@@ -52,8 +60,8 @@ func (s *Store) AccountByName(ctx context.Context, name string) (AccountAuth, er
 func (s *Store) AccountAuthByID(ctx context.Context, id int64) (AccountAuth, error) {
 	a := AccountAuth{ID: id}
 	err := s.pool.QueryRow(ctx,
-		`SELECT pass_hash, is_blocked FROM account WHERE id = $1`, id).
-		Scan(&a.PassHash, &a.IsBlocked)
+		`SELECT pass_hash, is_blocked, blocked_until FROM account WHERE id = $1`, id).
+		Scan(&a.PassHash, &a.IsBlocked, &a.BlockedUntil)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return AccountAuth{}, ErrNotFound
 	}
@@ -100,6 +108,21 @@ func (s *Store) SetBlockedByName(ctx context.Context, name string, blocked bool)
 		`UPDATE account SET is_blocked = $2 WHERE name = $1`, name, blocked)
 	if err != nil {
 		return fmt.Errorf("store: set blocked %q: %w", name, err)
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+// SetTemporaryBanByID grants a ban until the supplied timestamp. A nil expiry
+// clears only the temporary ban and deliberately leaves is_blocked untouched.
+// Permanent bans must continue to use SetBlockedByName.
+func (s *Store) SetTemporaryBanByID(ctx context.Context, accountID int64, until *time.Time) error {
+	tag, err := s.pool.Exec(ctx,
+		`UPDATE account SET blocked_until = $2 WHERE id = $1`, accountID, until)
+	if err != nil {
+		return fmt.Errorf("store: set temporary ban account=%d: %w", accountID, err)
 	}
 	if tag.RowsAffected() == 0 {
 		return ErrNotFound

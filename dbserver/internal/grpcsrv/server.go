@@ -6,6 +6,7 @@ package grpcsrv
 import (
 	"context"
 	"errors"
+	"time"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -83,7 +84,7 @@ func (s *Server) AccountLogin(ctx context.Context, req *dbv1.AccountLoginRequest
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "account lookup: %v", err)
 	}
-	if auth.IsBlocked {
+	if auth.Blocked(time.Now()) {
 		return &dbv1.AccountLoginResponse{Result: dbv1.LoginResult_LOGIN_RESULT_BLOCKED}, nil
 	}
 	ok, err := secret.VerifySecret(req.GetPassword(), auth.PassHash)
