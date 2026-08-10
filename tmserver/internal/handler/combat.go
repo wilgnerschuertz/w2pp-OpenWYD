@@ -25,7 +25,7 @@ const (
 	// normal attack is rendered as two equal hits. AttackRun cannot represent
 	// values above 150 because its high nibble is only four bits, so this rule
 	// must use the uncapped score value instead of the byte sent to the client.
-	doubleHitAttackSpeed = 200
+	doubleHitAttackSpeed = 199
 )
 
 // attack handles _MSG_Attack / _MSG_AttackOne / _MSG_AttackTwo (0x0367/039D/039E),
@@ -376,10 +376,10 @@ func (d *Dispatcher) attack(w *world.World, s *world.Session, h protocol.Header,
 	}
 }
 
-// hasDoubleMeleeHit reports whether a player exceeds the 200% attack-speed
+// hasDoubleMeleeHit reports whether a player reaches the 199% attack-speed
 // threshold. NPC speed stays governed by its template and never gets this rule.
 func hasDoubleMeleeHit(e *world.Entity) bool {
-	return world.IsPlayer(e.ID) && effectiveAttackSpeed(e) > doubleHitAttackSpeed
+	return world.IsPlayer(e.ID) && effectiveAttackSpeed(e) >= doubleHitAttackSpeed
 }
 
 // splitDamage divides one resolved damage value into two displayed hits while

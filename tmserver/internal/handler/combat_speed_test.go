@@ -14,8 +14,8 @@ func TestHasDoubleMeleeHit(t *testing.T) {
 		aff  int32
 		want bool
 	}{
-		{"exactly 200 percent does not split", 1, 150, false},
-		{"above 200 percent splits", 1, 151, true},
+		{"198 percent does not split", 1, 148, false},
+		{"exactly 199 percent splits", 1, 149, true},
 		{"npc speed does not split", world.MaxUser, 500, false},
 	}
 
@@ -51,7 +51,7 @@ func TestSplitDamage(t *testing.T) {
 	}
 }
 
-func TestMeleeAbove200AttackSpeedSendsTwoHalfDamageHits(t *testing.T) {
+func TestMeleeAt199AttackSpeedSendsTwoHalfDamageHits(t *testing.T) {
 	addr, stop, w := startServerSkillsMob(t, skillCombatDB(0))
 	defer stop()
 
@@ -59,8 +59,8 @@ func TestMeleeAbove200AttackSpeedSendsTwoHalfDamageHits(t *testing.T) {
 	defer attacker.Close()
 
 	runInLoop(t, w, func() {
-		// Base speed is 50%, so the +151 bonus puts this character at 201%.
-		w.Entity(1).AffAttackSpeed = 151
+		// Base speed is 50%, so the +149 bonus puts this character at 199%.
+		w.Entity(1).AffAttackSpeed = 149
 	})
 
 	attackFrame(t, attacker, serverTime, world.MaxUser, 0)
