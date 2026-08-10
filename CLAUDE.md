@@ -6,11 +6,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 A **big-bang rewrite in Go** of the WYD (With Your Destiny) MMORPG server, targeting the
 **unmodified `WYD.exe` 7662 client** (protocol version **7640** — 7662 is the build/patch name).
-The legacy C++ server sources live in `Source/`, the runnable legacy binaries + game content in
-`Release/`, and the new Go services in `tmserver/`, `dbserver/`, `binserver/`, `webserver/`. The rewrite is
-driven by reverse-engineering documentation under `docs/migration/` — read it before changing
-wire/format/gameplay behavior; it cites evidence as `Source/.../file.cpp:line` and marks unconfirmed
-points **UNVERIFIED**.
+The repository contains the game content in `Release/` and the Go services in `tmserver/`,
+`dbserver/`, `binserver/`, and `webserver/`. The C++ source tree was intentionally removed.
+The rewrite is driven by reverse-engineering documentation under `docs/migration/` — read it before
+changing wire/format/gameplay behavior. Its `Source/.../file.cpp:line` citations are historical
+evidence and may no longer resolve locally; unconfirmed points are marked **UNVERIFIED**.
 
 Module path: `github.com/jeanluca/w2pp-openwyd` (Go 1.25/1.26, Linux/Docker target).
 

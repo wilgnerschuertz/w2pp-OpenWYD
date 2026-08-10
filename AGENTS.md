@@ -16,11 +16,10 @@ This project is a **big-bang rewrite in Go** of the legacy WYD (With Your Destin
     *   `webserver/`: Web-API (Account creation, verification).
 *   **Shared Packages:**
     *   `internal/`: Shared domain model, store/migration logic, secrets/hashing (Argon2id), and TLS.
-*   **Legacy Code & Binaries:**
-    *   `Source/`: Legacy C++ server sources (reference this to understand wire/format/gameplay behaviors).
-    *   `Release/`: Runnable legacy binaries, game databases, maps, and server rates.
+*   **Game Content:**
+    *   `Release/`: Runnable legacy binaries, game databases, maps, and server rates required by the Go services.
 *   **Documentation:**
-    *   `docs/migration/`: Extensive reverse-engineering documentation. **Consult this before making any modifications to protocol, wire formats, or game mechanics.**
+    *   `docs/migration/`: Extensive reverse-engineering documentation. **Consult this before making any modifications to protocol, wire formats, or game mechanics.** Its `Source/...` citations are historical: the legacy C++ source tree is intentionally absent.
     *   `docs/agents/`: Automated architectural analyses and reports for existing C++ components (see `docs/agents/MANIFEST.md` and `docs/agents/README-2026-06-19_16-06-38.md`).
 
 ---

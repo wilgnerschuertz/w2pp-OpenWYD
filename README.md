@@ -4,10 +4,10 @@ servidor aberto de wyd
 [![CI](https://github.com/Jean1dev/w2pp-OpenWYD/actions/workflows/ci.yml/badge.svg)](https://github.com/Jean1dev/w2pp-OpenWYD/actions/workflows/ci.yml)
 
 Reescrita em **Go** (big-bang) do servidor do WYD (With Your Destiny), mirando o **client `WYD.exe`
-7662 sem modificação** (protocolo 7640). Os fontes legados em C++ ficam em `Source/`, os binários
-legados + conteúdo do jogo em `Release/`, e os serviços Go novos em `tmserver/`, `dbserver/`,
-`binserver/`, `webserver/`. A reescrita é guiada pela engenharia reversa documentada em
-`docs/migration/`. Agradecimentos ao pessoal que me forneceu os fontes.
+7662 sem modificação** (protocolo 7640). O repositório contém os serviços Go em `tmserver/`,
+`dbserver/`, `binserver/` e `webserver/`, além do conteúdo de jogo em `Release/`. A reescrita é
+guiada pela engenharia reversa documentada em `docs/migration/`; as referências ao código C++ nos
+documentos são históricas, pois os fontes legados não fazem mais parte do repositório.
 
 > Para detalhes de arquitetura, comandos e convenções, veja `CLAUDE.md`.
 
