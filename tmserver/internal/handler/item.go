@@ -1938,10 +1938,14 @@ func (d *Dispatcher) deriveBaseScore(e *world.Entity) {
 	e.BaseDex = e.Dex - b.dex
 	e.BaseCon = e.Con - b.con
 	flatAC := invertSkillACBonus(e, e.AC-b.ac)
-	e.BaseAC = flatAC
+	// Some rows created while character equipment was first migrated have a
+	// zero/stale CurrentScore but already own equipped items. A negative base AC
+	// is never valid and would make removing gear show negative defense. Clamp it
+	// while preserving valid persisted base stats on later logins.
+	e.BaseAC = max(flatAC, 0)
 	e.BaseDamage = e.Damage - b.damage - d.derivedDamageTotal(e, false)
-	e.BaseMaxHP = e.MaxHP - b.maxHP
-	e.BaseMaxMP = e.MaxMP - b.maxMP
+	e.BaseMaxHP = max(e.MaxHP-b.maxHP, 1)
+	e.BaseMaxMP = max(e.MaxMP-b.maxMP, 0)
 	// Magic (mount bonus + ordinary equipment's EF_MAGIC/EF_MAGICADD): same subtraction
 	// as the fields above so the loaded CurrentScore round-trips.
 	e.BaseMagic = e.Magic - int16(mountMagicScore(b.magicRaw))

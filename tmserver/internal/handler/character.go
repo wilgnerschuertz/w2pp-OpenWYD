@@ -310,6 +310,9 @@ func (d *Dispatcher) completeCharacterLogin(w *world.World, s *world.Session, st
 		e.BaseSpecial, e.SkillBar, e.Magic = st.BaseSpecial, st.SkillBar, st.Magic
 		s.ShortSkill = st.ShortSkill
 		d.deriveSkillBonus(e)
+		// Score derivation must see this character's persisted equipment. Deriving
+		// before this assignment used a prior session's gear (or an empty array),
+		// which made repeated logins drift defense and damage.
 		e.Equip = st.Equip
 		e.Carry = st.Carry
 		// Capture the equipment-free BaseScore from the loaded CurrentScore, so later

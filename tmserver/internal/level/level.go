@@ -123,10 +123,17 @@ func ExpApply(exp int64, attacker, target int32) int64 {
 // being persisted.
 func ScoreBonus(cls uint8, level int32, str, intel, dex, con int16) int32 {
 	c := validClass(cls)
-	used := (int32(str) - baseSIDCHM[c][0]) +
-		(int32(intel) - baseSIDCHM[c][1]) +
-		(int32(dex) - baseSIDCHM[c][2]) +
-		(int32(con) - baseSIDCHM[c][3])
+	base := baseSIDCHM[c]
+	// OpenWYD grants a level-1 HT 150 points in every attribute as starter
+	// policy. Those starter values are not player-spent points, so they must not
+	// consume every future level-up point.
+	if cls == 3 && str >= 150 && intel >= 150 && dex >= 150 && con >= 150 {
+		base = [6]int32{150, 150, 150, 150, base[4], base[5]}
+	}
+	used := (int32(str) - base[0]) +
+		(int32(intel) - base[1]) +
+		(int32(dex) - base[2]) +
+		(int32(con) - base[3])
 
 	leveluse := level * 5
 	if level >= 254 {

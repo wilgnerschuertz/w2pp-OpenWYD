@@ -108,6 +108,22 @@ func TestEquipScoreRoundTrip(t *testing.T) {
 	}
 }
 
+func TestDeriveBaseScoreNeverCreatesNegativeDefenseFromStaleScore(t *testing.T) {
+	d := New(Config{ItemEffects: map[int][]content.BaseEffect{700: {{Eff: efAc, Val: 50}}}})
+	e := &world.Entity{AC: 0, MaxHP: 100, MaxMP: 50}
+	e.Equip[0] = world.Item{Index: 700}
+	d.deriveBaseScore(e)
+	d.refreshScore(e)
+	if e.AC != 50 {
+		t.Errorf("AC with armor = %d, want 50", e.AC)
+	}
+	e.Equip[0] = world.Item{}
+	d.refreshScore(e)
+	if e.AC != 0 {
+		t.Errorf("AC after removing armor = %d, want 0", e.AC)
+	}
+}
+
 func TestComputeScoreReadsLiveFields(t *testing.T) {
 	d := New(Config{})
 	e := &world.Entity{ID: 1, Level: 50, AC: 120, Damage: 205, Str: 70, MaxHP: 1000, HP: 990}

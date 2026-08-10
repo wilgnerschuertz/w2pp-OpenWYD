@@ -68,4 +68,8 @@ func TestScoreBonus(t *testing.T) {
 	if got := ScoreBonus(0, 10, 13, 4, 7, 6); got != 45 {
 		t.Errorf("ScoreBonus(TK, lvl10, +5 str) = %d, want 45", got)
 	}
+	// The HT starter package grants 150 in every stat outside the level-up pool.
+	if got := ScoreBonus(3, 10, 150, 150, 150, 150); got != 50 {
+		t.Errorf("ScoreBonus(HT starter, lvl10) = %d, want 50", got)
+	}
 }
