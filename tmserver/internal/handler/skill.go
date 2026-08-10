@@ -1,6 +1,8 @@
 package handler
 
 import (
+	"fmt"
+
 	"github.com/jeanluca/w2pp-openwyd/tmserver/internal/content"
 	"github.com/jeanluca/w2pp-openwyd/tmserver/internal/protocol"
 	"github.com/jeanluca/w2pp-openwyd/tmserver/internal/world"
@@ -9,6 +11,36 @@ import (
 // eighthSkillCoin is the gold price of the exclusive 8th skill of a tree
 // (_MSG_ApplyBonus.cpp: 50M regardless of tier).
 const eighthSkillCoin = 50_000_000
+
+// notifySkillFailure keeps the compatibility notice and also writes a chat line.
+// The legacy dialog notification wire format has not been captured yet, while
+// MsgMessageChat is confirmed by the 7662 client and makes a denied purchase
+// immediately understandable to the player.
+func (d *Dispatcher) notifySkillFailure(w *world.World, s *world.Session, n Notice) {
+	d.notify(w, s, n)
+	d.sendChatText(w, s, skillFailureText(n))
+}
+
+func skillFailureText(n Notice) string {
+	switch n {
+	case NoticeOtherClassSkill:
+		return "Esta skill pertence a outra classe."
+	case NoticeNotEnoughSkillPoint:
+		return "Pontos de skill insuficientes."
+	case NoticeOnlyOneEighthSkill:
+		return "Apenas uma 8a skill pode ser aprendida."
+	case NoticeLearnPrereq:
+		return "Aprenda as 7 skills anteriores desta arvore."
+	case NoticeAlreadyLearned:
+		return "Esta skill ja foi aprendida."
+	case NoticeNotEnoughCoin:
+		return fmt.Sprintf("Gold insuficiente: sao necessarios %d gold para a 8a skill.", eighthSkillCoin)
+	case NoticeReqNotMet:
+		return "Requisitos de nivel ou maestria nao atendidos."
+	default:
+		return "Nao foi possivel aprender esta skill."
+	}
+}
 
 // deriveSkillBonus recomputes the free skill points from level and the learned
 // mask — SkillBonus is DERIVED, not persisted (BASE_GetBonusSkillPoint,
@@ -57,7 +89,7 @@ func (d *Dispatcher) learnSkill(w *world.World, s *world.Session, e *world.Entit
 	skillclass := (detail - 5000) / content.MaxSkill
 	skillpos := (detail - 5000) % content.MaxSkill
 	if int(e.Class) != skillclass {
-		d.notify(w, s, NoticeOtherClassSkill)
+		d.notifySkillFailure(w, s, NoticeOtherClassSkill)
 		return
 	}
 	sp, ok := d.spells.Get(skillpos + content.MaxSkill*skillclass)
@@ -65,7 +97,7 @@ func (d *Dispatcher) learnSkill(w *world.World, s *world.Session, e *world.Entit
 		return
 	}
 	if sp.SkillPoint > int(e.SkillBonus) {
-		d.notify(w, s, NoticeNotEnoughSkillPoint)
+		d.notifySkillFailure(w, s, NoticeNotEnoughSkillPoint)
 		return
 	}
 	isEighth := skillpos == 7 || skillpos == 15 || skillpos == 23
@@ -73,7 +105,7 @@ func (d *Dispatcher) learnSkill(w *world.World, s *world.Session, e *world.Entit
 		// The 8th skill of each tree is exclusive: only one of the three, only
 		// after the tree's 7 previous skills, and it costs 50M gold on top.
 		if e.LearnedSkill&(1<<7|1<<15|1<<23) != 0 {
-			d.notify(w, s, NoticeOnlyOneEighthSkill)
+			d.notifySkillFailure(w, s, NoticeOnlyOneEighthSkill)
 			return
 		}
 		learned := 0
@@ -83,16 +115,16 @@ func (d *Dispatcher) learnSkill(w *world.World, s *world.Session, e *world.Entit
 			}
 		}
 		if learned != 7 {
-			d.notify(w, s, NoticeLearnPrereq)
+			d.notifySkillFailure(w, s, NoticeLearnPrereq)
 			return
 		}
 		if e.Coin < eighthSkillCoin {
-			d.notify(w, s, NoticeNotEnoughCoin)
+			d.notifySkillFailure(w, s, NoticeNotEnoughCoin)
 			return
 		}
 	}
 	if e.LearnedSkill&(1<<skillpos) != 0 {
-		d.notify(w, s, NoticeAlreadyLearned)
+		d.notifySkillFailure(w, s, NoticeAlreadyLearned)
 		return
 	}
 	// Learn requirements live in g_pItemList[5000+idx] (all zero in this fork's
@@ -100,11 +132,11 @@ func (d *Dispatcher) learnSkill(w *world.World, s *world.Session, e *world.Entit
 	// live Special[1..3].
 	if req, ok := d.itemReqs[detail]; ok {
 		if e.Level < int32(req.Lvl) {
-			d.notify(w, s, NoticeReqNotMet)
+			d.notifySkillFailure(w, s, NoticeReqNotMet)
 			return
 		}
 		if e.Special[1] < req.Int || e.Special[2] < req.Dex || e.Special[3] < req.Con {
-			d.notify(w, s, NoticeReqNotMet)
+			d.notifySkillFailure(w, s, NoticeReqNotMet)
 			return
 		}
 	}

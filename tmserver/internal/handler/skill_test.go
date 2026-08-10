@@ -6,6 +6,7 @@ import (
 	"io"
 	"log/slog"
 	"net"
+	"strings"
 	"testing"
 	"time"
 
@@ -435,6 +436,18 @@ func learnBody(detail int) []byte {
 	return b.Encode()
 }
 
+func expectSkillFailure(t *testing.T, c net.Conn, want Notice, wantText string) {
+	t.Helper()
+	ty, p, ok := readMaybe(t, c)
+	if !ok || ty != protocol.MsgMessageBoxOk || noticeCode(t, p) != want {
+		t.Fatalf("got %#x/%d, want skill failure notice %d", ty, noticeCode(t, p), want)
+	}
+	ty, p, ok = readMaybe(t, c)
+	if !ok || ty != protocol.MsgMessageChat || !strings.Contains(string(p), wantText) {
+		t.Fatalf("got %#x/%q, want visible skill failure containing %q", ty, p, wantText)
+	}
+}
+
 func TestLearnSkill(t *testing.T) {
 	db := newDB()
 	db.loadResult = world.CharacterState{
@@ -464,20 +477,23 @@ func TestLearnSkill(t *testing.T) {
 
 	// Learning it again refuses (already learned).
 	send(t, c, protocol.MsgApplyBonus, learnBody(5000))
-	if ty, p, ok := readMaybe(t, c); !ok || ty != protocol.MsgMessageBoxOk || noticeCode(t, p) != NoticeAlreadyLearned {
-		t.Errorf("got %#x/%d, want already-learned notice", ty, noticeCode(t, p))
-	}
+	expectSkillFailure(t, c, NoticeAlreadyLearned, "ja foi aprendida")
 
 	// Another class's skill (Foema index 24 → detail 5024) refuses.
 	send(t, c, protocol.MsgApplyBonus, learnBody(5024))
-	if ty, p, ok := readMaybe(t, c); !ok || ty != protocol.MsgMessageBoxOk || noticeCode(t, p) != NoticeOtherClassSkill {
-		t.Errorf("got %#x/%d, want other-class notice", ty, noticeCode(t, p))
-	}
+	expectSkillFailure(t, c, NoticeOtherClassSkill, "outra classe")
 
 	// The 8th skill (detail 5007) needs the 7 previous ones first.
 	send(t, c, protocol.MsgApplyBonus, learnBody(5007))
-	if ty, p, ok := readMaybe(t, c); !ok || ty != protocol.MsgMessageBoxOk || noticeCode(t, p) != NoticeLearnPrereq {
-		t.Errorf("got %#x/%d, want prereq notice", ty, noticeCode(t, p))
+	expectSkillFailure(t, c, NoticeLearnPrereq, "7 skills anteriores")
+}
+
+func TestSkillFailureText(t *testing.T) {
+	if got := skillFailureText(NoticeNotEnoughCoin); !strings.Contains(got, "50000000") {
+		t.Fatalf("coin failure text = %q, want 50M cost", got)
+	}
+	if got := skillFailureText(NoticeNotEnoughSkillPoint); !strings.Contains(got, "Pontos de skill insuficientes") {
+		t.Fatalf("skill-point failure text = %q", got)
 	}
 }
 
