@@ -80,6 +80,11 @@ func main() {
 			logger.Error("import-mob-stats failed", "err", err)
 			os.Exit(1)
 		}
+	case "import-mob-templates":
+		if err := runImportMobTemplates(os.Args[2:], logger); err != nil {
+			logger.Error("import-mob-templates failed", "err", err)
+			os.Exit(1)
+		}
 	case "import-mob-drops":
 		if err := runImportMobDrops(os.Args[2:], logger); err != nil {
 			logger.Error("import-mob-drops failed", "err", err)
@@ -123,6 +128,7 @@ func usage() {
 	fmt.Fprintln(os.Stderr, "  dbserver seed-account -name <login> -pass <password> [-dsn <postgres-url>]")
 	fmt.Fprintln(os.Stderr, "  dbserver import-npcs -content <Release/> [-dsn <postgres-url>]")
 	fmt.Fprintln(os.Stderr, "  dbserver import-mob-stats -content <Release/> -dsn <postgres-url>")
+	fmt.Fprintln(os.Stderr, "  dbserver import-mob-templates -content <Release/> -dsn <postgres-url>")
 	fmt.Fprintln(os.Stderr, "  dbserver import-mob-drops -content <Release/> -dsn <postgres-url>")
 	fmt.Fprintln(os.Stderr, "  dbserver import-prime-savebuff -dir <TMSrv/run/SaveBuff> -dsn <postgres-url>")
 	fmt.Fprintln(os.Stderr, "  dbserver import-mob-generators -file <TMSrv/run/NPCGener.txt> -dsn <postgres-url>")
@@ -677,6 +683,58 @@ func runImportMobStats(args []string, logger *slog.Logger) error {
 		inserted++
 	}
 	logger.Info("mob stat catalog imported", "inserted", inserted, "existing", len(existing))
+	return nil
+}
+
+// runImportMobTemplates imports every raw NPC STRUCT_MOB template. PostgreSQL
+// retains the exact 816-byte payload so the game server can stop depending on
+// Release/TMsrv/run/npc for monster definitions.
+func runImportMobTemplates(args []string, logger *slog.Logger) error {
+	fs := flag.NewFlagSet("import-mob-templates", flag.ExitOnError)
+	contentDir := fs.String("content", "", "path to the Release/ content tree")
+	dsn := fs.String("dsn", envOr("W2PP_DB_DSN", ""), "PostgreSQL DSN")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *contentDir == "" || *dsn == "" {
+		return fmt.Errorf("-content and -dsn are required")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	defer cancel()
+	pool, err := pgxpool.New(ctx, *dsn)
+	if err != nil {
+		return fmt.Errorf("connect: %w", err)
+	}
+	defer pool.Close()
+	if err := store.Migrate(ctx, pool); err != nil {
+		return err
+	}
+	entries, err := os.ReadDir(filepath.Join(*contentDir, "TMsrv", "run", "npc"))
+	if err != nil {
+		return fmt.Errorf("read templates: %w", err)
+	}
+	imported := 0
+	for _, entry := range entries {
+		if entry.IsDir() {
+			continue
+		}
+		body, readErr := os.ReadFile(filepath.Join(*contentDir, "TMsrv", "run", "npc", entry.Name()))
+		if readErr != nil {
+			return readErr
+		}
+		if len(body) != savefmt.MobSize {
+			continue
+		}
+		if _, err := pool.Exec(ctx, `
+			INSERT INTO mob_binary_template (template_kind, template_key, body)
+			VALUES ('npc', $1, $2)
+			ON CONFLICT (template_kind, template_key) DO UPDATE
+			SET body = EXCLUDED.body, updated_at = now()`, entry.Name(), body); err != nil {
+			return fmt.Errorf("upsert template %q: %w", entry.Name(), err)
+		}
+		imported++
+	}
+	logger.Info("mob binary templates imported", "templates", imported)
 	return nil
 }
 
