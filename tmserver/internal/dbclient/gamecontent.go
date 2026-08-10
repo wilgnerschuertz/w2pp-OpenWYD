@@ -140,6 +140,22 @@ func (c *GameContentSource) FetchCastleQuests(ctx context.Context) ([]content.Ca
 	return quests, true, err
 }
 
+// FetchGameConfig returns the PostgreSQL-owned Prime gameConfig document.
+func (c *GameContentSource) FetchGameConfig(ctx context.Context) (content.GameConfig, bool, error) {
+	resp, err := c.api.GetContentDocument(ctx, &dbv1.GetContentDocumentRequest{DocumentKey: "game_config"})
+	if err != nil {
+		return content.GameConfig{}, false, fmt.Errorf("dbclient: get game config document: %w", err)
+	}
+	if !resp.GetFound() {
+		return content.GameConfig{}, false, nil
+	}
+	cfg, err := content.ParseGameConfig(resp.GetBody())
+	if err != nil {
+		return content.GameConfig{}, false, err
+	}
+	return cfg, true, nil
+}
+
 func (c *GameContentSource) FetchMobBinaryTemplates(ctx context.Context, kind string) (map[string][]byte, bool, error) {
 	resp, err := c.api.ListMobBinaryTemplates(ctx, &dbv1.ListMobBinaryTemplatesRequest{TemplateKind: kind})
 	if err != nil {
