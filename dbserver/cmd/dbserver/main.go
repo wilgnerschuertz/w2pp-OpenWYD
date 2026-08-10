@@ -18,6 +18,7 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -31,6 +32,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/text/encoding/charmap"
 	"google.golang.org/grpc"
@@ -83,6 +85,11 @@ func main() {
 			logger.Error("import-mob-drops failed", "err", err)
 			os.Exit(1)
 		}
+	case "import-prime-savebuff":
+		if err := runImportPrimeSaveBuff(os.Args[2:], logger); err != nil {
+			logger.Error("import-prime-savebuff failed", "err", err)
+			os.Exit(1)
+		}
 	case "export-skilldata":
 		if err := runExportSkillData(os.Args[2:], logger); err != nil {
 			logger.Error("export-skilldata failed", "err", err)
@@ -102,7 +109,105 @@ func usage() {
 	fmt.Fprintln(os.Stderr, "  dbserver import-npcs -content <Release/> [-dsn <postgres-url>]")
 	fmt.Fprintln(os.Stderr, "  dbserver import-mob-stats -content <Release/> -dsn <postgres-url>")
 	fmt.Fprintln(os.Stderr, "  dbserver import-mob-drops -content <Release/> -dsn <postgres-url>")
+	fmt.Fprintln(os.Stderr, "  dbserver import-prime-savebuff -dir <TMSrv/run/SaveBuff> -dsn <postgres-url>")
 	fmt.Fprintln(os.Stderr, "  dbserver export-skilldata -base <client/SkillData.bin> -out <SkillData.bin> -dsn <postgres-url>")
+}
+
+type primeSaveBuff struct {
+	Buff struct {
+		BoxExp  int32 `json:"BOXEXP"`
+		PVM     int32 `json:"PVM"`
+		Health  int32 `json:"SAUDE"`
+		Sephira int32 `json:"SEPHIRA"`
+	} `json:"BUFF"`
+}
+
+type primeSaveBuffEntry struct {
+	CharacterName string
+	BoxExp        int32
+	PVM           int32
+	Health        int32
+	Sephira       int32
+}
+
+// loadPrimeSaveBuff reads the Prime 7.69 auxiliary state without treating the
+// JSON files as runtime storage. The filename is the legacy character key.
+func loadPrimeSaveBuff(dir string) ([]primeSaveBuffEntry, error) {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return nil, fmt.Errorf("read SaveBuff directory: %w", err)
+	}
+	out := make([]primeSaveBuffEntry, 0, len(entries))
+	for _, entry := range entries {
+		if entry.IsDir() || !strings.EqualFold(filepath.Ext(entry.Name()), ".json") {
+			continue
+		}
+		blob, err := os.ReadFile(filepath.Join(dir, entry.Name()))
+		if err != nil {
+			return nil, fmt.Errorf("read SaveBuff %q: %w", entry.Name(), err)
+		}
+		var value primeSaveBuff
+		if err := json.Unmarshal(blob, &value); err != nil {
+			return nil, fmt.Errorf("decode SaveBuff %q: %w", entry.Name(), err)
+		}
+		name := strings.TrimSpace(strings.TrimSuffix(entry.Name(), filepath.Ext(entry.Name())))
+		if name == "" {
+			return nil, fmt.Errorf("empty character name in SaveBuff file %q", entry.Name())
+		}
+		out = append(out, primeSaveBuffEntry{CharacterName: name, BoxExp: value.Buff.BoxExp, PVM: value.Buff.PVM, Health: value.Buff.Health, Sephira: value.Buff.Sephira})
+	}
+	return out, nil
+}
+
+func runImportPrimeSaveBuff(args []string, logger *slog.Logger) error {
+	fs := flag.NewFlagSet("import-prime-savebuff", flag.ContinueOnError)
+	dir := fs.String("dir", "", "path to Prime TMSrv/run/SaveBuff")
+	dsn := fs.String("dsn", envOr("W2PP_DB_DSN", ""), "PostgreSQL DSN")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *dir == "" || *dsn == "" {
+		return fmt.Errorf("-dir and -dsn are required")
+	}
+	values, err := loadPrimeSaveBuff(*dir)
+	if err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	defer cancel()
+	pool, err := pgxpool.New(ctx, *dsn)
+	if err != nil {
+		return fmt.Errorf("connect: %w", err)
+	}
+	defer pool.Close()
+	if err := store.Migrate(ctx, pool); err != nil {
+		return err
+	}
+	imported, missing := 0, 0
+	for _, value := range values {
+		var characterID int64
+		err := pool.QueryRow(ctx, `SELECT id FROM character WHERE lower(name) = lower($1)`, value.CharacterName).Scan(&characterID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			missing++
+			continue
+		}
+		if err != nil {
+			return fmt.Errorf("find character %q: %w", value.CharacterName, err)
+		}
+		_, err = pool.Exec(ctx, `
+			INSERT INTO character_aux_state (character_id, box_exp, pvm, health, sephira)
+			VALUES ($1, $2, $3, $4, $5)
+			ON CONFLICT (character_id) DO UPDATE SET
+				box_exp = EXCLUDED.box_exp, pvm = EXCLUDED.pvm, health = EXCLUDED.health,
+				sephira = EXCLUDED.sephira, updated_at = now()`,
+			characterID, value.BoxExp, value.PVM, value.Health, value.Sephira)
+		if err != nil {
+			return fmt.Errorf("save auxiliary state for %q: %w", value.CharacterName, err)
+		}
+		imported++
+	}
+	logger.Info("Prime SaveBuff imported", "files", len(values), "imported", imported, "missing_characters", missing)
+	return nil
 }
 
 func runImportMobDrops(args []string, logger *slog.Logger) error {
