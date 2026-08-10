@@ -7,9 +7,11 @@ import (
 	"github.com/jeanluca/w2pp-openwyd/internal/domain"
 )
 
-// ListMobBehaviorRules returns the published AI snapshot for tmServer.
+// ListMobBehaviorRules returns the behavior columns published with each mob
+// template. The RPC retains its focused behavior shape while PostgreSQL keeps
+// the values on mob_template_stat, their single source of ownership.
 func (s *Store) ListMobBehaviorRules(ctx context.Context) ([]domain.MobBehaviorRule, error) {
-	rows, err := s.pool.Query(ctx, `SELECT template_name, aggro_radius, leash_radius, move_interval_ms, respawn_delay_ms, enabled FROM mob_behavior_rule ORDER BY template_name`)
+	rows, err := s.pool.Query(ctx, `SELECT template_name, aggro_radius, leash_radius, move_interval_ms, respawn_delay_ms, behavior_enabled FROM mob_template_stat ORDER BY template_name`)
 	if err != nil {
 		return nil, fmt.Errorf("store: list mob behavior rules: %w", err)
 	}

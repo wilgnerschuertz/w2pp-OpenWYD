@@ -35,8 +35,8 @@ ela não prova um fluxo de produção e não substitui os arquivos de conta.
 | equipamento, inventário e baú | `item` | migrado e transacional |
 | buffs persistentes | `affect` | migrado; Divine tem tratamento específico |
 | skills, masteries e barras | `character` + `skill_definition` | migrado |
-| templates de mobs | `mob_template_stat` + `mob_template_equip` sobre `npc/<nome>` | atributos no banco; bytes de protocolo preservados no conteúdo |
-| drops e IA | `mob_drop_rule` e `mob_behavior_rule` | migrado, com publicação de regras |
+| templates de mobs e IA | `mob_template_stat` + `mob_template_equip` sobre `npc/<nome>` | atributos e comportamento no banco; bytes de protocolo preservados no conteúdo |
+| drops | `mob_drop_rule` | migrado, com publicação de regras |
 | grupos, rotas e pontos de spawn | `NPCGener.txt` em disco | pendente de normalização no PostgreSQL |
 | `BOXEXP`, `PVM`, `SAUDE`, `SEPHIRA` | inexistente | pendente de semântica e migração |
 
