@@ -3,11 +3,15 @@ package npctemplate
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
 
 func TestResolveExactName(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows normalizes trailing dots in file names")
+	}
 	dir := makeNPCDir(t)
 	writeTemplate(t, dir, "Chefe_Treina.", Size)
 	writeTemplate(t, dir, "Chefe_Treina", Size)
@@ -48,6 +52,9 @@ func TestResolveCaseInsensitive(t *testing.T) {
 }
 
 func TestResolveAmbiguousLegacyName(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows folds case in file names")
+	}
 	dir := makeNPCDir(t)
 	writeTemplate(t, dir, "Reiners", Size)
 	writeTemplate(t, dir, "reiners", Size)
