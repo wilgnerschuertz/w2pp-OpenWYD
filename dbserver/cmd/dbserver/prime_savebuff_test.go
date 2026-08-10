@@ -25,3 +25,22 @@ func TestLoadPrimeSaveBuff(t *testing.T) {
 		t.Fatalf("entry = %+v", entry)
 	}
 }
+
+func TestParsePrimeNPCGenerators(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "NPCGener.txt")
+	data := "# [0]\nLeader:\tPorco\nFollower:\t0\nMinuteGenerate:\t2\nMinGroup:\t1\nMaxGroup:\t3\nMaxNumMob:\t8\nRouteType:\t1\nFormation:\t4\nStartX:\t100\nStartY:\t200\nDestX:\t110\nDestY:\t210\nFightAction:\tAtaque\nDieAction2:\tMorreu\n"
+	if err := os.WriteFile(path, []byte(data), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	got, err := parsePrimeNPCGenerators(path)
+	if err != nil {
+		t.Fatalf("parsePrimeNPCGenerators: %v", err)
+	}
+	if len(got) != 1 {
+		t.Fatalf("generators = %d, want 1", len(got))
+	}
+	g := got[0]
+	if g.Leader != "Porco" || g.Follower != "" || g.MinuteGenerate != 2 || g.MaxGroup != 3 || g.SegX[0] != 100 || g.SegY[4] != 210 || g.FightAction[0] != "Ataque" || g.DieAction[1] != "Morreu" {
+		t.Fatalf("generator = %+v", g)
+	}
+}

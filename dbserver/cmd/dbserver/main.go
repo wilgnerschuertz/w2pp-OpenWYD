@@ -90,6 +90,11 @@ func main() {
 			logger.Error("import-prime-savebuff failed", "err", err)
 			os.Exit(1)
 		}
+	case "import-mob-generators":
+		if err := runImportMobGenerators(os.Args[2:], logger); err != nil {
+			logger.Error("import-mob-generators failed", "err", err)
+			os.Exit(1)
+		}
 	case "export-skilldata":
 		if err := runExportSkillData(os.Args[2:], logger); err != nil {
 			logger.Error("export-skilldata failed", "err", err)
@@ -110,6 +115,7 @@ func usage() {
 	fmt.Fprintln(os.Stderr, "  dbserver import-mob-stats -content <Release/> -dsn <postgres-url>")
 	fmt.Fprintln(os.Stderr, "  dbserver import-mob-drops -content <Release/> -dsn <postgres-url>")
 	fmt.Fprintln(os.Stderr, "  dbserver import-prime-savebuff -dir <TMSrv/run/SaveBuff> -dsn <postgres-url>")
+	fmt.Fprintln(os.Stderr, "  dbserver import-mob-generators -file <TMSrv/run/NPCGener.txt> -dsn <postgres-url>")
 	fmt.Fprintln(os.Stderr, "  dbserver export-skilldata -base <client/SkillData.bin> -out <SkillData.bin> -dsn <postgres-url>")
 }
 
@@ -208,6 +214,210 @@ func runImportPrimeSaveBuff(args []string, logger *slog.Logger) error {
 	}
 	logger.Info("Prime SaveBuff imported", "files", len(values), "imported", imported, "missing_characters", missing)
 	return nil
+}
+
+// runImportMobGenerators imports the populated Prime NPCGener.txt content into
+// PostgreSQL. It mirrors the legacy SQLite generator tables while preserving
+// the block index, which is the TM runtime's stable generator identity.
+func runImportMobGenerators(args []string, logger *slog.Logger) error {
+	fs := flag.NewFlagSet("import-mob-generators", flag.ContinueOnError)
+	file := fs.String("file", "", "path to Prime NPCGener.txt")
+	dsn := fs.String("dsn", envOr("W2PP_DB_DSN", ""), "PostgreSQL DSN")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *file == "" || *dsn == "" {
+		return fmt.Errorf("-file and -dsn are required")
+	}
+	gens, err := parsePrimeNPCGenerators(*file)
+	if err != nil {
+		return fmt.Errorf("load NPCGener: %w", err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	defer cancel()
+	pool, err := pgxpool.New(ctx, *dsn)
+	if err != nil {
+		return fmt.Errorf("connect: %w", err)
+	}
+	defer pool.Close()
+	if err := store.Migrate(ctx, pool); err != nil {
+		return err
+	}
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("begin generator import: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	for id, gen := range gens {
+		_, err = tx.Exec(ctx, `
+			INSERT INTO mob_spawn_generator (generator_id, leader_template, follower_template, minute_generate, max_num_mob, min_group, max_group, formation, route_type)
+			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+			ON CONFLICT (generator_id) DO UPDATE SET leader_template=EXCLUDED.leader_template, follower_template=EXCLUDED.follower_template,
+			minute_generate=EXCLUDED.minute_generate, max_num_mob=EXCLUDED.max_num_mob, min_group=EXCLUDED.min_group,
+			max_group=EXCLUDED.max_group, formation=EXCLUDED.formation, route_type=EXCLUDED.route_type, updated_at=now()`,
+			id, gen.Leader, gen.Follower, gen.MinuteGenerate, gen.MaxNumMob, gen.MinGroup, gen.MaxGroup, gen.Formation, gen.RouteType)
+		if err != nil {
+			return fmt.Errorf("upsert generator %d: %w", id, err)
+		}
+		if _, err = tx.Exec(ctx, `DELETE FROM mob_spawn_waypoint WHERE generator_id=$1; DELETE FROM mob_spawn_action WHERE generator_id=$1`, id); err != nil {
+			return fmt.Errorf("clear generator %d details: %w", id, err)
+		}
+		for waypoint := range gen.SegX {
+			if _, err = tx.Exec(ctx, `INSERT INTO mob_spawn_waypoint (generator_id, waypoint, x, y, range, wait) VALUES ($1,$2,$3,$4,$5,$6)`, id, waypoint, gen.SegX[waypoint], gen.SegY[waypoint], gen.SegRange[waypoint], gen.SegWait[waypoint]); err != nil {
+				return fmt.Errorf("insert generator %d waypoint %d: %w", id, waypoint, err)
+			}
+		}
+		for slot, action := range gen.FightAction {
+			if action != "" {
+				if _, err = tx.Exec(ctx, `INSERT INTO mob_spawn_action (generator_id, phase, action_slot, action) VALUES ($1,'fight',$2,$3)`, id, slot, action); err != nil {
+					return fmt.Errorf("insert generator %d fight action %d: %w", id, slot, err)
+				}
+			}
+		}
+		for slot, action := range gen.DieAction {
+			if action != "" {
+				if _, err = tx.Exec(ctx, `INSERT INTO mob_spawn_action (generator_id, phase, action_slot, action) VALUES ($1,'die',$2,$3)`, id, slot, action); err != nil {
+					return fmt.Errorf("insert generator %d die action %d: %w", id, slot, err)
+				}
+			}
+		}
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("commit generator import: %w", err)
+	}
+	logger.Info("Prime mob generators imported", "generators", len(gens))
+	return nil
+}
+
+// primeNPCGenerator is the database import projection of one NPCGener block.
+// It intentionally contains only durable spawn recipe fields; CurrentNumMob is
+// owned by the TM world loop and is never persisted as configuration.
+type primeNPCGenerator struct {
+	Leader, Follower                                    string
+	MinuteGenerate                                      int
+	MinGroup, MaxGroup, MaxNumMob, RouteType, Formation int
+	SegX, SegY                                          [5]int16
+	SegRange, SegWait                                   [5]int
+	FightAction, DieAction                              [4]string
+}
+
+func parsePrimeNPCGenerators(path string) ([]primeNPCGenerator, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, fmt.Errorf("open NPCGener: %w", err)
+	}
+	defer f.Close()
+	var out []primeNPCGenerator
+	var current *primeNPCGenerator
+	flush := func() {
+		if current != nil && current.Leader != "" {
+			out = append(out, *current)
+		}
+	}
+	value := func(raw string) int { n, _ := strconv.Atoi(strings.TrimSpace(raw)); return n }
+	setAction := func(actions *[4]string, raw string) {
+		for i := range actions {
+			if actions[i] == "" {
+				actions[i] = raw
+				return
+			}
+		}
+	}
+	sc := bufio.NewScanner(f)
+	sc.Buffer(make([]byte, 1024), 1<<20)
+	for sc.Scan() {
+		line := strings.TrimSpace(sc.Text())
+		if line == "" || strings.HasPrefix(line, "//") {
+			continue
+		}
+		if strings.HasPrefix(line, "#") {
+			flush()
+			current = &primeNPCGenerator{MinGroup: 1}
+			continue
+		}
+		if current == nil {
+			continue
+		}
+		key, raw, ok := strings.Cut(line, ":")
+		if !ok {
+			continue
+		}
+		key, raw = strings.TrimSpace(key), strings.TrimSpace(raw)
+		switch key {
+		case "Leader":
+			current.Leader = raw
+		case "Follower":
+			if raw != "0" {
+				current.Follower = raw
+			}
+		case "MinuteGenerate":
+			current.MinuteGenerate = value(raw)
+		case "MinGroup":
+			current.MinGroup = value(raw)
+		case "MaxGroup":
+			current.MaxGroup = value(raw)
+		case "MaxNumMob":
+			current.MaxNumMob = value(raw)
+		case "RouteType":
+			current.RouteType = value(raw)
+		case "Formation":
+			current.Formation = value(raw)
+		case "FightAction":
+			setAction(&current.FightAction, raw)
+		case "DieAction":
+			setAction(&current.DieAction, raw)
+		case "StartX":
+			current.SegX[0] = int16(value(raw))
+		case "StartY":
+			current.SegY[0] = int16(value(raw))
+		case "StartRange":
+			current.SegRange[0] = value(raw)
+		case "StartWait":
+			current.SegWait[0] = value(raw)
+		case "DestX":
+			current.SegX[4] = int16(value(raw))
+		case "DestY":
+			current.SegY[4] = int16(value(raw))
+		case "DestRange":
+			current.SegRange[4] = value(raw)
+		case "DestWait":
+			current.SegWait[4] = value(raw)
+		default:
+			for _, action := range []struct {
+				prefix string
+				target *[4]string
+			}{{"FightAction", &current.FightAction}, {"DieAction", &current.DieAction}} {
+				if strings.HasPrefix(key, action.prefix) {
+					suffix := strings.TrimPrefix(key, action.prefix)
+					if i, convErr := strconv.Atoi(suffix); convErr == nil && i >= 1 && i <= 4 {
+						action.target[i-1] = raw
+						goto parsed
+					}
+				}
+			}
+			if strings.HasPrefix(key, "Segment") && len(key) > 8 {
+				i := int(key[7] - '0')
+				if i >= 1 && i <= 3 {
+					switch key[8:] {
+					case "X":
+						current.SegX[i] = int16(value(raw))
+					case "Y":
+						current.SegY[i] = int16(value(raw))
+					case "Range":
+						current.SegRange[i] = value(raw)
+					case "Wait":
+						current.SegWait[i] = value(raw)
+					}
+				}
+			}
+		}
+	parsed:
+	}
+	flush()
+	if err := sc.Err(); err != nil {
+		return nil, fmt.Errorf("scan NPCGener: %w", err)
+	}
+	return out, nil
 }
 
 func runImportMobDrops(args []string, logger *slog.Logger) error {
