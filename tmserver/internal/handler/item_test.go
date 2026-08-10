@@ -1065,8 +1065,7 @@ func TestVigorAffectBonus(t *testing.T) {
 // top of its catalog AC; below +9 there is no threshold bonus (captura §E).
 func TestEquipBonusRefine(t *testing.T) {
 	d := New(Config{
-		ItemEffects: map[int][]content.BaseEffect{555: {{Eff: efAc, Val: 100}}}, // armor, base AC 100
-		ItemPos:     map[int]int{555: 4},                                        // nPos 4 = defense
+		ItemEffects: map[int][]content.BaseEffect{555: {{Eff: efAc, Val: 4}}},
 	})
 	armor8 := world.Item{Index: 555, Effects: [3]world.Effect{{Effect: efSanc, Value: 8}}} // +8 (below threshold)
 	armor9 := world.Item{Index: 555, Effects: [3]world.Effect{{Effect: efSanc, Value: 9}}} // +9 (threshold)
@@ -1076,11 +1075,11 @@ func TestEquipBonusRefine(t *testing.T) {
 	e9 := &world.Entity{}
 	e9.Equip[0] = armor9
 
-	if ac8 := d.equipBonus(e8).ac; ac8 != 100 {
-		t.Errorf("+8 AC = %d, want 100 (no threshold below +9)", ac8)
+	if ac8 := d.equipBonus(e8).ac; ac8 != 4 {
+		t.Errorf("+8 AC = %d, want 4", ac8)
 	}
-	if ac9 := d.equipBonus(e9).ac; ac9 != 125 {
-		t.Errorf("+9 AC = %d, want 125 (100 + 25 refine threshold)", ac9)
+	if ac9 := d.equipBonus(e9).ac; ac9 != 7 {
+		t.Errorf("+9 AC = %d, want 7 (4 * 19 / 10)", ac9)
 	}
 }
 

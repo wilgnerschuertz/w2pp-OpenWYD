@@ -1916,14 +1916,21 @@ func (d *Dispatcher) equipBonus(e *world.Entity) equipBonus {
 		}
 		// Refine (+9) threshold: defense pieces gain +25 AC (weapons' +40 is in
 		// weaponDamage). captura §E.
-		if itemSanc(it) >= refineThreshold {
-			switch d.itemPos[int(it.Index)] {
-			case nPosDef1, nPosDef2, nPosDef3:
-				b.ac += 25
-			}
-		}
+		b.ac += d.refinedArmorBonus(it)
 	}
 	return b
+}
+
+// refinedArmorBonus scales an item's own AC by its refine level. At +9 this is
+// 1.9x, so a four-defense Bota Acolchoada contributes seven defense (4*19/10).
+// The catalog stores its unrefined value; refinement is applied at runtime.
+func (d *Dispatcher) refinedArmorBonus(it world.Item) int32 {
+	sanc := itemSanc(it)
+	if sanc < refineThreshold {
+		return 0
+	}
+	armor := int32(d.itemAbility(it, efAc) + d.itemAbility(it, efAcAdd))
+	return armor*int32(sanc+10)/10 - armor
 }
 
 // deriveBaseScore captures the equipment-free BaseScore from the loaded
