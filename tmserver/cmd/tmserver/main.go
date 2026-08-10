@@ -181,6 +181,7 @@ func run(logger *slog.Logger) error {
 	var worldEvents worldcfg.Source
 	partyExpBonus := int64(100)
 	partyDifference := 200
+	gameDoubleMode := *doubleExp
 	if *dbAddr != "" {
 		conn, err := grpc.NewClient(*dbAddr, grpc.WithTransportCredentials(clientCreds))
 		if err != nil {
@@ -208,7 +209,8 @@ func run(logger *slog.Logger) error {
 		if found {
 			partyExpBonus = gameConfig.Billing.PartyBonus
 			partyDifference = int(gameConfig.Other.PartyDifference)
-			logger.Info("game configuration loaded from PostgreSQL", "party_exp_bonus", partyExpBonus, "party_difference", partyDifference)
+			gameDoubleMode = gameConfig.EtcEvent.DoubleMode > 0
+			logger.Info("game configuration loaded from PostgreSQL", "party_exp_bonus", partyExpBonus, "party_difference", partyDifference, "double_mode", gameDoubleMode)
 		}
 		fetchCtx, cancel = context.WithTimeout(ctx, 10*time.Second)
 		catalog, ferr := dbclient.NewGameContentSource(dbConn).FetchItemCatalog(fetchCtx)
@@ -458,7 +460,7 @@ func run(logger *slog.Logger) error {
 		AutoSaveSeconds: *autoSaveSeconds,
 		ItemVolatiles:   itemVolatiles, ItemPos: itemPos, ItemUnique: itemUnique, ItemGrades: itemGrades, ItemExtra: itemExtra, Spells: spells, LiveRules: liveRules, Heights: heights,
 		SancRate:        sancRate,
-		ExpEvents:       level.ExpEvents{DoubleMode: *doubleExp, NewbieEvent: *newbieEvent, KefraLive: *kefraLive},
+		ExpEvents:       level.ExpEvents{DoubleMode: gameDoubleMode, NewbieEvent: *newbieEvent, KefraLive: *kefraLive},
 		PartyExpBonus:   partyExpBonus,
 		PartyDifference: partyDifference,
 		CombineFamilies: combineFamilies,
