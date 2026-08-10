@@ -2084,7 +2084,7 @@ func attackRunOf(e *world.Entity) uint8 {
 	if !world.IsPlayer(e.ID) {
 		return e.AttackRun
 	}
-	attack := int32(baseAttackRun>>4)*10 + e.AffAttackSpeed
+	attack := effectiveAttackSpeed(e)
 	if attack < 0 {
 		attack = 0
 	}
@@ -2108,6 +2108,13 @@ func attackRunOf(e *world.Entity) uint8 {
 		move = 6
 	}
 	return uint8(attack<<4) | uint8(move)
+}
+
+// effectiveAttackSpeed is the player's uncapped attack-speed percentage. Keep
+// this separate from AttackRun: the wire field has a four-bit attack component
+// and can only display up to 150%, while combat rules can use higher values.
+func effectiveAttackSpeed(e *world.Entity) int32 {
+	return int32(baseAttackRun>>4)*10 + e.AffAttackSpeed
 }
 
 // sendScore publishes the recomputed CurrentScore (_MSG_UpdateScore) to the player

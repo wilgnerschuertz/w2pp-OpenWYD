@@ -14,6 +14,8 @@ services:
     image: postgres:17-alpine
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dev}
+    ports:
+      - "5433:5432" # host access; 5432 is already used by another local stack
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 5s
@@ -63,6 +65,23 @@ services:
     # the web-api over gRPC. In production the BFF lives inside the network.
     ports:
       - "7600:7600"
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    environment:
+      W2PP_BFF_HOST: 0.0.0.0
+      W2PP_BFF_PORT: 8787
+      W2PP_WEBSERVER_ADDR: webserver:7600
+      W2PP_STATUS_URL: http://tmserver/serv00.htm
+    depends_on:
+      webserver:
+        condition: service_started
+      tmserver:
+        condition: service_started
+    ports:
+      - "5173:8787"
 
   tmserver:
     build:

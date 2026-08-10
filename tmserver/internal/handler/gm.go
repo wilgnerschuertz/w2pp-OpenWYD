@@ -56,8 +56,6 @@ func (d *Dispatcher) runGMCommand(w *world.World, s *world.Session, args []byte)
 		d.gmSummon(w, s, rest)
 	case "spawn":
 		d.gmSpawn(w, s, rest)
-	case "item":
-		d.gmItem(w, s, rest)
 	case "setlevel":
 		d.gmSetLevel(w, s, rest)
 	case "setgold":
@@ -172,26 +170,6 @@ func (d *Dispatcher) gmSpawn(w *world.World, s *world.Session, rest string) {
 	}
 	d.revealSpawned(w, []int{newID})
 	d.log.Info("gm spawn", "account", s.AccountName, "template", id, "mobConn", newID)
-}
-
-// gmItem grants a test item (by index, no effects) into the caller's inventory.
-func (d *Dispatcher) gmItem(w *world.World, s *world.Session, rest string) {
-	id, err := strconv.Atoi(firstToken(rest))
-	if err != nil || id <= 0 || id >= world.MaxItem {
-		return
-	}
-	e := w.Entity(s.Conn)
-	if e == nil {
-		return
-	}
-	slot := firstEmptyAccessibleCarry(e)
-	if slot < 0 {
-		d.notify(w, s, NoticeNoEmptySlot)
-		return
-	}
-	e.Carry[slot] = world.Item{Index: int16(id)}
-	w.Send(s, protocol.MsgCNFGetItem, slotPayload(slot))
-	d.log.Info("gm item", "account", s.AccountName, "item", id, "slot", slot)
 }
 
 // gmSetLevel raises the caller to the given level for testing. It reuses the

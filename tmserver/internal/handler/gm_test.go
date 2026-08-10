@@ -82,20 +82,6 @@ func TestGMSetGold(t *testing.T) {
 	}
 }
 
-// TestGMItem verifies /gm item grants an item into the first free inventory slot.
-func TestGMItem(t *testing.T) {
-	addr, stop, _ := startServerClock(t, gmDB())
-	defer stop()
-	c := enterWorldAs(t, addr, "mod")
-	defer c.Close()
-
-	gmFrame(t, c, "item 1234")
-	got := expect(t, c, protocol.MsgCNFGetItem)
-	if slot := le(got[0:4]); slot != 0 {
-		t.Errorf("granted slot = %d, want 0 (first free)", slot)
-	}
-}
-
 // TestGMSetLevel verifies /gm setlevel raises the moderator to the target level.
 func TestGMSetLevel(t *testing.T) {
 	addr, stop, _ := startServerClock(t, gmDB())

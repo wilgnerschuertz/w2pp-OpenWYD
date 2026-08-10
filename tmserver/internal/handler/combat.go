@@ -20,6 +20,12 @@ const attackCadence = 800
 const (
 	damMelee = -2
 	damSkill = -1
+
+	// doubleHitAttackSpeed is the internal attack-speed percentage at which a
+	// normal attack is rendered as two equal hits. AttackRun cannot represent
+	// values above 150 because its high nibble is only four bits, so this rule
+	// must use the uncapped score value instead of the byte sent to the client.
+	doubleHitAttackSpeed = 200
 )
 
 // attack handles _MSG_Attack / _MSG_AttackOne / _MSG_AttackTwo (0x0367/039D/039E),
@@ -131,6 +137,9 @@ func (d *Dispatcher) attack(w *world.World, s *world.Session, h protocol.Header,
 	// Server-authoritative attack power = CurrentScore.Damage + the equipped weapon's
 	// damage, with the Divine buff's +20% folded in (effectiveDamage).
 	atkDamage := int(d.effectiveDamage(e))
+	splitMeleeDamage := hasDoubleMeleeHit(e)
+	secondHitDamage := make([]int32, len(body.Dam))
+	hasSecondHit := false
 	doubleCritical := uint8(0)
 	doubleCriticalReady := false
 	var healExp int64
@@ -305,6 +314,13 @@ func (d *Dispatcher) attack(w *world.World, s *world.Session, h protocol.Header,
 			// or EXP (same exclusion as the Guilty-set gate above).
 			d.pvpKilled(w, e, target)
 		}
+		if splitMeleeDamage && !skillHit && dmg >= 2 {
+			first, second := splitDamage(dmg)
+			writeDamage(payload, i, int32(first))
+			secondHitDamage[i] = int32(second)
+			hasSecondHit = true
+			continue
+		}
 		writeDamage(payload, i, int32(dmg))
 	}
 
@@ -338,6 +354,19 @@ func (d *Dispatcher) attack(w *world.World, s *world.Session, h protocol.Header,
 	w.ForEachInView(s.Conn, func(vs *world.Session, _ *world.Entity) {
 		w.SendTo(vs, hdr, payload)
 	})
+	if hasSecondHit {
+		// The first packet already carries the first half. Send a distinct second
+		// frame so the legacy client displays a second damage number, while the
+		// authoritative state transition above remains a single resolved hit.
+		secondPayload := append([]byte(nil), payload...)
+		for i, dmg := range secondHitDamage {
+			writeDamage(secondPayload, i, dmg)
+		}
+		w.SendTo(s, hdr, secondPayload)
+		w.ForEachInView(s.Conn, func(vs *world.Session, _ *world.Entity) {
+			w.SendTo(vs, hdr, secondPayload)
+		})
+	}
 	for _, tid := range hpSyncTargets {
 		ts := w.Session(tid)
 		target := w.Entity(tid)
@@ -345,6 +374,22 @@ func (d *Dispatcher) attack(w *world.World, s *world.Session, h protocol.Header,
 			d.sendSetHpMp(w, ts, target)
 		}
 	}
+}
+
+// hasDoubleMeleeHit reports whether a player exceeds the 200% attack-speed
+// threshold. NPC speed stays governed by its template and never gets this rule.
+func hasDoubleMeleeHit(e *world.Entity) bool {
+	return world.IsPlayer(e.ID) && effectiveAttackSpeed(e) > doubleHitAttackSpeed
+}
+
+// splitDamage divides one resolved damage value into two displayed hits while
+// preserving its total. Values below two cannot produce two positive hits.
+func splitDamage(damage int) (first, second int) {
+	if damage < 2 {
+		return damage, 0
+	}
+	first = damage / 2
+	return first, damage - first
 }
 
 // castInfo is the resolved skill context for one attack packet.
