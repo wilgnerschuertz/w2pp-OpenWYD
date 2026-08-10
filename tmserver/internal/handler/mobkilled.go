@@ -66,11 +66,9 @@ func (d *Dispatcher) mobKilled(w *world.World, killer, mob *world.Entity) {
 
 	// Experience → rewarder (solo). The raw total reaches the client via the attack
 	// handler's MSG_Attack echo (CurrentExp); grantExp also applies any level-ups.
-	// Clan 4 mobs never award EXP: the legacy wraps the whole distribution in
-	// `MOB.Clan != 4` (MobKilled.cpp:402); gold and drops sit outside that gate.
-	if mob.Clan != 4 {
-		d.grantExp(w, ks, reward, mob)
-	}
+	// This server deliberately awards every slain monster, including clan 4, instead
+	// of retaining the legacy clan exclusion.
+	d.grantExp(w, ks, reward, mob)
 
 	d.tryWorldEventDrop(w, reward)
 
@@ -197,9 +195,16 @@ func sendDieAction(w *world.World, mob *world.Entity) {
 // UNVERIFIED / deferred: party distribution and the per-level reward items
 // (DoItemLevel).
 func (d *Dispatcher) grantExp(w *world.World, ks *world.Session, killer, mob *world.Entity) {
-	gain := level.SoloExpReward(mob.Exp, killer.Level, mob.Level, killer.ClassMaster, d.expBonus(killer), d.expEvents)
-	if gain <= 0 {
-		return
+	mobExp := mob.Exp
+	if mobExp < 1 {
+		mobExp = 1
+	}
+	gain := level.SoloExpReward(mobExp, killer.Level, mob.Level, killer.ClassMaster, d.expBonus(killer), d.expEvents)
+	// The original level-ratio penalty can reduce a legitimate monster reward to
+	// zero. OpenWYD guarantees an EXP reward for every monster death, so an
+	// overleveled killer (or a minimal template reward) still receives one point.
+	if gain < 1 {
+		gain = 1
 	}
 	killer.Exp += gain
 	if killer.Exp > level.MaxExp {

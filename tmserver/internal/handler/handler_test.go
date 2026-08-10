@@ -929,7 +929,7 @@ func TestCharacterLoginTemplateCNFSeparatesLoginPosFromSavePoint(t *testing.T) {
 	}
 }
 
-func TestCharacterLoginLowLevelMortalUsesLastCitySpawn(t *testing.T) {
+func TestCharacterLoginLowLevelMortalUsesBeginnerSpawn(t *testing.T) {
 	db := newDB()
 	db.loadResult = world.CharacterState{Slot: 0, Name: "Hero", Class: 1, Level: 1, LastCity: 2, HP: 1200, MaxHP: 1200}
 	tmpl := make([]byte, content.BaseMobSize)
@@ -950,11 +950,33 @@ func TestCharacterLoginLowLevelMortalUsesLastCitySpawn(t *testing.T) {
 	}
 	msgX := int16(binary.LittleEndian.Uint16(payload[0:]))
 	msgY := int16(binary.LittleEndian.Uint16(payload[2:]))
-	if city := world.Village(msgX, msgY); city != int(db.loadResult.LastCity) {
-		t.Fatalf("low-level login pos = %d,%d in city %d, want last city %d", msgX, msgY, city, db.loadResult.LastCity)
+	if msgX != beginnerMortalSpawnX || msgY != beginnerMortalSpawnY {
+		t.Fatalf("low-level Mortal login pos = %d,%d, want %d,%d", msgX, msgY, beginnerMortalSpawnX, beginnerMortalSpawnY)
 	}
-	if city := world.Village(msgX, msgY); city == 0 {
-		t.Fatalf("low-level login pos = %d,%d spawned in Armia, want last city %d", msgX, msgY, db.loadResult.LastCity)
+}
+
+func TestBeginnerMortalSpawnBounds(t *testing.T) {
+	tests := []struct {
+		name        string
+		level       int
+		classMaster uint8
+		want        bool
+	}{
+		{name: "level 1 Mortal", level: 1, classMaster: classMasterMortal, want: true},
+		{name: "level 35 Mortal", level: 35, classMaster: classMasterMortal, want: true},
+		{name: "level 36 Mortal", level: 36, classMaster: classMasterMortal, want: false},
+		{name: "level 1 Arch", level: 1, classMaster: classMasterArch, want: false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			x, y, ok := beginnerMortalSpawn(world.CharacterState{Level: tt.level, ClassMaster: tt.classMaster})
+			if ok != tt.want {
+				t.Fatalf("beginnerMortalSpawn ok = %v, want %v", ok, tt.want)
+			}
+			if ok && (x != beginnerMortalSpawnX || y != beginnerMortalSpawnY) {
+				t.Fatalf("beginnerMortalSpawn = %d,%d, want %d,%d", x, y, beginnerMortalSpawnX, beginnerMortalSpawnY)
+			}
+		})
 	}
 }
 

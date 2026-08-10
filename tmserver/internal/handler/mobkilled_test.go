@@ -160,15 +160,26 @@ func TestMobKilledLevelUpPointsAfterAllocation(t *testing.T) {
 	}
 }
 
-// TestMobKilledClan4NoExp: clan-4 mobs sit outside the whole EXP distribution
-// (MobKilled.cpp:402) but still drop gold/items.
-func TestMobKilledClan4NoExp(t *testing.T) {
+// TestMobKilledClan4GrantsExp guards the server rule that every monster death
+// awards EXP, even though the legacy clan-4 branch excluded it.
+func TestMobKilledClan4GrantsExp(t *testing.T) {
 	d, w, killer := mobKilledWorld(t)
 	mobID := w.SpawnMob(expMobTemplate(1, 1000, 4), 6, 5)
 
 	d.mobKilled(w, killer, w.Entity(mobID))
-	if killer.Exp != 0 {
-		t.Errorf("killer.Exp = %d, want 0 for a clan-4 mob", killer.Exp)
+	if killer.Exp <= 0 {
+		t.Errorf("killer.Exp = %d, want > 0 for a clan-4 mob", killer.Exp)
+	}
+}
+
+func TestMobKilledOverleveledStillGrantsExp(t *testing.T) {
+	d, w, killer := mobKilledWorld(t)
+	killer.Level = 399
+	mobID := w.SpawnMob(expMobTemplate(1, 1000, 0), 6, 5)
+
+	d.mobKilled(w, killer, w.Entity(mobID))
+	if killer.Exp != 1 {
+		t.Errorf("killer.Exp = %d, want minimum reward 1", killer.Exp)
 	}
 }
 

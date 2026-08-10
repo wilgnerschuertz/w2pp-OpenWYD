@@ -10,6 +10,26 @@ import (
 	"github.com/jeanluca/w2pp-openwyd/tmserver/internal/world"
 )
 
+const (
+	beginnerMortalSpawnX   int16 = 2110
+	beginnerMortalSpawnY   int16 = 2040
+	beginnerMortalMinLevel       = 1
+	beginnerMortalMaxLevel       = 35
+)
+
+// beginnerMortalSpawn reports the fixed entry point for a newly progressing
+// Mortal. ClassMaster zero belongs to rows created before that field was
+// persisted and is normalized to Mortal later in completeCharacterLogin.
+func beginnerMortalSpawn(st world.CharacterState) (int16, int16, bool) {
+	if st.Level < beginnerMortalMinLevel || st.Level > beginnerMortalMaxLevel {
+		return 0, 0, false
+	}
+	if st.ClassMaster != 0 && st.ClassMaster != classMasterMortal {
+		return 0, 0, false
+	}
+	return beginnerMortalSpawnX, beginnerMortalSpawnY, true
+}
+
 // dropExpired clears any timed item whose expiry has passed (now = Unix seconds).
 func dropExpired(items []world.Item, now int64) {
 	for i := range items {
@@ -228,9 +248,13 @@ func (d *Dispatcher) completeCharacterLogin(w *world.World, s *world.Session, st
 	saveX, saveY := st.SaveX, st.SaveY
 	loginX, loginY := st.X, st.Y
 	if loginX == 0 && loginY == 0 {
-		loginX, loginY = world.CitySpawn(int(st.LastCity))
-		if x, y, ok := w.EmptyCellNear(loginX, loginY); ok {
+		if x, y, ok := beginnerMortalSpawn(st); ok {
 			loginX, loginY = x, y
+		} else {
+			loginX, loginY = world.CitySpawn(int(st.LastCity))
+			if x, y, ok := w.EmptyCellNear(loginX, loginY); ok {
+				loginX, loginY = x, y
+			}
 		}
 	}
 	s.LoginSpawnX, s.LoginSpawnY = loginX, loginY

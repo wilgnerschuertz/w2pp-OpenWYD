@@ -658,6 +658,9 @@ func (d *Dispatcher) mobAttack(w *world.World, id int, e, target *world.Entity) 
 		TargetX:    uint16(target.X),
 		TargetY:    uint16(target.Y),
 		AttackerID: uint16(id),
+		// Zero means skill 0 to the legacy client (Gira da Fúria). A monster's
+		// ordinary AI strike is a melee attack and must use the melee sentinel.
+		SkillIndex: -1,
 		Dam:        []protocol.DamEntry{{TargetID: int32(target.ID), Damage: int32(dmg)}},
 	}
 	// HEADER.ID = ESCENE_FIELD, as the original mob attack (GetFunc.cpp GetAttack sets

@@ -401,6 +401,9 @@ func TestGuardAttacksHostileMob(t *testing.T) {
 			if len(body.Dam) == 0 || int(body.Dam[0].TargetID) != hostileID {
 				t.Fatalf("guard attack Dam = %+v, want target mob %d", body.Dam, hostileID)
 			}
+			if body.SkillIndex != -1 {
+				t.Fatalf("guard basic attack SkillIndex = %d, want -1", body.SkillIndex)
+			}
 			if body.Dam[0].Damage <= 0 {
 				t.Fatalf("guard attack damage = %d, want > 0", body.Dam[0].Damage)
 			}
