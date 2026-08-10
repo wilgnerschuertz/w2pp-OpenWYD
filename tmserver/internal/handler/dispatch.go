@@ -105,7 +105,8 @@ type Config struct {
 	ExpEvents level.ExpEvents
 	// PartyExpBonus is PARTYBONUS from the PostgreSQL game_config document.
 	// Zero retains Prime's default 100 percent.
-	PartyExpBonus int64
+	PartyExpBonus   int64
+	PartyDifference int
 
 	// Spells is the SkillData.csv catalog (g_pSpell). When nil, skill casting is
 	// rejected and skill learning is refused (no costs are knowable without it).
@@ -167,6 +168,7 @@ type Dispatcher struct {
 	sancRate        refine.RateTable             // dust-refine success table (g_pSancRate)
 	expEvents       level.ExpEvents              // global EXP event flags
 	partyExpBonus   int64
+	partyDifference int
 	spells          *content.SkillData // skill catalog (g_pSpell)
 	liveRules       *dbclient.LiveRuleSource
 	liveRuleVersion int64
@@ -302,6 +304,7 @@ func New(cfg Config) *Dispatcher {
 		sancRate:         cfg.SancRate,
 		expEvents:        cfg.ExpEvents,
 		partyExpBonus:    cfg.PartyExpBonus,
+		partyDifference:  cfg.PartyDifference,
 		spells:           cfg.Spells,
 		liveRules:        cfg.LiveRules,
 		heights:          cfg.Heights,

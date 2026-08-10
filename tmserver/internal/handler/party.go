@@ -12,7 +12,9 @@ const partyDif = 200
 
 // partyLevelOK applies the (simplified) party level rule shared by invite and
 // accept: same tier, very high level, or no more than partyDif levels apart.
-func partyLevelOK(a, b *world.Entity) bool {
+func partyLevelOK(a, b *world.Entity) bool { return partyLevelOKWithLimit(a, b, partyDif) }
+
+func partyLevelOKWithLimit(a, b *world.Entity, limit int) bool {
 	if a.Level >= 1000 || b.Level >= 1000 || a.ClassMaster == b.ClassMaster {
 		return true
 	}
@@ -20,7 +22,15 @@ func partyLevelOK(a, b *world.Entity) bool {
 	if diff < 0 {
 		diff = -diff
 	}
-	return diff <= partyDif
+	return diff <= limit
+}
+
+func (d *Dispatcher) partyLevelOK(a, b *world.Entity) bool {
+	limit := d.partyDifference
+	if limit == 0 {
+		limit = partyDif
+	}
+	return partyLevelOKWithLimit(a, b, limit)
 }
 
 // sendReqParty handles _MSG_SendReqParty (0x037F): invite a player to a party.
@@ -48,7 +58,7 @@ func (d *Dispatcher) sendReqParty(w *world.World, s *world.Session, _ protocol.H
 	if target <= 0 || target >= world.MaxUser || other == nil || other.Mode != world.UserPlay || te == nil {
 		return
 	}
-	if isInParty(te) || !partyLevelOK(e, te) { // target already partied / level gate
+	if isInParty(te) || !d.partyLevelOK(e, te) { // target already partied / level gate
 		return
 	}
 	te.LastReqParty = s.Conn // anti-forge gate for AcceptParty
@@ -83,7 +93,7 @@ func (d *Dispatcher) acceptParty(w *world.World, s *world.Session, _ protocol.He
 	if cstr(body.MobName[:]) != le.Name {
 		return
 	}
-	if isInParty(e) || le.Leader != 0 || !partyLevelOK(le, e) {
+	if isInParty(e) || le.Leader != 0 || !d.partyLevelOK(le, e) {
 		return
 	}
 	slot, ok := addMember(le, s.Conn)

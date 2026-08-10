@@ -180,6 +180,7 @@ func run(logger *slog.Logger) error {
 	var dbConn *grpc.ClientConn
 	var worldEvents worldcfg.Source
 	partyExpBonus := int64(100)
+	partyDifference := 200
 	if *dbAddr != "" {
 		conn, err := grpc.NewClient(*dbAddr, grpc.WithTransportCredentials(clientCreds))
 		if err != nil {
@@ -206,7 +207,8 @@ func run(logger *slog.Logger) error {
 		}
 		if found {
 			partyExpBonus = gameConfig.Billing.PartyBonus
-			logger.Info("game configuration loaded from PostgreSQL", "party_exp_bonus", partyExpBonus)
+			partyDifference = int(gameConfig.Other.PartyDifference)
+			logger.Info("game configuration loaded from PostgreSQL", "party_exp_bonus", partyExpBonus, "party_difference", partyDifference)
 		}
 		fetchCtx, cancel = context.WithTimeout(ctx, 10*time.Second)
 		catalog, ferr := dbclient.NewGameContentSource(dbConn).FetchItemCatalog(fetchCtx)
@@ -458,6 +460,7 @@ func run(logger *slog.Logger) error {
 		SancRate:        sancRate,
 		ExpEvents:       level.ExpEvents{DoubleMode: *doubleExp, NewbieEvent: *newbieEvent, KefraLive: *kefraLive},
 		PartyExpBonus:   partyExpBonus,
+		PartyDifference: partyDifference,
 		CombineFamilies: combineFamilies,
 		OdinCatalog:     odinCatalog,
 		NpcConfig:       npcConfig,
