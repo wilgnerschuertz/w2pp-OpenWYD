@@ -390,8 +390,10 @@ type MsgTradeBody struct {
 	OpponentID uint16
 }
 
-// MsgTradeBodySize is the body length: 15*8 + 15 + 4 + 1 + 2.
-const MsgTradeBodySize = MaxTrade*ItemSize + MaxTrade + 4 + 1 + 2
+// MsgTradeBodySize is the MSVC x86 body length. CarryPos ends at offset 135;
+// TradeMoney is 4-byte aligned at 136 and OpponentID is 2-byte aligned at 142.
+// The client consequently sends sizeof(MSG_Trade)=156, i.e. a 144-byte body.
+const MsgTradeBodySize = 144
 
 // ItemSize is the wire STRUCT_ITEM size (8 bytes).
 const ItemSize = 8
@@ -406,10 +408,9 @@ func (m *MsgTradeBody) Decode(b []byte) error {
 	}
 	off := MaxTrade * ItemSize
 	copy(m.InvenPos[:], b[off:off+MaxTrade])
-	off += MaxTrade
-	m.TradeMoney = int32(le.Uint32(b[off : off+4]))
-	m.MyCheck = b[off+4]
-	m.OpponentID = le.Uint16(b[off+5 : off+7])
+	m.TradeMoney = int32(le.Uint32(b[136:140]))
+	m.MyCheck = b[140]
+	m.OpponentID = le.Uint16(b[142:144])
 	return nil
 }
 
@@ -421,10 +422,9 @@ func (m *MsgTradeBody) Encode() []byte {
 	}
 	off := MaxTrade * ItemSize
 	copy(b[off:off+MaxTrade], m.InvenPos[:])
-	off += MaxTrade
-	le.PutUint32(b[off:off+4], uint32(m.TradeMoney))
-	b[off+4] = m.MyCheck
-	le.PutUint16(b[off+5:off+7], m.OpponentID)
+	le.PutUint32(b[136:140], uint32(m.TradeMoney))
+	b[140] = m.MyCheck
+	le.PutUint16(b[142:144], m.OpponentID)
 	return b
 }
 
@@ -497,10 +497,8 @@ func (m *MsgWhisperBody) Encode() []byte {
 	return b
 }
 
-// MsgSendReqPartyBody is MSG_SendReqParty (C↔S, 0x037F): PartyID is the leader
-// and Unk carries the invited player on the client request. This struct is
-// outside the legacy pack(1) blocks, so the int field keeps the MSVC x86 padding
-// after MobName (Basedef.h:2261-2279).
+// MsgSendReqPartyBody is MSG_SendReqParty (C↔S, 0x037F). TargetID is an int
+// aligned at offset 28 after PARTY.Name[16], matching MSG_REQParty in Basedef.h.
 type MsgSendReqPartyBody struct {
 	Class    uint8
 	PartyPos uint8
@@ -509,12 +507,11 @@ type MsgSendReqPartyBody struct {
 	HP       uint16
 	PartyID  int16
 	MobName  [16]byte
-	Unk      int32
-	Target   int16
+	TargetID int32
 }
 
 // MsgSendReqPartyBodySize is the body length.
-const MsgSendReqPartyBodySize = 36
+const MsgSendReqPartyBodySize = 32
 
 // Decode parses an MSG_SendReqParty body.
 func (m *MsgSendReqPartyBody) Decode(b []byte) error {
@@ -528,8 +525,7 @@ func (m *MsgSendReqPartyBody) Decode(b []byte) error {
 	m.HP = le.Uint16(b[6:8])
 	m.PartyID = int16(le.Uint16(b[8:10]))
 	copy(m.MobName[:], b[10:26])
-	m.Unk = int32(le.Uint32(b[28:32]))
-	m.Target = int16(le.Uint16(b[32:34]))
+	m.TargetID = int32(le.Uint32(b[28:32]))
 	return nil
 }
 
@@ -543,8 +539,7 @@ func (m *MsgSendReqPartyBody) Encode() []byte {
 	le.PutUint16(b[6:8], m.HP)
 	le.PutUint16(b[8:10], uint16(m.PartyID))
 	copy(b[10:26], m.MobName[:])
-	le.PutUint32(b[28:32], uint32(m.Unk))
-	le.PutUint16(b[32:34], uint16(m.Target))
+	le.PutUint32(b[28:32], uint32(m.TargetID))
 	return b
 }
 

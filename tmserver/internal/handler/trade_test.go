@@ -1,7 +1,6 @@
 package handler
 
 import (
-	"encoding/binary"
 	"net"
 	"testing"
 
@@ -53,23 +52,14 @@ func tradeConfirm(t *testing.T, c net.Conn, opponent int, item world.Item, slot 
 // _MSG_Trade offer (no items, MyCheck=0); the handler acks with an empty MsgTrade.
 // The trade window is established purely by 0x0383 — _MSG_TradingItem (0x0376) is
 // the item-slot swap, not a trade-open message.
-func linkTrade(t *testing.T, c net.Conn, opponent int) {
+func linkTrade(t *testing.T, c, other net.Conn, opponent int) {
 	t.Helper()
 	var body protocol.MsgTradeBody
 	body.OpponentID = uint16(opponent)
 	send(t, c, protocol.MsgTrade, body.Encode())
-	if ty, _, ok := readMaybe(t, c); !ok || ty != protocol.MsgTrade {
-		t.Fatalf("linkTrade ack = %#x ok=%v, want MsgTrade", ty, ok)
+	if ty, _ := read(t, other); ty != protocol.MsgTrade {
+		t.Fatalf("linkTrade relay = %#x, want MsgTrade", ty)
 	}
-}
-
-// firstResultIndex decodes the leading item index from a trade-result payload.
-func firstResultIndex(t *testing.T, payload []byte) int16 {
-	t.Helper()
-	if len(payload) < 1 || payload[0] == 0 {
-		return 0
-	}
-	return int16(binary.LittleEndian.Uint16(payload[1:3]))
 }
 
 func TestTradeSlotsAccessibleRequiresUnlockedCarry(t *testing.T) {
@@ -108,23 +98,25 @@ func TestTradeAtomicSwap(t *testing.T) {
 
 	// A confirms first → ack (empty result). This also serializes A before B.
 	tradeConfirm(t, a, 2, world.Item{Index: 1100}, 0, 100)
-	if ty, p, ok := readMaybe(t, a); !ok || ty != protocol.MsgTrade || firstResultIndex(t, p) != 0 {
-		t.Fatalf("A ack = %#x idx=%d ok=%v, want empty MsgTrade ack", ty, firstResultIndex(t, p), ok)
+	if ty, _ := read(t, b); ty != protocol.MsgTrade {
+		t.Fatalf("B offer update = %#x, want MsgTrade", ty)
 	}
 
 	// B confirms → atomic swap → both get a result with the item they received.
 	tradeConfirm(t, b, 1, world.Item{Index: 2200}, 0, 50)
 
-	_, pa, oka := readMaybe(t, a)
-	_, pb, okb := readMaybe(t, b)
-	if !oka || !okb {
-		t.Fatalf("missing swap results: a=%v b=%v", oka, okb)
-	}
-	if got := firstResultIndex(t, pa); got != 2200 {
-		t.Errorf("A received item %d, want 2200 (B's item)", got)
-	}
-	if got := firstResultIndex(t, pb); got != 1100 {
-		t.Errorf("B received item %d, want 1100 (A's item)", got)
+	for _, tc := range []struct {
+		name string
+		conn net.Conn
+	}{
+		{"A", a}, {"B", b},
+	} {
+		if ty, _ := read(t, tc.conn); ty != protocol.MsgUpdateCarry {
+			t.Fatalf("%s carry update = %#x, want MsgUpdateCarry", tc.name, ty)
+		}
+		if ty, _ := read(t, tc.conn); ty != protocol.MsgQuitTrade {
+			t.Fatalf("%s close = %#x, want MsgQuitTrade", tc.name, ty)
+		}
 	}
 }
 
@@ -137,8 +129,8 @@ func TestTradeCancel(t *testing.T) {
 	defer b.Close()
 
 	// Establish the trade link from both sides (each gets its own ack).
-	linkTrade(t, a, 2)
-	linkTrade(t, b, 1)
+	linkTrade(t, a, b, 2)
+	linkTrade(t, b, a, 1)
 
 	// A cancels → both get QuitTrade.
 	send(t, a, protocol.MsgQuitTrade, nil)
@@ -160,8 +152,8 @@ func TestTradeDupCancelsOnDrop(t *testing.T) {
 	b := enterWorldAs(t, addr, "tradeb")
 	defer b.Close()
 
-	linkTrade(t, a, 2)
-	linkTrade(t, b, 1)
+	linkTrade(t, a, b, 2)
+	linkTrade(t, b, a, 1)
 
 	// A drops an item while trading → trade cancelled for both.
 	dropFrame(t, a, 0, 5, 5)

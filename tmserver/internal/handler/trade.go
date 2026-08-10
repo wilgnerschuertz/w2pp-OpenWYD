@@ -1,8 +1,6 @@
 package handler
 
 import (
-	"encoding/binary"
-
 	"github.com/jeanluca/w2pp-openwyd/tmserver/internal/protocol"
 	"github.com/jeanluca/w2pp-openwyd/tmserver/internal/world"
 )
@@ -61,8 +59,12 @@ func (d *Dispatcher) trade(w *world.World, s *world.Session, _ protocol.Header, 
 		d.executeSwap(w, s, other)
 		return
 	}
-	// First confirm: acknowledge (empty result); the swap fires on the second.
-	w.Send(s, protocol.MsgTrade, tradeResultPayload(nil))
+	// MSG_Trade is also the request/update packet. Relay it to the opponent so an
+	// initial request opens their confirmation dialog and later offers update their
+	// trade window. The recipient must see the sender's connection ID.
+	update := body
+	update.OpponentID = uint16(s.Conn)
+	w.Send(other, protocol.MsgTrade, update.Encode())
 }
 
 // executeSwap transfers both offers atomically (validate-all-then-apply-all):
@@ -102,26 +104,10 @@ func (d *Dispatcher) executeSwap(w *world.World, a, b *world.Session) {
 
 	a.Trade = world.TradeState{}
 	b.Trade = world.TradeState{}
-	// Result to each side carries the items they received (UNVERIFIED layout;
-	// the real handler re-sends inventory slots via _MSG_SendItem).
-	w.Send(a, protocol.MsgTrade, tradeResultPayload(bItems))
-	w.Send(b, protocol.MsgTrade, tradeResultPayload(aItems))
-}
-
-// tradeResultPayload encodes the received items as count + WireItems (placeholder
-// result body for testing/observability; UNVERIFIED real layout).
-func tradeResultPayload(items []world.Item) []byte {
-	b := make([]byte, 1+len(items)*protocol.ItemSize)
-	b[0] = byte(len(items))
-	for i, it := range items {
-		off := 1 + i*protocol.ItemSize
-		binary.LittleEndian.PutUint16(b[off:off+2], uint16(it.Index))
-		for e := 0; e < 3; e++ {
-			b[off+2+e*2] = it.Effects[e].Effect
-			b[off+3+e*2] = it.Effects[e].Value
-		}
-	}
-	return b
+	d.sendCarry(w, a, ea)
+	d.sendCarry(w, b, eb)
+	w.Send(a, protocol.MsgQuitTrade, nil)
+	w.Send(b, protocol.MsgQuitTrade, nil)
 }
 
 // quitTrade handles _MSG_QuitTrade (0x0384): cancel the trade.

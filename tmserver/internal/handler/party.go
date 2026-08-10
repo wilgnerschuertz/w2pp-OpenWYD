@@ -49,10 +49,7 @@ func (d *Dispatcher) sendReqParty(w *world.World, s *world.Session, _ protocol.H
 	if e.Leader != 0 { // already a member elsewhere
 		return
 	}
-	target := int(body.Unk)
-	if target == 0 && body.Target != 0 {
-		target = int(body.Target)
-	}
+	target := int(body.TargetID)
 	other := w.Session(target)
 	te := w.Entity(target)
 	if target <= 0 || target >= world.MaxUser || other == nil || other.Mode != world.UserPlay || te == nil {

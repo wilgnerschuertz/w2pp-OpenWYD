@@ -30,7 +30,7 @@ func guildDB() *fakeDB {
 
 func reqPartyFrame(t *testing.T, c net.Conn, partyID, target int) {
 	t.Helper()
-	body := protocol.MsgSendReqPartyBody{PartyID: int16(partyID), Unk: int32(target)}
+	body := protocol.MsgSendReqPartyBody{PartyID: int16(partyID), TargetID: int32(target)}
 	send(t, c, protocol.MsgSendReqParty, body.Encode())
 }
 

@@ -19,7 +19,7 @@ func TestMessageBodySizes(t *testing.T) {
 		{"DeleteCharacter", MsgDeleteCharacterBodySize, 44},
 		{"CharacterLogin", MsgCharacterLoginBodySize, 20},
 		{"Action", MsgActionBodySize, 52},
-		{"SendReqParty", MsgSendReqPartyBodySize, 48},
+		{"SendReqParty", MsgSendReqPartyBodySize, 44},
 		{"AcceptParty", MsgAcceptPartyBodySize, 32},
 		{"RemoveParty", MsgRemovePartyBodySize, 16},
 		{"CNFAddParty", MsgCNFAddPartyBodySize, 40},
@@ -130,13 +130,13 @@ func TestSimpleBodyRoundTrips(t *testing.T) {
 
 func TestPartyBodyLayouts(t *testing.T) {
 	t.Run("SendReqParty", func(t *testing.T) {
-		in := MsgSendReqPartyBody{Class: 3, PartyPos: 0, Level: 50, MaxHP: 1000, HP: 900, PartyID: 1, Unk: 2, Target: 7}
+		in := MsgSendReqPartyBody{Class: 3, PartyPos: 0, Level: 50, MaxHP: 1000, HP: 900, PartyID: 1, TargetID: 7}
 		copy(in.MobName[:], "Leader")
 		b := in.Encode()
 		if len(b) != MsgSendReqPartyBodySize {
 			t.Fatalf("SendReqParty body = %d, want %d", len(b), MsgSendReqPartyBodySize)
 		}
-		if b[0] != 3 || le.Uint16(b[8:10]) != 1 || le.Uint32(b[28:32]) != 2 || le.Uint16(b[32:34]) != 7 {
+		if b[0] != 3 || le.Uint16(b[8:10]) != 1 || le.Uint32(b[28:32]) != 7 {
 			t.Fatalf("SendReqParty offsets not encoded as legacy layout: %v", b)
 		}
 		if got := strings.TrimRight(string(b[10:26]), "\x00"); got != "Leader" {
