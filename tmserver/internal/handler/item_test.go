@@ -1102,6 +1102,21 @@ func TestWeaponDamageRefine(t *testing.T) {
 	}
 }
 
+func TestWeaponDamageUsesExplicitInstanceBonusInsteadOfGenericRefineBonus(t *testing.T) {
+	d := New(Config{
+		ItemEffects: map[int][]content.BaseEffect{943: {{Eff: efDamage, Val: 323}}},
+		ItemPos:     map[int]int{943: 64},
+	})
+	e := &world.Entity{}
+	e.Equip[6] = world.Item{Index: 943, Effects: [3]world.Effect{
+		{Effect: efSanc, Value: 9},
+		{Effect: efDamage, Value: 30},
+	}}
+	if got := d.weaponDamage(e); got != 353 {
+		t.Errorf("Arco de Caveira +9 weaponDamage = %d, want 353 (323 base + 30 bonus)", got)
+	}
+}
+
 // TestItemSancUnpacksPity is the issue #103 regression: the EF_SANC cValue packs
 // the refine level together with the pity counter (level + 10*pity), so reading
 // it raw reports a wildly wrong level. A +5 item that had failed two refines

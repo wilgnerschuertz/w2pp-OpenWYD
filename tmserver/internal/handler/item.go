@@ -1753,11 +1753,13 @@ func (d *Dispatcher) itemResist(it world.Item, i int) int32 {
 
 // weaponDamage is GetCurrentScore's WeaponDamage (CMob.cpp:756-789): the stronger
 // weapon hand at full damage plus the weaker at half (dual-wield), plus a +40 refine
-// threshold per weapon hand at sanc>=9 (captura §E). It is a SEPARATE field from
-// CurrentScore.Damage, added at hit/display time, so it is not in e.Damage.
+// threshold per weapon hand at sanc>=9 (captura §E). An explicit instance
+// EF_DAMAGE bonus replaces that generic +40, avoiding double application. It is
+// a SEPARATE field from CurrentScore.Damage, added at hit/display time, so it is
+// not in e.Damage.
 func (d *Dispatcher) weaponDamage(e *world.Entity) int32 {
-	w1 := d.itemBaseDamage(e.Equip[weaponSlotR])
-	w2 := d.itemBaseDamage(e.Equip[weaponSlotL])
+	w1 := d.itemBaseDamage(e.Equip[weaponSlotR]) + itemInstanceDamage(e.Equip[weaponSlotR])
+	w2 := d.itemBaseDamage(e.Equip[weaponSlotL]) + itemInstanceDamage(e.Equip[weaponSlotL])
 	if w1 < w2 {
 		w1, w2 = w2, w1
 	}
@@ -1771,13 +1773,26 @@ func (d *Dispatcher) weaponDamage(e *world.Entity) int32 {
 	dmg := w1 + w2/offhandDivisor
 	for _, slot := range [2]int{weaponSlotR, weaponSlotL} {
 		it := e.Equip[slot]
-		if !it.Empty() && itemSanc(it) >= refineThreshold {
+		if !it.Empty() && itemInstanceDamage(it) == 0 && itemSanc(it) >= refineThreshold {
 			if pos := d.itemPos[int(it.Index)]; pos == nPosWeapon1 || pos == nPosWeapon2 {
 				dmg += 40
 			}
 		}
 	}
 	return dmg
+}
+
+// itemInstanceDamage returns a weapon's explicit EF_DAMAGE bonus. Unlike the
+// catalog value, this is part of the persisted item instance and represents the
+// configured enhancement instead of the generic +9 threshold bonus.
+func itemInstanceDamage(it world.Item) int32 {
+	var damage int32
+	for _, effect := range it.Effects {
+		if effect.Effect == efDamage {
+			damage += int32(effect.Value)
+		}
+	}
+	return damage
 }
 
 // equipBonus is the summed FLAT contribution of all equipped items to the CurrentScore

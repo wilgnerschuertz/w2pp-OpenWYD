@@ -60,13 +60,26 @@ type Server struct {
 }
 
 const (
-	classMasterArch   = 1
-	classMasterMortal = 2
-	classHT           = 3
-	maxClass          = 4
-	starterWeaponSlot = 6
-	itemArcoCaveira   = 943
-	efSanc            = 43
+	classMasterArch      = 1
+	classMasterMortal    = 2
+	classHT              = 3
+	maxClass             = 4
+	starterBodySlot      = 0
+	starterHatSlot       = 1
+	starterArmorSlot     = 2
+	starterPantsSlot     = 3
+	starterGlovesSlot    = 4
+	starterBootsSlot     = 5
+	starterWeaponSlot    = 6
+	itemHTBody           = 31
+	itemAcolchoadoHat    = 1553
+	itemAcolchoadoVest   = 1556
+	itemAcolchoadoLegs   = 1559
+	itemAcolchoadoGloves = 1562
+	itemAcolchoadoBoots  = 1565
+	itemArcoCaveira      = 943
+	efDamage             = 2
+	efSanc               = 43
 	// pkPointNeutral is the clean/neutral value of the legacy PKPoint byte
 	// (GetFunc.cpp, 75 = neutral; issue #210). A freshly created character must
 	// start here explicitly: CreateCharacter's column list is explicit, so the Go
@@ -417,10 +430,18 @@ func (s *Server) CreateCharacter(ctx context.Context, req *dbv1.CreateCharacterR
 		PKPoint: pkPointNeutral, // Pontos Caos: a fresh character starts clean (issue #210)
 	}
 	if ch.Class == classHT {
-		// The HT starter package is game policy. EF_SANC=43 with value 9 is the
-		// legacy representation of a +9 item; slot 6 is the weapon slot for nPos 64.
+		// The body item is what makes the legacy client render the HT model. Equip
+		// the complete package because persisted empty gear overwrites BaseMob on login.
 		ch.Str, ch.Int, ch.Dex, ch.Con = 150, 150, 150, 150
-		ch.Equip = []domain.Item{{Slot: starterWeaponSlot, Index: itemArcoCaveira, Eff1: efSanc, EffV1: 9}}
+		ch.Equip = []domain.Item{
+			starterRefinedItem(starterBodySlot, itemHTBody),
+			starterRefinedItem(starterHatSlot, itemAcolchoadoHat),
+			starterRefinedItem(starterArmorSlot, itemAcolchoadoVest),
+			starterRefinedItem(starterPantsSlot, itemAcolchoadoLegs),
+			starterRefinedItem(starterGlovesSlot, itemAcolchoadoGloves),
+			starterRefinedItem(starterBootsSlot, itemAcolchoadoBoots),
+			{Slot: starterWeaponSlot, Index: itemArcoCaveira, Eff1: efSanc, EffV1: 9, Eff2: efDamage, EffV2: 30},
+		}
 	}
 	id, err := s.store.CreateCharacter(ctx, req.GetAccountId(), ch)
 	if isUniqueViolation(err) {
@@ -430,6 +451,10 @@ func (s *Server) CreateCharacter(ctx context.Context, req *dbv1.CreateCharacterR
 		return nil, status.Errorf(codes.Internal, "create character: %v", err)
 	}
 	return &dbv1.CreateCharacterResponse{Ok: true, CharacterId: id}, nil
+}
+
+func starterRefinedItem(slot int, index int16) domain.Item {
+	return domain.Item{Slot: slot, Index: index, Eff1: efSanc, EffV1: 9}
 }
 
 // CreateArchCharacter creates the ARCH twin in the first free account slot. The
