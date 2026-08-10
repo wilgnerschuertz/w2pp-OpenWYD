@@ -271,8 +271,11 @@ func runImportMobGenerators(args []string, logger *slog.Logger) error {
 		if err != nil {
 			return fmt.Errorf("upsert generator %d: %w", id, err)
 		}
-		if _, err = tx.Exec(ctx, `DELETE FROM mob_spawn_waypoint WHERE generator_id=$1; DELETE FROM mob_spawn_action WHERE generator_id=$1`, id); err != nil {
-			return fmt.Errorf("clear generator %d details: %w", id, err)
+		if _, err = tx.Exec(ctx, `DELETE FROM mob_spawn_waypoint WHERE generator_id=$1`, id); err != nil {
+			return fmt.Errorf("clear generator %d waypoints: %w", id, err)
+		}
+		if _, err = tx.Exec(ctx, `DELETE FROM mob_spawn_action WHERE generator_id=$1`, id); err != nil {
+			return fmt.Errorf("clear generator %d actions: %w", id, err)
 		}
 		for waypoint := range gen.SegX {
 			if _, err = tx.Exec(ctx, `INSERT INTO mob_spawn_waypoint (generator_id, waypoint, x, y, range, wait) VALUES ($1,$2,$3,$4,$5,$6)`, id, waypoint, gen.SegX[waypoint], gen.SegY[waypoint], gen.SegRange[waypoint], gen.SegWait[waypoint]); err != nil {
