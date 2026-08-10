@@ -68,7 +68,7 @@ func (d *Dispatcher) mobKilled(w *world.World, killer, mob *world.Entity) {
 	// handler's MSG_Attack echo (CurrentExp); grantExp also applies any level-ups.
 	// This server deliberately awards every slain monster, including clan 4, instead
 	// of retaining the legacy clan exclusion.
-	d.grantExp(w, ks, reward, mob)
+	d.grantPartyExp(w, ks, reward, mob)
 
 	d.tryWorldEventDrop(w, reward)
 
@@ -204,12 +204,45 @@ func sendDieAction(w *world.World, mob *world.Entity) {
 //
 // UNVERIFIED / deferred: party distribution and the per-level reward items
 // (DoItemLevel).
-func (d *Dispatcher) grantExp(w *world.World, ks *world.Session, killer, mob *world.Entity) {
+// partyExpBonus is Prime's default PARTYBONUS. It is a percentage multiplier,
+// so 100 retains each member's own level-adjusted reward.
+const partyExpBonus int64 = 100
+
+// grantPartyExp gives each active party member its own level-adjusted reward.
+// This intentionally avoids the decompiler's unreliable g_EmptyMob divisor.
+func (d *Dispatcher) grantPartyExp(w *world.World, killerSession *world.Session, rewarder, mob *world.Entity) {
+	if rewarder == nil {
+		return
+	}
+	leader := rewarder
+	if rewarder.Leader > 0 {
+		if candidate := w.Entity(rewarder.Leader); candidate != nil {
+			leader = candidate
+		}
+	}
+	if partyMemberCount(leader) == 0 {
+		d.grantExp(w, killerSession, rewarder, mob, partyExpBonus)
+		return
+	}
+
+	d.grantExp(w, w.Session(leader.ID), leader, mob, partyExpBonus)
+	for _, memberID := range partyMembers(leader) {
+		member := w.Entity(memberID)
+		memberSession := w.Session(memberID)
+		if member == nil || memberSession == nil || memberSession.Mode != world.UserPlay {
+			continue
+		}
+		d.grantExp(w, memberSession, member, mob, partyExpBonus)
+	}
+}
+
+func (d *Dispatcher) grantExp(w *world.World, ks *world.Session, killer, mob *world.Entity, partyBonus int64) {
 	mobExp := mob.Exp
 	if mobExp < 1 {
 		mobExp = 1
 	}
 	gain := level.SoloExpReward(mobExp, killer.Level, mob.Level, killer.ClassMaster, d.expBonus(killer), d.expEvents)
+	gain = gain * partyBonus / 100
 	// The original level-ratio penalty can reduce a legitimate monster reward to
 	// zero. OpenWYD guarantees an EXP reward for every monster death, so an
 	// overleveled killer (or a minimal template reward) still receives one point.
