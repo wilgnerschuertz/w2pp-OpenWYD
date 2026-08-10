@@ -145,6 +145,18 @@ func TestLoadItemList(t *testing.T) {
 	}
 }
 
+func TestQuest256TicketsAreVolatile(t *testing.T) {
+	l, err := LoadItemList(release(t, "Common", "ItemList.csv"))
+	if err != nil {
+		t.Skipf("ItemList.csv unavailable: %v", err)
+	}
+	for _, itemIndex := range []int{4038, 4039, 4040, 4041, 4042} {
+		if got := l.Volatiles()[itemIndex]; got != 198 {
+			t.Errorf("quest ticket %d volatile = %d, want 198 (EXP chest class)", itemIndex, got)
+		}
+	}
+}
+
 func TestBaseEffects(t *testing.T) {
 	// A boot row (real format) carrying EF_AC and EF_DAMAGE among ignored effects.
 	const row = "168,Botas_de_Guarda(Az),17.0,0.0.0.0.0,0,0,32,0,0," +
