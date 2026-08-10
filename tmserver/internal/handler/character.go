@@ -14,7 +14,9 @@ const (
 	beginnerMortalSpawnX   int16 = 2110
 	beginnerMortalSpawnY   int16 = 2040
 	beginnerMortalMinLevel       = 1
-	beginnerMortalMaxLevel       = 35
+	// The client displays the internal level plus one. Internal level 34 is the
+	// last Training Field level; level 35 is displayed as 36 and enters Armia.
+	beginnerMortalMaxLevel = 34
 )
 
 // beginnerMortalSpawn reports the fixed entry point for a newly progressing

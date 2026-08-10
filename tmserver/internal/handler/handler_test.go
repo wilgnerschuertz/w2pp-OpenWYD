@@ -963,8 +963,8 @@ func TestBeginnerMortalSpawnBounds(t *testing.T) {
 		want        bool
 	}{
 		{name: "level 1 Mortal", level: 1, classMaster: classMasterMortal, want: true},
-		{name: "level 35 Mortal", level: 35, classMaster: classMasterMortal, want: true},
-		{name: "level 36 Mortal", level: 36, classMaster: classMasterMortal, want: false},
+		{name: "level 34 Mortal", level: 34, classMaster: classMasterMortal, want: true},
+		{name: "level 35 Mortal (client level 36)", level: 35, classMaster: classMasterMortal, want: false},
 		{name: "level 1 Arch", level: 1, classMaster: classMasterArch, want: false},
 	}
 	for _, tt := range tests {
