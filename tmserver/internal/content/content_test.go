@@ -151,8 +151,8 @@ func TestQuest256TicketsAreVolatile(t *testing.T) {
 		t.Skipf("ItemList.csv unavailable: %v", err)
 	}
 	for _, itemIndex := range []int{4038, 4039, 4040, 4041, 4042} {
-		if got := l.Volatiles()[itemIndex]; got != 198 {
-			t.Errorf("quest ticket %d volatile = %d, want 198 (EXP chest class)", itemIndex, got)
+		if got := l.Volatiles()[itemIndex]; got != 188 {
+			t.Errorf("quest ticket %d volatile = %d, want 188 (territory ticket class)", itemIndex, got)
 		}
 	}
 }
