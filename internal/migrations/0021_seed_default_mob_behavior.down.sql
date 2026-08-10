@@ -1,0 +1,1 @@
+-- Seed rows are user-editable configuration and must not be destroyed by rollback.
