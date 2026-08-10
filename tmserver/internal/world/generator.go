@@ -10,20 +10,22 @@ package world
 // Generator is the runtime state of one NPCGener.txt block (NPCGENLIST,
 // CNPCGene.h:29-51): the spawn recipe plus the live population counter.
 type Generator struct {
-	MinuteGenerate int // respawn period in minutes; <=0 = the timer never regenerates
-	MinGroup       int // follower count rolled as MinGroup + rand()%(MaxGroup-MinGroup+1)
-	MaxGroup       int
-	MaxNumMob      int // population cap (leader and followers both count toward it)
-	RouteType      uint8
-	Formation      int
-	SegX, SegY     [5]int16
-	SegRange       [5]int16
-	SegWait        [5]int16
-	LeaderTmpl     []byte // raw 816-byte STRUCT_MOB; nil = generator unusable
-	FollowerTmpl   []byte // nil = leader-only groups ("Follower: 0")
-	CurrentNumMob  int    // live mobs from this block (SpawnMobAt ++ / DespawnMob --)
-	FightAction    [4]string
-	DieAction      [4]string
+	MinuteGenerate             int // respawn period in minutes; <=0 = the timer never regenerates
+	MinGroup                   int // follower count rolled as MinGroup + rand()%(MaxGroup-MinGroup+1)
+	MaxGroup                   int
+	MaxNumMob                  int // population cap (leader and followers both count toward it)
+	RouteType                  uint8
+	Formation                  int
+	SegX, SegY                 [5]int16
+	SegRange                   [5]int16
+	SegWait                    [5]int16
+	LeaderTmpl                 []byte // raw 816-byte STRUCT_MOB; nil = generator unusable
+	FollowerTmpl               []byte // nil = leader-only groups ("Follower: 0")
+	LeaderName, FollowerName   string
+	LeaderDrops, FollowerDrops []DropRule
+	CurrentNumMob              int // live mobs from this block (SpawnMobAt ++ / DespawnMob --)
+	FightAction                [4]string
+	DieAction                  [4]string
 }
 
 // generateWorldCap stops the generator timer from filling every entity slot:
@@ -85,7 +87,7 @@ func (w *World) SpawnGeneratorLeader(idx int) int {
 	if !ok {
 		return -1
 	}
-	sp := MobSpawn{Template: g.LeaderTmpl, X: x, Y: y, RouteType: g.RouteType, GenIndex: int16(idx)}
+	sp := MobSpawn{Template: g.LeaderTmpl, TemplateName: g.LeaderName, DropRules: g.LeaderDrops, X: x, Y: y, RouteType: g.RouteType, GenIndex: int16(idx)}
 	sp.SegX, sp.SegY, sp.SegWait = g.SegX, g.SegY, g.SegWait
 	return w.SpawnMobAt(sp)
 }
@@ -132,7 +134,7 @@ func (w *World) GenerateMob(idx int) []int {
 		return nil
 	}
 
-	sp := MobSpawn{Template: g.LeaderTmpl, RouteType: g.RouteType, GenIndex: int16(idx)}
+	sp := MobSpawn{Template: g.LeaderTmpl, TemplateName: g.LeaderName, DropRules: g.LeaderDrops, RouteType: g.RouteType, GenIndex: int16(idx)}
 	for i := 0; i < 5; i++ {
 		if g.SegX[i] == 0 {
 			continue
@@ -178,6 +180,7 @@ func (w *World) GenerateMob(idx int) []int {
 	for i := 0; i < n && i < MaxParty; i++ {
 		fsp := followerSpawn(sp, g, i)
 		fsp.Template = g.FollowerTmpl
+		fsp.TemplateName, fsp.DropRules = g.FollowerName, g.FollowerDrops
 		fbaseX, fbaseY := spawnAnchor(fsp, baseX, baseY)
 		fx, fy, fok := w.emptyCellNear(fbaseX, fbaseY)
 		if !fok {

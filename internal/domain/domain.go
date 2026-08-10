@@ -307,6 +307,19 @@ type MobTemplateEquipItem struct {
 	EffV3     uint8
 }
 
+// MobDropRule is one server-authoritative loot roll for a monster template.
+// RateDivisor follows the legacy convention: one success in N rolls.
+type MobDropRule struct {
+	TemplateName string
+	Slot         int16
+	ItemIndex    int32
+	Eff1, EffV1  uint8
+	Eff2, EffV2  uint8
+	Eff3, EffV3  uint8
+	RateDivisor  int32
+	Enabled      bool
+}
+
 // DonateShopItem is one moderator-managed offer in the donate web shop (issue
 // #34): an item (index + up to three effect/value pairs) sold for Price units of
 // the account's donate balance. It is cold config owned by Postgres — the

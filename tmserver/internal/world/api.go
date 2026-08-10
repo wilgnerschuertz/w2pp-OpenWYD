@@ -71,12 +71,14 @@ func (w *World) BroadcastInView(srcID int, t protocol.Type, payload []byte) {
 // caller — GenerateMob randomizes SegmentList[i]±SegmentRange[i] per mob,
 // Server.cpp:3536-3546). Zero-value route = stationary guard at (X,Y).
 type MobSpawn struct {
-	Template   []byte
-	X, Y       int16
-	RouteType  uint8
-	SegX, SegY [5]int16
-	SegWait    [5]int16
-	GenIndex   int16 // NPCGener block index (-1 = none; respawn accounting, M5)
+	Template     []byte
+	TemplateName string
+	DropRules    []DropRule
+	X, Y         int16
+	RouteType    uint8
+	SegX, SegY   [5]int16
+	SegWait      [5]int16
+	GenIndex     int16 // NPCGener block index (-1 = none; respawn accounting, M5)
 }
 
 // SpawnMob creates a stationary NPC/monster from a raw STRUCT_MOB template at
@@ -108,7 +110,8 @@ func (w *World) SpawnMobAt(sp MobSpawn) int {
 		AttackRun: b.AttackRun,
 		X:         x, Y: y, SpawnX: x, SpawnY: y, Level: b.Level, AC: b.Ac, Damage: b.Damage, Exp: b.Exp,
 		MaxHP: b.MaxHp, HP: b.Hp, Str: b.Str, Int: b.Int, Dex: b.Dex, Con: b.Con,
-		Template:  template, // retained for runtime respawn (world/respawn.go)
+		Template:     template, // retained for runtime respawn (world/respawn.go)
+		TemplateName: sp.TemplateName, DropRules: sp.DropRules,
 		RouteType: sp.RouteType, SegListX: sp.SegX, SegListY: sp.SegY, SegWait: sp.SegWait,
 		GenIndex: sp.GenIndex,
 		// The current waypoint doubles as the aggro/leash anchor (CMob.cpp:292);
@@ -241,7 +244,7 @@ func (w *World) DespawnMob(id int, removeType int32) {
 		(gen == nil || gen.MinuteGenerate <= 0) {
 		w.respawnQueue = append(w.respawnQueue, respawnEntry{
 			spawn: MobSpawn{
-				Template: e.Template, X: e.SpawnX, Y: e.SpawnY,
+				Template: e.Template, TemplateName: e.TemplateName, DropRules: e.DropRules, X: e.SpawnX, Y: e.SpawnY,
 				RouteType: e.RouteType, SegX: e.SegListX, SegY: e.SegListY,
 				SegWait: e.SegWait, GenIndex: e.GenIndex,
 			},

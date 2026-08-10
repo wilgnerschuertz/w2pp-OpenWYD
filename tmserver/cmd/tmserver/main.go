@@ -21,6 +21,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strconv"
+	"strings"
 	"syscall"
 	"time"
 
@@ -261,6 +262,17 @@ func run(logger *slog.Logger) error {
 	// hot-reload for this feature, matching EDITAPPMOB's own restart-to-apply
 	// behavior (it wrote the file; the server only read it at boot too).
 	var mobStatOverrides map[string]mobstat.Override
+	var mobDropRules map[string][]world.DropRule
+	if dbConn != nil {
+		fetchCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+		rules, ferr := dbclient.NewMobDropSource(dbConn).Fetch(fetchCtx)
+		cancel()
+		if ferr != nil {
+			return fmt.Errorf("fetch mob drop rules: %w", ferr)
+		}
+		mobDropRules = rules
+		logger.Info("mob drop rules loaded from PostgreSQL", "templates", len(rules))
+	}
 	if *mobStatEditing {
 		if dbConn == nil || *contentDir == "" {
 			return fmt.Errorf("-mob-stat-editing requires both -dbserver (config source) and -content (mob templates)")
@@ -356,7 +368,7 @@ func run(logger *slog.Logger) error {
 	// the DB overlay is active, merchant blocks are skipped here (owned by
 	// npc_definition) and applied from the config snapshot instead.
 	if *contentDir != "" {
-		spawnNPCs(w, *contentDir, npcConfig != nil, mobStatOverrides, logger)
+		spawnNPCs(w, *contentDir, npcConfig != nil, mobStatOverrides, mobDropRules, logger)
 		seedWorldItems(w, *contentDir, logger)
 	}
 	if npcConfig != nil {
@@ -389,7 +401,7 @@ func run(logger *slog.Logger) error {
 // front so the world is playable immediately. This burns the LCG at boot (one
 // stream for all spawns, like the original's global rand()); there is no legacy
 // boot rand order to diverge from.
-func spawnNPCs(w *world.World, dir string, skipMerchants bool, mobStatOverrides map[string]mobstat.Override, logger *slog.Logger) {
+func spawnNPCs(w *world.World, dir string, skipMerchants bool, mobStatOverrides map[string]mobstat.Override, mobDropRules map[string][]world.DropRule, logger *slog.Logger) {
 	gens, err := content.LoadNPCGenerators(filepath.Join(dir, "TMsrv", "run", "NPCGener.txt"))
 	if err != nil {
 		logger.Warn("NPC generators not loaded", "err", err)
@@ -408,6 +420,7 @@ func spawnNPCs(w *world.World, dir string, skipMerchants bool, mobStatOverrides 
 	type loadedTemplate struct {
 		bytes       []byte
 		rawMerchant uint8
+		name        string
 	}
 	templates := make(map[string]loadedTemplate)
 	load := func(name string) loadedTemplate {
@@ -417,6 +430,7 @@ func spawnNPCs(w *world.World, dir string, skipMerchants bool, mobStatOverrides 
 		t, seen := templates[name]
 		if !seen {
 			if b, terr := content.LoadNPCTemplate(dir, name); terr == nil {
+				t.name = strings.TrimRight(name, ".")
 				t.rawMerchant = protocol.ParseMobBasics(b).Merchant
 				// Apply the moderator stat override (if any) BEFORE the exp sanity
 				// check below, so a fix made via the web tool clears the warning too.
@@ -472,6 +486,10 @@ func spawnNPCs(w *world.World, dir string, skipMerchants bool, mobStatOverrides 
 			SegY:           g.SegY,
 			LeaderTmpl:     leader.bytes,
 			FollowerTmpl:   follower.bytes,
+			LeaderName:     leader.name,
+			FollowerName:   follower.name,
+			LeaderDrops:    mobDropRules[leader.name],
+			FollowerDrops:  mobDropRules[follower.name],
 			FightAction:    g.FightAction,
 			DieAction:      g.DieAction,
 		}

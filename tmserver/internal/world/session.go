@@ -211,6 +211,8 @@ type Entity struct {
 	// shared by reference — no copy). Retained so the mob can be re-spawned at its
 	// SpawnX/SpawnY after it dies (world/respawn.go). nil for players.
 	Template     []byte
+	TemplateName string // database rule key; retained across respawns
+	DropRules    []DropRule
 	Merchant     uint8 // bit-packed: spawn city in bits 6-7 (lote2-movimento.md ChangeCity)
 	NonCombatNPC bool  // true for town/service NPCs protected from player damage
 	Grade        uint8 // NPC sub-type for Merchant==100 quest NPCs (EF_GRADE0 of Equip[0])
@@ -368,6 +370,13 @@ type Entity struct {
 
 	Equip [MaxEquip]Item // equipped items
 	Carry [MaxCarry]Item // inventory; for mobs this is also the loot table (§2.2)
+}
+
+// DropRule is a published server-side loot roll. RateDivisor means one success
+// in N and bypasses legacy Carry-slot odds when explicit rules exist.
+type DropRule struct {
+	Item        Item
+	RateDivisor int32
 }
 
 // IsPlayer reports whether an entity index belongs to a player (domain-model.md

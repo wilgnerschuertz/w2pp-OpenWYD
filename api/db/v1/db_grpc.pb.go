@@ -1583,6 +1583,112 @@ var SkillConfigService_ServiceDesc = grpc.ServiceDesc{
 }
 
 const (
+	MobRuleConfigService_ListMobDropRules_FullMethodName = "/db.v1.MobRuleConfigService/ListMobDropRules"
+)
+
+// MobRuleConfigServiceClient is the client API for MobRuleConfigService service.
+//
+// For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
+//
+// MobRuleConfigService serves the published, database-owned monster loot rules.
+type MobRuleConfigServiceClient interface {
+	ListMobDropRules(ctx context.Context, in *ListMobDropRulesRequest, opts ...grpc.CallOption) (*ListMobDropRulesResponse, error)
+}
+
+type mobRuleConfigServiceClient struct {
+	cc grpc.ClientConnInterface
+}
+
+func NewMobRuleConfigServiceClient(cc grpc.ClientConnInterface) MobRuleConfigServiceClient {
+	return &mobRuleConfigServiceClient{cc}
+}
+
+func (c *mobRuleConfigServiceClient) ListMobDropRules(ctx context.Context, in *ListMobDropRulesRequest, opts ...grpc.CallOption) (*ListMobDropRulesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListMobDropRulesResponse)
+	err := c.cc.Invoke(ctx, MobRuleConfigService_ListMobDropRules_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// MobRuleConfigServiceServer is the server API for MobRuleConfigService service.
+// All implementations must embed UnimplementedMobRuleConfigServiceServer
+// for forward compatibility.
+//
+// MobRuleConfigService serves the published, database-owned monster loot rules.
+type MobRuleConfigServiceServer interface {
+	ListMobDropRules(context.Context, *ListMobDropRulesRequest) (*ListMobDropRulesResponse, error)
+	mustEmbedUnimplementedMobRuleConfigServiceServer()
+}
+
+// UnimplementedMobRuleConfigServiceServer must be embedded to have
+// forward compatible implementations.
+//
+// NOTE: this should be embedded by value instead of pointer to avoid a nil
+// pointer dereference when methods are called.
+type UnimplementedMobRuleConfigServiceServer struct{}
+
+func (UnimplementedMobRuleConfigServiceServer) ListMobDropRules(context.Context, *ListMobDropRulesRequest) (*ListMobDropRulesResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListMobDropRules not implemented")
+}
+func (UnimplementedMobRuleConfigServiceServer) mustEmbedUnimplementedMobRuleConfigServiceServer() {}
+func (UnimplementedMobRuleConfigServiceServer) testEmbeddedByValue()                              {}
+
+// UnsafeMobRuleConfigServiceServer may be embedded to opt out of forward compatibility for this service.
+// Use of this interface is not recommended, as added methods to MobRuleConfigServiceServer will
+// result in compilation errors.
+type UnsafeMobRuleConfigServiceServer interface {
+	mustEmbedUnimplementedMobRuleConfigServiceServer()
+}
+
+func RegisterMobRuleConfigServiceServer(s grpc.ServiceRegistrar, srv MobRuleConfigServiceServer) {
+	// If the following call pancis, it indicates UnimplementedMobRuleConfigServiceServer was
+	// embedded by pointer and is nil.  This will cause panics if an
+	// unimplemented method is ever invoked, so we test this at initialization
+	// time to prevent it from happening at runtime later due to I/O.
+	if t, ok := srv.(interface{ testEmbeddedByValue() }); ok {
+		t.testEmbeddedByValue()
+	}
+	s.RegisterService(&MobRuleConfigService_ServiceDesc, srv)
+}
+
+func _MobRuleConfigService_ListMobDropRules_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListMobDropRulesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MobRuleConfigServiceServer).ListMobDropRules(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MobRuleConfigService_ListMobDropRules_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MobRuleConfigServiceServer).ListMobDropRules(ctx, req.(*ListMobDropRulesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+// MobRuleConfigService_ServiceDesc is the grpc.ServiceDesc for MobRuleConfigService service.
+// It's only intended for direct use with grpc.RegisterService,
+// and not to be introspected or modified (even as a copy)
+var MobRuleConfigService_ServiceDesc = grpc.ServiceDesc{
+	ServiceName: "db.v1.MobRuleConfigService",
+	HandlerType: (*MobRuleConfigServiceServer)(nil),
+	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "ListMobDropRules",
+			Handler:    _MobRuleConfigService_ListMobDropRules_Handler,
+		},
+	},
+	Streams:  []grpc.StreamDesc{},
+	Metadata: "api/db/v1/db.proto",
+}
+
+const (
 	WorldEventConfigService_WorldEventConfigVersion_FullMethodName  = "/db.v1.WorldEventConfigService/WorldEventConfigVersion"
 	WorldEventConfigService_GetWorldEventConfig_FullMethodName      = "/db.v1.WorldEventConfigService/GetWorldEventConfig"
 	WorldEventConfigService_UpdateWorldEventProgress_FullMethodName = "/db.v1.WorldEventConfigService/UpdateWorldEventProgress"

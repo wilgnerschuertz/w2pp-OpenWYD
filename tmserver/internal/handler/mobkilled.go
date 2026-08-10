@@ -72,19 +72,29 @@ func (d *Dispatcher) mobKilled(w *world.World, killer, mob *world.Entity) {
 
 	d.tryWorldEventDrop(w, reward)
 
-	// Item drop: each occupied loot slot rolls against its g_pDropRate odds.
-	for slot := range mob.Carry {
-		it := mob.Carry[slot]
-		if it.Empty() {
-			continue
+	// Published database rules take precedence; an empty rule set retains legacy
+	// Carry[] compatibility for templates not yet migrated.
+	if len(mob.DropRules) > 0 {
+		for _, rule := range mob.DropRules {
+			if rule.RateDivisor > 0 && w.Rand().Intn(int(rule.RateDivisor)) == 0 {
+				w.CreateGroundItem(rule.Item, mob.X, mob.Y)
+			}
 		}
-		// UNVERIFIED: killer.DropBonus (item/event bonus) → 0 placeholder.
-		rate := loot.EffectiveDropRate(slot, 0, int(mob.Level))
-		if loot.Drops(w.Rand(), rate) {
-			if d.castleKeyDrop(w, reward, it) {
+	} else {
+		// Item drop: each occupied loot slot rolls against its g_pDropRate odds.
+		for slot := range mob.Carry {
+			it := mob.Carry[slot]
+			if it.Empty() {
 				continue
 			}
-			w.CreateGroundItem(it, mob.X, mob.Y)
+			// UNVERIFIED: killer.DropBonus (item/event bonus) → 0 placeholder.
+			rate := loot.EffectiveDropRate(slot, 0, int(mob.Level))
+			if loot.Drops(w.Rand(), rate) {
+				if d.castleKeyDrop(w, reward, it) {
+					continue
+				}
+				w.CreateGroundItem(it, mob.X, mob.Y)
+			}
 		}
 	}
 
