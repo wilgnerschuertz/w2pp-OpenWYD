@@ -39,6 +39,11 @@ func LoadCastleQuests(path string) ([]CastleQuest, error) {
 	return parseCastleQuests(f)
 }
 
+// ParseCastleQuestsText parses the PostgreSQL-owned compatibility document.
+func ParseCastleQuestsText(body string) ([]CastleQuest, error) {
+	return parseCastleQuests(strings.NewReader(body))
+}
+
 func parseCastleQuests(r io.Reader) ([]CastleQuest, error) {
 	var quests []CastleQuest
 	sc := bufio.NewScanner(r)

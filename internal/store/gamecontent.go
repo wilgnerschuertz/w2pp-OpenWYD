@@ -142,3 +142,15 @@ func (s *Store) ListItemCatalogRows(ctx context.Context) ([]string, error) {
 	}
 	return out, rows.Err()
 }
+
+func (s *Store) ContentDocument(ctx context.Context, key string) (string, bool, error) {
+	var body string
+	err := s.pool.QueryRow(ctx, `SELECT body FROM game_content_document WHERE document_key=$1`, key).Scan(&body)
+	if err != nil {
+		if err.Error() == "no rows in result set" {
+			return "", false, nil
+		}
+		return "", false, fmt.Errorf("store: content document: %w", err)
+	}
+	return body, true, nil
+}

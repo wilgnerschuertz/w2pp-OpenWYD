@@ -1732,6 +1732,7 @@ const (
 	GameContentService_ListMobSpawnGenerators_FullMethodName = "/db.v1.GameContentService/ListMobSpawnGenerators"
 	GameContentService_ListStaticWorldItems_FullMethodName   = "/db.v1.GameContentService/ListStaticWorldItems"
 	GameContentService_ListItemCatalogRows_FullMethodName    = "/db.v1.GameContentService/ListItemCatalogRows"
+	GameContentService_GetContentDocument_FullMethodName     = "/db.v1.GameContentService/GetContentDocument"
 )
 
 // GameContentServiceClient is the client API for GameContentService service.
@@ -1746,6 +1747,7 @@ type GameContentServiceClient interface {
 	ListMobSpawnGenerators(ctx context.Context, in *ListMobSpawnGeneratorsRequest, opts ...grpc.CallOption) (*ListMobSpawnGeneratorsResponse, error)
 	ListStaticWorldItems(ctx context.Context, in *ListStaticWorldItemsRequest, opts ...grpc.CallOption) (*ListStaticWorldItemsResponse, error)
 	ListItemCatalogRows(ctx context.Context, in *ListItemCatalogRowsRequest, opts ...grpc.CallOption) (*ListItemCatalogRowsResponse, error)
+	GetContentDocument(ctx context.Context, in *GetContentDocumentRequest, opts ...grpc.CallOption) (*GetContentDocumentResponse, error)
 }
 
 type gameContentServiceClient struct {
@@ -1806,6 +1808,16 @@ func (c *gameContentServiceClient) ListItemCatalogRows(ctx context.Context, in *
 	return out, nil
 }
 
+func (c *gameContentServiceClient) GetContentDocument(ctx context.Context, in *GetContentDocumentRequest, opts ...grpc.CallOption) (*GetContentDocumentResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetContentDocumentResponse)
+	err := c.cc.Invoke(ctx, GameContentService_GetContentDocument_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // GameContentServiceServer is the server API for GameContentService service.
 // All implementations must embed UnimplementedGameContentServiceServer
 // for forward compatibility.
@@ -1818,6 +1830,7 @@ type GameContentServiceServer interface {
 	ListMobSpawnGenerators(context.Context, *ListMobSpawnGeneratorsRequest) (*ListMobSpawnGeneratorsResponse, error)
 	ListStaticWorldItems(context.Context, *ListStaticWorldItemsRequest) (*ListStaticWorldItemsResponse, error)
 	ListItemCatalogRows(context.Context, *ListItemCatalogRowsRequest) (*ListItemCatalogRowsResponse, error)
+	GetContentDocument(context.Context, *GetContentDocumentRequest) (*GetContentDocumentResponse, error)
 	mustEmbedUnimplementedGameContentServiceServer()
 }
 
@@ -1842,6 +1855,9 @@ func (UnimplementedGameContentServiceServer) ListStaticWorldItems(context.Contex
 }
 func (UnimplementedGameContentServiceServer) ListItemCatalogRows(context.Context, *ListItemCatalogRowsRequest) (*ListItemCatalogRowsResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ListItemCatalogRows not implemented")
+}
+func (UnimplementedGameContentServiceServer) GetContentDocument(context.Context, *GetContentDocumentRequest) (*GetContentDocumentResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetContentDocument not implemented")
 }
 func (UnimplementedGameContentServiceServer) mustEmbedUnimplementedGameContentServiceServer() {}
 func (UnimplementedGameContentServiceServer) testEmbeddedByValue()                            {}
@@ -1954,6 +1970,24 @@ func _GameContentService_ListItemCatalogRows_Handler(srv interface{}, ctx contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _GameContentService_GetContentDocument_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetContentDocumentRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GameContentServiceServer).GetContentDocument(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: GameContentService_GetContentDocument_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GameContentServiceServer).GetContentDocument(ctx, req.(*GetContentDocumentRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // GameContentService_ServiceDesc is the grpc.ServiceDesc for GameContentService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -1980,6 +2014,10 @@ var GameContentService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListItemCatalogRows",
 			Handler:    _GameContentService_ListItemCatalogRows_Handler,
+		},
+		{
+			MethodName: "GetContentDocument",
+			Handler:    _GameContentService_GetContentDocument_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

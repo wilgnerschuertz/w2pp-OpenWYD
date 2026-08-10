@@ -127,3 +127,15 @@ func (c *GameContentSource) FetchItemCatalog(ctx context.Context) (*content.Item
 	}
 	return content.NewItemListFromRows(resp.GetSourceRows())
 }
+
+func (c *GameContentSource) FetchCastleQuests(ctx context.Context) ([]content.CastleQuest, bool, error) {
+	resp, err := c.api.GetContentDocument(ctx, &dbv1.GetContentDocumentRequest{DocumentKey: "castle_quest"})
+	if err != nil {
+		return nil, false, fmt.Errorf("dbclient: get castle quest document: %w", err)
+	}
+	if !resp.GetFound() {
+		return nil, false, nil
+	}
+	quests, err := content.ParseCastleQuestsText(resp.GetBody())
+	return quests, true, err
+}

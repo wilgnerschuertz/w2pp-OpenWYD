@@ -256,6 +256,19 @@ func run(logger *slog.Logger) error {
 	var summonMobs [][]byte
 	var vineMob []byte
 	var castleQuests []content.CastleQuest
+	var castleQuestsFromDB bool
+	if dbConn != nil {
+		fetchCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+		quests, found, ferr := dbclient.NewGameContentSource(dbConn).FetchCastleQuests(fetchCtx)
+		cancel()
+		if ferr != nil {
+			return fmt.Errorf("fetch castle quests: %w", ferr)
+		}
+		if found {
+			castleQuests, castleQuestsFromDB = quests, true
+			logger.Info("castle quests loaded from PostgreSQL", "count", len(quests))
+		}
+	}
 	if *contentDir != "" {
 		statusFile = filepath.Join(*contentDir, "Common", "serv00.htm")
 		if bm, err := content.LoadBaseMobs(*contentDir); err != nil {
@@ -281,9 +294,9 @@ func run(logger *slog.Logger) error {
 			vineMob = vm
 			logger.Info("vine template loaded")
 		}
-		if cq, err := content.LoadCastleQuests(filepath.Join(*contentDir, "Common", "Settings", "CastleQuest.txt")); err != nil {
+		if cq, err := content.LoadCastleQuests(filepath.Join(*contentDir, "Common", "Settings", "CastleQuest.txt")); err != nil && !castleQuestsFromDB {
 			logger.Warn("castle quests not loaded (Castle/Zakum disabled)", "err", err)
-		} else {
+		} else if !castleQuestsFromDB {
 			castleQuests = cq
 			logger.Info("castle quests loaded", "count", len(castleQuests))
 		}

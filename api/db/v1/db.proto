@@ -488,6 +488,7 @@ service GameContentService {
   rpc ListMobSpawnGenerators(ListMobSpawnGeneratorsRequest) returns (ListMobSpawnGeneratorsResponse);
   rpc ListStaticWorldItems(ListStaticWorldItemsRequest) returns (ListStaticWorldItemsResponse);
   rpc ListItemCatalogRows(ListItemCatalogRowsRequest) returns (ListItemCatalogRowsResponse);
+  rpc GetContentDocument(GetContentDocumentRequest) returns (GetContentDocumentResponse);
 }
 
 message ListCombineRatesRequest {}
@@ -518,6 +519,8 @@ message ListStaticWorldItemsResponse { repeated StaticWorldItem items = 1; }
 message StaticWorldItem { int32 item_index = 1; int32 pos_x = 2; int32 pos_y = 3; int32 rotate = 4; }
 message ListItemCatalogRowsRequest {}
 message ListItemCatalogRowsResponse { repeated string source_rows = 1; }
+message GetContentDocumentRequest { string document_key = 1; }
+message GetContentDocumentResponse { string body = 1; bool found = 2; }
 
 message ListSkillDefinitionsRequest {}
 message ListSkillDefinitionsResponse { repeated SkillDefinition skills = 1; }

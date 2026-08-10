@@ -17,6 +17,15 @@ type GameContentStore interface {
 	ListMobSpawnGenerators(context.Context) ([]domain.MobSpawnGenerator, error)
 	ListStaticWorldItems(context.Context) ([]domain.StaticWorldItem, error)
 	ListItemCatalogRows(context.Context) ([]string, error)
+	ContentDocument(context.Context, string) (string, bool, error)
+}
+
+func (s *GameContentServer) GetContentDocument(ctx context.Context, req *dbv1.GetContentDocumentRequest) (*dbv1.GetContentDocumentResponse, error) {
+	body, found, err := s.store.ContentDocument(ctx, req.GetDocumentKey())
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "content document: %v", err)
+	}
+	return &dbv1.GetContentDocumentResponse{Body: body, Found: found}, nil
 }
 
 func (s *GameContentServer) ListItemCatalogRows(ctx context.Context, _ *dbv1.ListItemCatalogRowsRequest) (*dbv1.ListItemCatalogRowsResponse, error) {
