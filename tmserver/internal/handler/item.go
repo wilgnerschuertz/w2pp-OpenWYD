@@ -2235,6 +2235,19 @@ func (d *Dispatcher) tradingItem(w *world.World, s *world.Session, _ protocol.He
 	srcPlace, srcSlot := int(body.SrcPlace), int(body.SrcSlot)
 	dstPlace, dstSlot := int(body.DestPlace), int(body.DestSlot)
 
+	// The unmodified client ItemList marks Quest 256 tickets (4038-4042) as
+	// non-volatile. Consequently a double-click sends TradingItem to an equip
+	// slot instead of UseItem, even though these tickets are not equipment. Treat
+	// that exact impossible equip attempt as ticket activation; ordinary carry
+	// moves remain ordinary slot swaps.
+	if srcPlace == world.ItemPlaceCarry && dstPlace == world.ItemPlaceEquip &&
+		carrySlotAccessible(e, srcSlot) && !e.Carry[srcSlot].Empty() {
+		if _, ok := quest256StepForTicket(e.Carry[srcSlot].Index); ok {
+			d.useQuest256Ticket(w, s, e, srcSlot)
+			return
+		}
+	}
+
 	// Cargo is account-shared and only reachable next to the cargo-guard NPC
 	// (WarpID identifies it). Inventory/equip-only moves skip this gate.
 	if (srcPlace == world.ItemPlaceCargo || dstPlace == world.ItemPlaceCargo) && !d.nearCargoGuard(w, e, int(body.WarpID)) {
