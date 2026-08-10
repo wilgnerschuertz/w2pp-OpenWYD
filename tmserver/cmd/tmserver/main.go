@@ -264,7 +264,9 @@ func run(logger *slog.Logger) error {
 	var mobStatOverrides map[string]mobstat.Override
 	var mobDropRules map[string][]world.DropRule
 	var mobBehaviorRules map[string]world.BehaviorRule
+	var liveRules *dbclient.LiveRuleSource
 	if dbConn != nil {
+		liveRules = dbclient.NewLiveRuleSource(dbConn)
 		fetchCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
 		rules, ferr := dbclient.NewMobDropSource(dbConn).Fetch(fetchCtx)
 		cancel()
@@ -326,7 +328,7 @@ func run(logger *slog.Logger) error {
 	}
 	dispatch := handler.New(handler.Config{
 		Log: logger, ClientVersion: int32(*clientVersion), TicksPerSecond: 4, BaseMobs: baseMobs, SummonMobs: summonMobs, VineMob: vineMob, ItemPrices: itemPrices, ItemEffects: itemEffects, ItemReqs: itemReqs,
-		ItemVolatiles: itemVolatiles, ItemPos: itemPos, ItemUnique: itemUnique, ItemGrades: itemGrades, ItemExtra: itemExtra, Spells: spells, Heights: heights,
+		ItemVolatiles: itemVolatiles, ItemPos: itemPos, ItemUnique: itemUnique, ItemGrades: itemGrades, ItemExtra: itemExtra, Spells: spells, LiveRules: liveRules, Heights: heights,
 		SancRate:        sancRate,
 		ExpEvents:       level.ExpEvents{DoubleMode: *doubleExp, NewbieEvent: *newbieEvent, KefraLive: *kefraLive},
 		CombineFamilies: combineFamilies,

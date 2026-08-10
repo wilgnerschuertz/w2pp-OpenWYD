@@ -1,0 +1,57 @@
+package dbclient
+
+import (
+	"context"
+	"fmt"
+
+	"google.golang.org/grpc"
+
+	dbv1 "github.com/jeanluca/w2pp-openwyd/api/db/v1"
+	"github.com/jeanluca/w2pp-openwyd/tmserver/internal/content"
+	"github.com/jeanluca/w2pp-openwyd/tmserver/internal/mobstat"
+	"github.com/jeanluca/w2pp-openwyd/tmserver/internal/world"
+)
+
+// LiveRules is one coherent snapshot of every database-owned gameplay rule.
+type LiveRules struct {
+	Spells    *content.SkillData
+	Drops     map[string][]world.DropRule
+	Behaviors map[string]world.BehaviorRule
+	Stats     map[string]mobstat.Override
+}
+
+// LiveRuleSource polls the shared version and retrieves live gameplay snapshots.
+type LiveRuleSource struct {
+	conn grpc.ClientConnInterface
+	npc  dbv1.NpcConfigServiceClient
+}
+
+func NewLiveRuleSource(conn grpc.ClientConnInterface) *LiveRuleSource {
+	return &LiveRuleSource{conn: conn, npc: dbv1.NewNpcConfigServiceClient(conn)}
+}
+func (s *LiveRuleSource) Version(ctx context.Context) (int64, error) {
+	r, err := s.npc.NpcConfigVersion(ctx, &dbv1.NpcConfigVersionRequest{})
+	if err != nil {
+		return 0, fmt.Errorf("dbclient: live rule version: %w", err)
+	}
+	return r.GetVersion(), nil
+}
+func (s *LiveRuleSource) Fetch(ctx context.Context) (LiveRules, error) {
+	spells, err := NewSkillSource(s.conn).Fetch(ctx)
+	if err != nil {
+		return LiveRules{}, err
+	}
+	drops, err := NewMobDropSource(s.conn).Fetch(ctx)
+	if err != nil {
+		return LiveRules{}, err
+	}
+	behaviors, err := NewMobBehaviorSource(s.conn).Fetch(ctx)
+	if err != nil {
+		return LiveRules{}, err
+	}
+	stats, err := NewMobStatSource(s.conn).Fetch(ctx)
+	if err != nil {
+		return LiveRules{}, err
+	}
+	return LiveRules{Spells: spells, Drops: drops, Behaviors: behaviors, Stats: stats}, nil
+}

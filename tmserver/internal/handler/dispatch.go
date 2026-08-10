@@ -17,6 +17,7 @@ import (
 
 	"github.com/jeanluca/w2pp-openwyd/tmserver/internal/combine"
 	"github.com/jeanluca/w2pp-openwyd/tmserver/internal/content"
+	"github.com/jeanluca/w2pp-openwyd/tmserver/internal/dbclient"
 	"github.com/jeanluca/w2pp-openwyd/tmserver/internal/level"
 	"github.com/jeanluca/w2pp-openwyd/tmserver/internal/npccfg"
 	"github.com/jeanluca/w2pp-openwyd/tmserver/internal/protocol"
@@ -102,7 +103,8 @@ type Config struct {
 
 	// Spells is the SkillData.csv catalog (g_pSpell). When nil, skill casting is
 	// rejected and skill learning is refused (no costs are knowable without it).
-	Spells *content.SkillData
+	Spells    *content.SkillData
+	LiveRules *dbclient.LiveRuleSource
 
 	// Heights is the walkability grid the mob AI paths over: HeightMap.dat with
 	// AttributeMap.dat already baked in (route.Bake, the boot-time
@@ -159,10 +161,13 @@ type Dispatcher struct {
 	sancRate        refine.RateTable             // dust-refine success table (g_pSancRate)
 	expEvents       level.ExpEvents              // global EXP event flags
 	spells          *content.SkillData           // skill catalog (g_pSpell)
-	heights         *content.Grid                // baked walkability grid (mob pathfinding)
-	now             func() time.Time             // wall clock for calendar-gated guild ops
-	tickCount       int                          // loop-only tick counter (affect sweep phase)
-	pulseCount      int                          // every visual-AI pulse
+	liveRules       *dbclient.LiveRuleSource
+	liveRuleVersion int64
+	liveRulePolling bool
+	heights         *content.Grid    // baked walkability grid (mob pathfinding)
+	now             func() time.Time // wall clock for calendar-gated guild ops
+	tickCount       int              // loop-only tick counter (affect sweep phase)
+	pulseCount      int              // every visual-AI pulse
 	ticksPerSecond  int
 	serverIndex     int                    // legacy guild id high bits
 	guildZones      [5]world.GuildZone     // loop-owned city/guild-zone cache
@@ -286,6 +291,7 @@ func New(cfg Config) *Dispatcher {
 		sancRate:         cfg.SancRate,
 		expEvents:        cfg.ExpEvents,
 		spells:           cfg.Spells,
+		liveRules:        cfg.LiveRules,
 		heights:          cfg.Heights,
 		now:              cfg.Now,
 		ticksPerSecond:   cfg.TicksPerSecond,
