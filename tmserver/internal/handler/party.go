@@ -5,14 +5,13 @@ import (
 	"github.com/jeanluca/w2pp-openwyd/tmserver/internal/world"
 )
 
-// partyDif is the max level difference allowed in a party (PARTY_DIF).
-//
-// UNVERIFIED: the value and the ClassMaster/MAX_CLEVEL tier adjustments
-// (lote2-party-guilda-guerra.md) are not documented; placeholder + simplified.
-const partyDif = 100
+// partyDif is the maximum level difference allowed in a party (PARTY_DIF).
+// Prime's live Config/gameConfig.json sets PARTY_DIF to 200. Keep this value
+// here until the complete game-config document is served by dbserver.
+const partyDif = 200
 
 // partyLevelOK applies the (simplified) party level rule shared by invite and
-// accept: same tier, very high level, or within partyDif (UNVERIFIED tiers).
+// accept: same tier, very high level, or no more than partyDif levels apart.
 func partyLevelOK(a, b *world.Entity) bool {
 	if a.Level >= 1000 || b.Level >= 1000 || a.ClassMaster == b.ClassMaster {
 		return true
@@ -21,7 +20,7 @@ func partyLevelOK(a, b *world.Entity) bool {
 	if diff < 0 {
 		diff = -diff
 	}
-	return diff < partyDif
+	return diff <= partyDif
 }
 
 // sendReqParty handles _MSG_SendReqParty (0x037F): invite a player to a party.

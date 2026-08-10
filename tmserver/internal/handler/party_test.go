@@ -83,6 +83,28 @@ func protocolLe16(b []byte) uint16 {
 	return uint16(b[0]) | uint16(b[1])<<8
 }
 
+func TestPartyLevelOKUsesPrimePartyDifference(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name string
+		a    world.Entity
+		b    world.Entity
+		want bool
+	}{
+		{name: "difference below configured limit", a: world.Entity{Level: 400, ClassMaster: 0}, b: world.Entity{Level: 201, ClassMaster: 1}, want: true},
+		{name: "difference at configured limit", a: world.Entity{Level: 400, ClassMaster: 0}, b: world.Entity{Level: 200, ClassMaster: 1}, want: true},
+		{name: "difference above configured limit", a: world.Entity{Level: 401, ClassMaster: 0}, b: world.Entity{Level: 200, ClassMaster: 1}, want: false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			if got := partyLevelOK(&tt.a, &tt.b); got != tt.want {
+				t.Fatalf("partyLevelOK() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestPartyInviteAndAccept(t *testing.T) {
 	addr, stop, _ := startServerClock(t, partyDB())
 	defer stop()
