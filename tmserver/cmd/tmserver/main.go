@@ -291,6 +291,7 @@ func run(logger *slog.Logger) error {
 	var mobStatOverrides map[string]mobstat.Override
 	var mobDropRules map[string][]world.DropRule
 	var mobBehaviorRules map[string]world.BehaviorRule
+	var mobSpawnGenerators []content.NPCGenerator
 	var liveRules *dbclient.LiveRuleSource
 	if dbConn != nil {
 		liveRules = dbclient.NewLiveRuleSource(dbConn)
@@ -310,6 +311,18 @@ func run(logger *slog.Logger) error {
 		}
 		mobBehaviorRules = behaviors
 		logger.Info("mob behavior rules loaded from PostgreSQL", "templates", len(behaviors))
+		fetchCtx, cancel = context.WithTimeout(ctx, 10*time.Second)
+		generators, available, ferr := dbclient.NewGameContentSource(dbConn).FetchMobSpawnGenerators(fetchCtx)
+		cancel()
+		if ferr != nil {
+			return fmt.Errorf("fetch mob spawn generators: %w", ferr)
+		}
+		if available {
+			mobSpawnGenerators = generators
+			logger.Info("mob spawn generators loaded from PostgreSQL", "generators", len(generators))
+		} else {
+			logger.Warn("mob spawn generator table is empty; using NPCGener.txt compatibility file")
+		}
 	}
 	if *mobStatEditing {
 		if dbConn == nil || *contentDir == "" {
@@ -407,7 +420,11 @@ func run(logger *slog.Logger) error {
 	// the DB overlay is active, merchant blocks are skipped here (owned by
 	// npc_definition) and applied from the config snapshot instead.
 	if *contentDir != "" {
-		spawnNPCs(w, *contentDir, npcConfig != nil, mobStatOverrides, mobDropRules, mobBehaviorRules, logger)
+		if mobSpawnGenerators != nil {
+			spawnNPCGeneratorList(w, mobSpawnGenerators, *contentDir, npcConfig != nil, mobStatOverrides, mobDropRules, mobBehaviorRules, logger)
+		} else {
+			spawnNPCs(w, *contentDir, npcConfig != nil, mobStatOverrides, mobDropRules, mobBehaviorRules, logger)
+		}
 		seedWorldItems(w, *contentDir, logger)
 	}
 	if npcConfig != nil {
@@ -446,6 +463,12 @@ func spawnNPCs(w *world.World, dir string, skipMerchants bool, mobStatOverrides 
 		logger.Warn("NPC generators not loaded", "err", err)
 		return
 	}
+	spawnNPCGeneratorList(w, gens, dir, skipMerchants, mobStatOverrides, mobDropRules, mobBehaviorRules, logger)
+}
+
+// spawnNPCGeneratorList materializes a generator snapshot. The caller chooses
+// PostgreSQL or the compatibility parser; the world sees the same structures.
+func spawnNPCGeneratorList(w *world.World, gens []content.NPCGenerator, dir string, skipMerchants bool, mobStatOverrides map[string]mobstat.Override, mobDropRules map[string][]world.DropRule, mobBehaviorRules map[string]world.BehaviorRule, logger *slog.Logger) {
 	// A real monster whose kill reward is zero or beyond the legacy award gate
 	// (10M, MobKilled.cpp:1284) means the content tree wasn't restamped with
 	// cmd/exptool — players would gain nothing from those kills (issue #43).

@@ -49,3 +49,55 @@ func (c *GameContentSource) Fetch(ctx context.Context) (*content.CompRate, *cont
 	}
 	return content.NewCompRate(combineEntries), content.NewSancRate(refineEntries), true, nil
 }
+
+// FetchMobSpawnGenerators converts the persisted NPCGener rows back into the
+// slot-indexed runtime representation. Sparse IDs are retained as blank slots:
+// event constants refer to historical generator indexes.
+func (c *GameContentSource) FetchMobSpawnGenerators(ctx context.Context) ([]content.NPCGenerator, bool, error) {
+	resp, err := c.api.ListMobSpawnGenerators(ctx, &dbv1.ListMobSpawnGeneratorsRequest{})
+	if err != nil {
+		return nil, false, fmt.Errorf("dbclient: list mob spawn generators: %w", err)
+	}
+	if len(resp.GetGenerators()) == 0 {
+		return nil, false, nil
+	}
+	maxID := int32(-1)
+	for _, generator := range resp.GetGenerators() {
+		if generator.GetGeneratorId() > maxID {
+			maxID = generator.GetGeneratorId()
+		}
+	}
+	if maxID < 0 {
+		return nil, false, nil
+	}
+	gens := make([]content.NPCGenerator, maxID+1)
+	for _, row := range resp.GetGenerators() {
+		id := row.GetGeneratorId()
+		if id < 0 {
+			continue
+		}
+		generator := content.NPCGenerator{Leader: row.GetLeaderTemplate(), Follower: row.GetFollowerTemplate(), MinuteGenerate: int(row.GetMinuteGenerate()), MaxNumMob: int(row.GetMaxNumMob()), MinGroup: int(row.GetMinGroup()), MaxGroup: int(row.GetMaxGroup()), Formation: int(row.GetFormation()), RouteType: int(row.GetRouteType())}
+		for _, point := range row.GetWaypoints() {
+			index := point.GetWaypoint()
+			if index < 0 || index >= 5 {
+				continue
+			}
+			generator.SegX[index], generator.SegY[index] = int16(point.GetX()), int16(point.GetY())
+			generator.SegRange[index], generator.SegWait[index] = int(point.GetRange()), int(point.GetWait())
+		}
+		for _, action := range row.GetActions() {
+			slot := action.GetActionSlot()
+			if slot < 0 || slot >= 4 {
+				continue
+			}
+			switch action.GetPhase() {
+			case "fight":
+				generator.FightAction[slot] = action.GetAction()
+			case "die":
+				generator.DieAction[slot] = action.GetAction()
+			}
+		}
+		gens[id] = generator
+	}
+	return gens, true, nil
+}

@@ -1727,8 +1727,9 @@ var MobRuleConfigService_ServiceDesc = grpc.ServiceDesc{
 }
 
 const (
-	GameContentService_ListCombineRates_FullMethodName = "/db.v1.GameContentService/ListCombineRates"
-	GameContentService_ListRefineRates_FullMethodName  = "/db.v1.GameContentService/ListRefineRates"
+	GameContentService_ListCombineRates_FullMethodName       = "/db.v1.GameContentService/ListCombineRates"
+	GameContentService_ListRefineRates_FullMethodName        = "/db.v1.GameContentService/ListRefineRates"
+	GameContentService_ListMobSpawnGenerators_FullMethodName = "/db.v1.GameContentService/ListMobSpawnGenerators"
 )
 
 // GameContentServiceClient is the client API for GameContentService service.
@@ -1740,6 +1741,7 @@ const (
 type GameContentServiceClient interface {
 	ListCombineRates(ctx context.Context, in *ListCombineRatesRequest, opts ...grpc.CallOption) (*ListCombineRatesResponse, error)
 	ListRefineRates(ctx context.Context, in *ListRefineRatesRequest, opts ...grpc.CallOption) (*ListRefineRatesResponse, error)
+	ListMobSpawnGenerators(ctx context.Context, in *ListMobSpawnGeneratorsRequest, opts ...grpc.CallOption) (*ListMobSpawnGeneratorsResponse, error)
 }
 
 type gameContentServiceClient struct {
@@ -1770,6 +1772,16 @@ func (c *gameContentServiceClient) ListRefineRates(ctx context.Context, in *List
 	return out, nil
 }
 
+func (c *gameContentServiceClient) ListMobSpawnGenerators(ctx context.Context, in *ListMobSpawnGeneratorsRequest, opts ...grpc.CallOption) (*ListMobSpawnGeneratorsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListMobSpawnGeneratorsResponse)
+	err := c.cc.Invoke(ctx, GameContentService_ListMobSpawnGenerators_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // GameContentServiceServer is the server API for GameContentService service.
 // All implementations must embed UnimplementedGameContentServiceServer
 // for forward compatibility.
@@ -1779,6 +1791,7 @@ func (c *gameContentServiceClient) ListRefineRates(ctx context.Context, in *List
 type GameContentServiceServer interface {
 	ListCombineRates(context.Context, *ListCombineRatesRequest) (*ListCombineRatesResponse, error)
 	ListRefineRates(context.Context, *ListRefineRatesRequest) (*ListRefineRatesResponse, error)
+	ListMobSpawnGenerators(context.Context, *ListMobSpawnGeneratorsRequest) (*ListMobSpawnGeneratorsResponse, error)
 	mustEmbedUnimplementedGameContentServiceServer()
 }
 
@@ -1794,6 +1807,9 @@ func (UnimplementedGameContentServiceServer) ListCombineRates(context.Context, *
 }
 func (UnimplementedGameContentServiceServer) ListRefineRates(context.Context, *ListRefineRatesRequest) (*ListRefineRatesResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ListRefineRates not implemented")
+}
+func (UnimplementedGameContentServiceServer) ListMobSpawnGenerators(context.Context, *ListMobSpawnGeneratorsRequest) (*ListMobSpawnGeneratorsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListMobSpawnGenerators not implemented")
 }
 func (UnimplementedGameContentServiceServer) mustEmbedUnimplementedGameContentServiceServer() {}
 func (UnimplementedGameContentServiceServer) testEmbeddedByValue()                            {}
@@ -1852,6 +1868,24 @@ func _GameContentService_ListRefineRates_Handler(srv interface{}, ctx context.Co
 	return interceptor(ctx, in, info, handler)
 }
 
+func _GameContentService_ListMobSpawnGenerators_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListMobSpawnGeneratorsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GameContentServiceServer).ListMobSpawnGenerators(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: GameContentService_ListMobSpawnGenerators_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GameContentServiceServer).ListMobSpawnGenerators(ctx, req.(*ListMobSpawnGeneratorsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // GameContentService_ServiceDesc is the grpc.ServiceDesc for GameContentService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -1866,6 +1900,10 @@ var GameContentService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListRefineRates",
 			Handler:    _GameContentService_ListRefineRates_Handler,
+		},
+		{
+			MethodName: "ListMobSpawnGenerators",
+			Handler:    _GameContentService_ListMobSpawnGenerators_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

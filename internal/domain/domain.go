@@ -340,6 +340,26 @@ type RefineRate struct {
 	LevelIndex, SuccessRate int32
 }
 
+// MobSpawnGenerator is one persisted NPCGener spawn recipe. Runtime population
+// counters remain exclusively inside the TM world loop.
+type MobSpawnGenerator struct {
+	ID                                                                  int32
+	LeaderTemplate, FollowerTemplate                                    string
+	MinuteGenerate, MaxNumMob, MinGroup, MaxGroup, Formation, RouteType int32
+	Waypoints                                                           []MobSpawnWaypoint
+	Actions                                                             []MobSpawnAction
+}
+
+// MobSpawnWaypoint is one of the five route anchors for a generator.
+type MobSpawnWaypoint struct{ Waypoint, X, Y, Range, Wait int32 }
+
+// MobSpawnAction is one fight/die action phrase attached to a generator.
+type MobSpawnAction struct {
+	Phase  string
+	Slot   int32
+	Action string
+}
+
 // MobBehaviorRule configures the server-owned perception, leash, movement and
 // respawn behaviour for one concrete monster template.
 type MobBehaviorRule struct {

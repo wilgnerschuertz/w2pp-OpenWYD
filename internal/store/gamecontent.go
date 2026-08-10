@@ -44,3 +44,67 @@ func (s *Store) ListRefineRates(ctx context.Context) ([]domain.RefineRate, error
 	}
 	return out, rows.Err()
 }
+
+// ListMobSpawnGenerators returns the complete database-owned NPC spawn catalog.
+func (s *Store) ListMobSpawnGenerators(ctx context.Context) ([]domain.MobSpawnGenerator, error) {
+	rows, err := s.pool.Query(ctx, `SELECT generator_id, leader_template, follower_template, minute_generate, max_num_mob, min_group, max_group, formation, route_type FROM mob_spawn_generator ORDER BY generator_id`)
+	if err != nil {
+		return nil, fmt.Errorf("store: list mob spawn generators: %w", err)
+	}
+	defer rows.Close()
+	var out []domain.MobSpawnGenerator
+	for rows.Next() {
+		var generator domain.MobSpawnGenerator
+		if err := rows.Scan(&generator.ID, &generator.LeaderTemplate, &generator.FollowerTemplate, &generator.MinuteGenerate, &generator.MaxNumMob, &generator.MinGroup, &generator.MaxGroup, &generator.Formation, &generator.RouteType); err != nil {
+			return nil, fmt.Errorf("store: scan mob spawn generator: %w", err)
+		}
+		out = append(out, generator)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	// Build pointers only after the result slice has reached its final backing
+	// array. Capturing pointers during append would leave most waypoint/action
+	// writes attached to stale copies after slice growth.
+	byID := make(map[int32]*domain.MobSpawnGenerator, len(out))
+	for i := range out {
+		byID[out[i].ID] = &out[i]
+	}
+	waypoints, err := s.pool.Query(ctx, `SELECT generator_id, waypoint, x, y, range, wait FROM mob_spawn_waypoint ORDER BY generator_id, waypoint`)
+	if err != nil {
+		return nil, fmt.Errorf("store: list mob spawn waypoints: %w", err)
+	}
+	defer waypoints.Close()
+	for waypoints.Next() {
+		var id int32
+		var point domain.MobSpawnWaypoint
+		if err := waypoints.Scan(&id, &point.Waypoint, &point.X, &point.Y, &point.Range, &point.Wait); err != nil {
+			return nil, fmt.Errorf("store: scan mob spawn waypoint: %w", err)
+		}
+		if generator := byID[id]; generator != nil {
+			generator.Waypoints = append(generator.Waypoints, point)
+		}
+	}
+	if err := waypoints.Err(); err != nil {
+		return nil, err
+	}
+	actions, err := s.pool.Query(ctx, `SELECT generator_id, phase, action_slot, action FROM mob_spawn_action ORDER BY generator_id, phase, action_slot`)
+	if err != nil {
+		return nil, fmt.Errorf("store: list mob spawn actions: %w", err)
+	}
+	defer actions.Close()
+	for actions.Next() {
+		var id int32
+		var action domain.MobSpawnAction
+		if err := actions.Scan(&id, &action.Phase, &action.Slot, &action.Action); err != nil {
+			return nil, fmt.Errorf("store: scan mob spawn action: %w", err)
+		}
+		if generator := byID[id]; generator != nil {
+			generator.Actions = append(generator.Actions, action)
+		}
+	}
+	if err := actions.Err(); err != nil {
+		return nil, err
+	}
+	return out, nil
+}

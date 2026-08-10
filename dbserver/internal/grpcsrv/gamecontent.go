@@ -14,6 +14,7 @@ import (
 type GameContentStore interface {
 	ListCombineRates(context.Context) ([]domain.CombineRate, error)
 	ListRefineRates(context.Context) ([]domain.RefineRate, error)
+	ListMobSpawnGenerators(context.Context) ([]domain.MobSpawnGenerator, error)
 }
 
 // GameContentServer exposes database-owned gameplay rate tables to tmServer.
@@ -49,4 +50,24 @@ func (s *GameContentServer) ListRefineRates(ctx context.Context, _ *dbv1.ListRef
 		out = append(out, &dbv1.RefineRate{Anvil: rate.Anvil, LevelIndex: rate.LevelIndex, SuccessRate: rate.SuccessRate})
 	}
 	return &dbv1.ListRefineRatesResponse{Rates: out}, nil
+}
+
+// ListMobSpawnGenerators returns every persisted NPCGener block.
+func (s *GameContentServer) ListMobSpawnGenerators(ctx context.Context, _ *dbv1.ListMobSpawnGeneratorsRequest) (*dbv1.ListMobSpawnGeneratorsResponse, error) {
+	generators, err := s.store.ListMobSpawnGenerators(ctx)
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "list mob spawn generators: %v", err)
+	}
+	out := make([]*dbv1.MobSpawnGenerator, 0, len(generators))
+	for _, generator := range generators {
+		row := &dbv1.MobSpawnGenerator{GeneratorId: generator.ID, LeaderTemplate: generator.LeaderTemplate, FollowerTemplate: generator.FollowerTemplate, MinuteGenerate: generator.MinuteGenerate, MaxNumMob: generator.MaxNumMob, MinGroup: generator.MinGroup, MaxGroup: generator.MaxGroup, Formation: generator.Formation, RouteType: generator.RouteType}
+		for _, point := range generator.Waypoints {
+			row.Waypoints = append(row.Waypoints, &dbv1.MobSpawnWaypoint{Waypoint: point.Waypoint, X: point.X, Y: point.Y, Range: point.Range, Wait: point.Wait})
+		}
+		for _, action := range generator.Actions {
+			row.Actions = append(row.Actions, &dbv1.MobSpawnAction{Phase: action.Phase, ActionSlot: action.Slot, Action: action.Action})
+		}
+		out = append(out, row)
+	}
+	return &dbv1.ListMobSpawnGeneratorsResponse{Generators: out}, nil
 }

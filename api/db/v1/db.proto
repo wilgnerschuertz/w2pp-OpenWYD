@@ -485,6 +485,7 @@ service MobRuleConfigService {
 service GameContentService {
   rpc ListCombineRates(ListCombineRatesRequest) returns (ListCombineRatesResponse);
   rpc ListRefineRates(ListRefineRatesRequest) returns (ListRefineRatesResponse);
+  rpc ListMobSpawnGenerators(ListMobSpawnGeneratorsRequest) returns (ListMobSpawnGeneratorsResponse);
 }
 
 message ListCombineRatesRequest {}
@@ -493,6 +494,23 @@ message CombineRate { string family = 1; string rate_key = 2; int32 success_rate
 message ListRefineRatesRequest {}
 message ListRefineRatesResponse { repeated RefineRate rates = 1; }
 message RefineRate { string anvil = 1; int32 level_index = 2; int32 success_rate = 3; }
+message ListMobSpawnGeneratorsRequest {}
+message ListMobSpawnGeneratorsResponse { repeated MobSpawnGenerator generators = 1; }
+message MobSpawnGenerator {
+  int32 generator_id = 1;
+  string leader_template = 2;
+  string follower_template = 3;
+  int32 minute_generate = 4;
+  int32 max_num_mob = 5;
+  int32 min_group = 6;
+  int32 max_group = 7;
+  int32 formation = 8;
+  int32 route_type = 9;
+  repeated MobSpawnWaypoint waypoints = 10;
+  repeated MobSpawnAction actions = 11;
+}
+message MobSpawnWaypoint { int32 waypoint = 1; int32 x = 2; int32 y = 3; int32 range = 4; int32 wait = 5; }
+message MobSpawnAction { string phase = 1; int32 action_slot = 2; string action = 3; }
 
 message ListSkillDefinitionsRequest {}
 message ListSkillDefinitionsResponse { repeated SkillDefinition skills = 1; }
