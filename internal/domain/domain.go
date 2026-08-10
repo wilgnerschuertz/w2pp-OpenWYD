@@ -360,6 +360,9 @@ type MobSpawnAction struct {
 	Action string
 }
 
+// StaticWorldItem is one boot-time gate, door, or decoration.
+type StaticWorldItem struct{ Index, X, Y, Rotate int32 }
+
 // MobBehaviorRule configures the server-owned perception, leash, movement and
 // respawn behaviour for one concrete monster template.
 type MobBehaviorRule struct {

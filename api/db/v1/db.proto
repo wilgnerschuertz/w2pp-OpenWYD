@@ -486,6 +486,7 @@ service GameContentService {
   rpc ListCombineRates(ListCombineRatesRequest) returns (ListCombineRatesResponse);
   rpc ListRefineRates(ListRefineRatesRequest) returns (ListRefineRatesResponse);
   rpc ListMobSpawnGenerators(ListMobSpawnGeneratorsRequest) returns (ListMobSpawnGeneratorsResponse);
+  rpc ListStaticWorldItems(ListStaticWorldItemsRequest) returns (ListStaticWorldItemsResponse);
 }
 
 message ListCombineRatesRequest {}
@@ -511,6 +512,9 @@ message MobSpawnGenerator {
 }
 message MobSpawnWaypoint { int32 waypoint = 1; int32 x = 2; int32 y = 3; int32 range = 4; int32 wait = 5; }
 message MobSpawnAction { string phase = 1; int32 action_slot = 2; string action = 3; }
+message ListStaticWorldItemsRequest {}
+message ListStaticWorldItemsResponse { repeated StaticWorldItem items = 1; }
+message StaticWorldItem { int32 item_index = 1; int32 pos_x = 2; int32 pos_y = 3; int32 rotate = 4; }
 
 message ListSkillDefinitionsRequest {}
 message ListSkillDefinitionsResponse { repeated SkillDefinition skills = 1; }

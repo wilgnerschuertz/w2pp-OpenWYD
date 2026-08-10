@@ -15,6 +15,19 @@ type GameContentStore interface {
 	ListCombineRates(context.Context) ([]domain.CombineRate, error)
 	ListRefineRates(context.Context) ([]domain.RefineRate, error)
 	ListMobSpawnGenerators(context.Context) ([]domain.MobSpawnGenerator, error)
+	ListStaticWorldItems(context.Context) ([]domain.StaticWorldItem, error)
+}
+
+func (s *GameContentServer) ListStaticWorldItems(ctx context.Context, _ *dbv1.ListStaticWorldItemsRequest) (*dbv1.ListStaticWorldItemsResponse, error) {
+	items, err := s.store.ListStaticWorldItems(ctx)
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "list static world items: %v", err)
+	}
+	out := make([]*dbv1.StaticWorldItem, 0, len(items))
+	for _, item := range items {
+		out = append(out, &dbv1.StaticWorldItem{ItemIndex: item.Index, PosX: item.X, PosY: item.Y, Rotate: item.Rotate})
+	}
+	return &dbv1.ListStaticWorldItemsResponse{Items: out}, nil
 }
 
 // GameContentServer exposes database-owned gameplay rate tables to tmServer.

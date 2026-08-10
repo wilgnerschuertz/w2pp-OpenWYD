@@ -292,6 +292,7 @@ func run(logger *slog.Logger) error {
 	var mobDropRules map[string][]world.DropRule
 	var mobBehaviorRules map[string]world.BehaviorRule
 	var mobSpawnGenerators []content.NPCGenerator
+	var staticWorldItems []content.InitItem
 	var liveRules *dbclient.LiveRuleSource
 	if dbConn != nil {
 		liveRules = dbclient.NewLiveRuleSource(dbConn)
@@ -322,6 +323,16 @@ func run(logger *slog.Logger) error {
 			logger.Info("mob spawn generators loaded from PostgreSQL", "generators", len(generators))
 		} else {
 			logger.Warn("mob spawn generator table is empty; using NPCGener.txt compatibility file")
+		}
+		fetchCtx, cancel = context.WithTimeout(ctx, 10*time.Second)
+		items, available, ferr := dbclient.NewGameContentSource(dbConn).FetchStaticWorldItems(fetchCtx)
+		cancel()
+		if ferr != nil {
+			return fmt.Errorf("fetch static world items: %w", ferr)
+		}
+		if available {
+			staticWorldItems = items
+			logger.Info("static world items loaded from PostgreSQL", "items", len(items))
 		}
 	}
 	if *mobStatEditing {
@@ -425,7 +436,11 @@ func run(logger *slog.Logger) error {
 		} else {
 			spawnNPCs(w, *contentDir, npcConfig != nil, mobStatOverrides, mobDropRules, mobBehaviorRules, logger)
 		}
-		seedWorldItems(w, *contentDir, logger)
+		if staticWorldItems != nil {
+			seedStaticWorldItems(w, staticWorldItems, logger)
+		} else {
+			seedWorldItems(w, *contentDir, logger)
+		}
 	}
 	if npcConfig != nil {
 		dispatch.ApplyNPCConfigBoot(w)
@@ -594,6 +609,10 @@ func seedWorldItems(w *world.World, dir string, logger *slog.Logger) {
 		logger.Warn("world items not loaded", "err", err)
 		return
 	}
+	seedStaticWorldItems(w, items, logger)
+}
+
+func seedStaticWorldItems(w *world.World, items []content.InitItem, logger *slog.Logger) {
 	seeded := 0
 	for _, it := range items {
 		// Gates seed open (parity with CreateItem); locking arrives with the deferred

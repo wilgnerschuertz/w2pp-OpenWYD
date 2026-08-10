@@ -101,3 +101,18 @@ func (c *GameContentSource) FetchMobSpawnGenerators(ctx context.Context) ([]cont
 	}
 	return gens, true, nil
 }
+
+func (c *GameContentSource) FetchStaticWorldItems(ctx context.Context) ([]content.InitItem, bool, error) {
+	resp, err := c.api.ListStaticWorldItems(ctx, &dbv1.ListStaticWorldItemsRequest{})
+	if err != nil {
+		return nil, false, fmt.Errorf("dbclient: list static world items: %w", err)
+	}
+	if len(resp.GetItems()) == 0 {
+		return nil, false, nil
+	}
+	out := make([]content.InitItem, 0, len(resp.GetItems()))
+	for _, item := range resp.GetItems() {
+		out = append(out, content.InitItem{Index: int16(item.GetItemIndex()), PosX: int16(item.GetPosX()), PosY: int16(item.GetPosY()), Rotate: int16(item.GetRotate())})
+	}
+	return out, true, nil
+}

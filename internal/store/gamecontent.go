@@ -108,3 +108,20 @@ func (s *Store) ListMobSpawnGenerators(ctx context.Context) ([]domain.MobSpawnGe
 	}
 	return out, nil
 }
+
+func (s *Store) ListStaticWorldItems(ctx context.Context) ([]domain.StaticWorldItem, error) {
+	rows, err := s.pool.Query(ctx, `SELECT item_index, pos_x, pos_y, rotate FROM game_static_world_item ORDER BY spawn_order`)
+	if err != nil {
+		return nil, fmt.Errorf("store: list static world items: %w", err)
+	}
+	defer rows.Close()
+	var out []domain.StaticWorldItem
+	for rows.Next() {
+		var item domain.StaticWorldItem
+		if err := rows.Scan(&item.Index, &item.X, &item.Y, &item.Rotate); err != nil {
+			return nil, fmt.Errorf("store: scan static world item: %w", err)
+		}
+		out = append(out, item)
+	}
+	return out, rows.Err()
+}
