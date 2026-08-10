@@ -155,7 +155,6 @@ func run(logger *slog.Logger) error {
 		itemRanges = items.Ranges()
 		odinCatalog = handler.NewCombineCatalog(items, c.comp)
 		combineFamilies = handler.DefaultCombineFamilies(odinCatalog)
-		spells = c.skills
 		heights = c.heights
 		sancRate = c.sanc
 	}
@@ -187,6 +186,28 @@ func run(logger *slog.Logger) error {
 		logger.Info("dbServer wired", "addr", *dbAddr)
 	} else {
 		logger.Warn("no -dbserver: using no-op persistence (logins report no account)")
+	}
+
+	// Combat rules are server-authoritative. In a normal deployment the complete
+	// catalog must be present in PostgreSQL; the CSV remains only an import seed
+	// and a client-side visual asset. The in-memory fallback keeps `make run`
+	// usable without a DB service, but is never selected when dbServer is wired.
+	if dbConn != nil {
+		fetchCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+		loaded, ferr := dbclient.NewSkillSource(dbConn).Fetch(fetchCtx)
+		cancel()
+		if ferr != nil {
+			return fmt.Errorf("fetch authoritative skill catalog: %w", ferr)
+		}
+		spells = loaded
+		logger.Info("skill catalog loaded from PostgreSQL", "skills", spells.Len())
+	} else if *contentDir != "" {
+		loaded, ferr := content.LoadSkillData(filepath.Join(*contentDir, "Common", "SkillData.csv"))
+		if ferr != nil {
+			return ferr
+		}
+		spells = loaded
+		logger.Warn("skill catalog loaded from CSV because dbServer is disabled", "skills", spells.Len())
 	}
 
 	// The client fetches a channel-status page over HTTP before the CPSock
@@ -559,17 +580,13 @@ func loadContent(dir string, logger *slog.Logger) (*loadedContent, error) {
 	if err != nil {
 		return nil, err
 	}
-	skills, err := content.LoadSkillData(filepath.Join(dir, "Common", "SkillData.csv"))
-	if err != nil {
-		return nil, err
-	}
 	// The Ori/Lac rates are worth logging outright: SancRate.txt only overrides the
 	// indices it lists, so a broken mount silently leaves the compiled defaults and
 	// the operator would otherwise not notice.
 	logger.Info("content loaded",
 		"comprate_families", comp.Families(),
 		"sancrate_ori", sancRow(sanc, 0), "sancrate_lac", sancRow(sanc, 1),
-		"items", items.Len(), "skills", skills.Len())
+		"items", items.Len())
 
 	// Maps are optional: 17 MiB HeightMap + 1 MiB AttributeMap aren't required to
 	// accept logins; warn rather than fail when they aren't mounted. When both
@@ -591,7 +608,7 @@ func loadContent(dir string, logger *slog.Logger) (*loadedContent, error) {
 	} else if hm != nil || attr != nil {
 		logger.Warn("mob pathfinding disabled: need BOTH HeightMap.dat and AttributeMap.dat")
 	}
-	return &loadedContent{items: items, comp: comp, sanc: sanc, skills: skills, heights: heights}, nil
+	return &loadedContent{items: items, comp: comp, sanc: sanc, heights: heights}, nil
 }
 
 // loadedContent is what a mounted Release/ tree yields. It is a struct rather
@@ -600,7 +617,6 @@ type loadedContent struct {
 	items   *content.ItemList
 	comp    *content.CompRate
 	sanc    *content.SancRate
-	skills  *content.SkillData
 	heights *content.Grid
 }
 

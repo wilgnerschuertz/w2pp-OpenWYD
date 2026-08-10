@@ -458,6 +458,38 @@ service NpcConfigService {
   rpc ListMobTemplateStats(ListMobTemplateStatsRequest) returns (ListMobTemplateStatsResponse);
 }
 
+// SkillConfigService serves the authoritative skill rules to tmServer. Client
+// files remain visual assets only; casting rules never come from the client.
+service SkillConfigService {
+  rpc ListSkillDefinitions(ListSkillDefinitionsRequest) returns (ListSkillDefinitionsResponse);
+}
+
+message ListSkillDefinitionsRequest {}
+message ListSkillDefinitionsResponse { repeated SkillDefinition skills = 1; }
+message SkillDefinition {
+  int32 skill_index = 1;
+  int32 skill_point = 2;
+  int32 target_type = 3;
+  int32 mana_spent = 4;
+  int32 delay = 5;
+  int32 range = 6;
+  int32 instance_type = 7;
+  int32 instance_value = 8;
+  int32 tick_type = 9;
+  int32 tick_value = 10;
+  int32 affect_type = 11;
+  int32 affect_value = 12;
+  int32 affect_time = 13;
+  int32 instance_attribute = 14;
+  int32 tick_attribute = 15;
+  int32 aggressive = 16;
+  int32 max_target = 17;
+  int32 party_wide = 18;
+  int32 affect_resist = 19;
+  int32 passive = 20;
+  string name = 21;
+}
+
 message NpcConfigVersionRequest {}
 message NpcConfigVersionResponse { int64 version = 1; }
 

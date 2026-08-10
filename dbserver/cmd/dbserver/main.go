@@ -32,6 +32,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"golang.org/x/text/encoding/charmap"
 	"google.golang.org/grpc"
 
 	dbv1 "github.com/jeanluca/w2pp-openwyd/api/db/v1"
@@ -370,6 +371,7 @@ func runServe(args []string, logger *slog.Logger) error {
 	tlsCert := fs.String("tls-cert", os.Getenv("W2PP_TLS_CERT"), "server certificate (PEM)")
 	tlsKey := fs.String("tls-key", os.Getenv("W2PP_TLS_KEY"), "server private key (PEM)")
 	tlsCA := fs.String("tls-ca", os.Getenv("W2PP_TLS_CA"), "client CA (PEM) for mTLS")
+	contentDir := fs.String("content", envOr("W2PP_CONTENT", "/Release"), "path to Release content used only to seed an empty skill catalog")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -388,15 +390,19 @@ func runServe(args []string, logger *slog.Logger) error {
 	if err := store.Migrate(ctx, pool); err != nil {
 		return err
 	}
+	st := store.New(pool)
+	if err := ensureSkillCatalog(ctx, st, filepath.Join(*contentDir, "Common", "SkillData.csv")); err != nil {
+		return err
+	}
 
 	creds, err := secure.ServerCreds(secure.Config{CertFile: *tlsCert, KeyFile: *tlsKey, CAFile: *tlsCA})
 	if err != nil {
 		return err
 	}
 	srv := grpc.NewServer(grpc.Creds(creds))
-	st := store.New(pool)
 	dbv1.RegisterAccountServiceServer(srv, grpcsrv.New(st))
 	dbv1.RegisterNpcConfigServiceServer(srv, grpcsrv.NewNpcConfig(st))
+	dbv1.RegisterSkillConfigServiceServer(srv, grpcsrv.NewSkillConfig(st))
 	dbv1.RegisterWorldEventConfigServiceServer(srv, grpcsrv.NewWorldEventConfig(st))
 
 	ln, err := net.Listen("tcp", *addr)
@@ -419,6 +425,66 @@ func runServe(args []string, logger *slog.Logger) error {
 		}
 		return nil
 	}
+}
+
+// ensureSkillCatalog imports the legacy file only for a brand-new database.
+// Once rows exist, PostgreSQL is the sole source consumed by tmServer and the
+// file is never read by gameplay code again.
+func ensureSkillCatalog(ctx context.Context, st *store.Store, path string) error {
+	existing, err := st.ListSkillDefinitions(ctx)
+	if err != nil {
+		return fmt.Errorf("list skill catalog: %w", err)
+	}
+	if len(existing) != 0 {
+		return nil
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		return fmt.Errorf("skill catalog is empty and seed file %q cannot be opened: %w", path, err)
+	}
+	defer f.Close()
+
+	scanner := bufio.NewScanner(charmap.ISO8859_1.NewDecoder().Reader(f))
+	defs := make([]domain.SkillDefinition, 0, 248)
+	for scanner.Scan() {
+		fields := strings.Split(strings.TrimSpace(scanner.Text()), ",")
+		if len(fields) < 22 {
+			continue
+		}
+		var values [20]int
+		valid := true
+		for i := range values {
+			column := i
+			if i >= 13 {
+				column += 2 // client-side Act animation columns
+			}
+			value, convErr := strconv.Atoi(strings.TrimSpace(fields[column]))
+			if convErr != nil {
+				valid = false
+				break
+			}
+			values[i] = value
+		}
+		if !valid || values[0] < 0 || values[0] >= 248 {
+			continue
+		}
+		defs = append(defs, domain.SkillDefinition{
+			Index: values[0], SkillPoint: values[1], TargetType: values[2], ManaSpent: values[3], Delay: values[4], Range: values[5],
+			InstanceType: values[6], InstanceValue: values[7], TickType: values[8], TickValue: values[9], AffectType: values[10], AffectValue: values[11],
+			AffectTime: values[12] / 8, InstanceAttribute: values[13], TickAttribute: values[14], Aggressive: values[15], MaxTarget: values[16],
+			PartyWide: values[17], AffectResist: values[18], Passive: values[19], Name: strings.TrimSpace(fields[len(fields)-1]),
+		})
+	}
+	if err := scanner.Err(); err != nil {
+		return fmt.Errorf("read skill seed: %w", err)
+	}
+	if len(defs) == 0 {
+		return fmt.Errorf("skill seed %q yielded no valid rows", path)
+	}
+	if err := st.UpsertSkillDefinitions(ctx, defs); err != nil {
+		return fmt.Errorf("seed skill catalog: %w", err)
+	}
+	return nil
 }
 
 // envOr returns the environment value for key, or def when unset.

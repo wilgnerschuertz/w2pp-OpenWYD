@@ -227,6 +227,14 @@ type ItemPriceOverride struct {
 	Price     int64
 }
 
+// SkillDefinition is the server-authoritative rule row for one skill.
+type SkillDefinition struct {
+	Index, SkillPoint, TargetType, ManaSpent, Delay, Range, InstanceType, InstanceValue       int
+	TickType, TickValue, AffectType, AffectValue, AffectTime                                  int
+	InstanceAttribute, TickAttribute, Aggressive, MaxTarget, PartyWide, AffectResist, Passive int
+	Name                                                                                      string
+}
+
 // WorldEventConfig is the moderator-managed global event state (issue #116).
 // It is cold configuration owned by Postgres and materialized into the tmServer
 // loop through dbServer polling. CurrentIndex is live event progress: tmServer
