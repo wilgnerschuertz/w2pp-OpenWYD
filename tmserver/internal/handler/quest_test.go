@@ -726,6 +726,30 @@ func TestMestreGrifoTeleportsByLevel(t *testing.T) {
 	}
 }
 
+func TestQuest256NPCClickConsumesTicketAndTeleports(t *testing.T) {
+	st := world.CharacterState{
+		Slot: 0, Name: "Hero", Level: 42, X: 2113, Y: 2079,
+		HP: 1000, MaxHP: 1000, LastCity: 0, ClassMaster: classMasterMortal,
+	}
+	st.Carry[0] = world.Item{Index: 4038}
+	db := newDB()
+	db.loadResult = st
+	addr, stop, npcID := startServerQuestNPC(t, db, questNPCTemplate("Coveiro", 100, 0, 0))
+	defer stop()
+	c := enterWorld(t, addr)
+	defer c.Close()
+
+	questFrame(t, c, npcID)
+	consumed := expect(t, c, protocol.MsgSendItem)
+	if slot, idx := le16(consumed[2:4]), le16(consumed[4:6]); slot != 0 || idx != 0 {
+		t.Fatalf("ticket consume slot=%d idx=%d, want slot 0 cleared", slot, idx)
+	}
+	action := expectAction(t, c)
+	if !inRange(action.TargetX, 2398) || !inRange(action.TargetY, 2105) {
+		t.Fatalf("Coveiro target = %d,%d, want around 2398,2105", action.TargetX, action.TargetY)
+	}
+}
+
 func TestMestreGrifoOutOfRangeNoop(t *testing.T) {
 	st := world.CharacterState{
 		Slot: 0, Name: "Hero", Level: 350, X: 2113, Y: 2079,

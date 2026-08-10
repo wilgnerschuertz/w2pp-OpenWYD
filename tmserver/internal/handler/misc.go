@@ -159,6 +159,12 @@ func (d *Dispatcher) quest(w *world.World, s *world.Session, _ protocol.Header, 
 		return
 	}
 	// PERZEN (Merchant 100, EF_GRADE0 ∈ {7,8,9}): the item exchange.
+	// Quest 256 chain (Coveiro through Elfos): a direct NPC click starts the
+	// grade-selected trial using its matching ticket from the player's inventory.
+	if npc.Merchant == 100 && npc.Grade <= 4 {
+		d.quest256NPC(w, s, e, npc)
+		return
+	}
 	if npc.Merchant == 100 && npc.Grade >= 7 && npc.Grade <= 9 {
 		d.perzenExchange(w, s, npc)
 		return
@@ -207,6 +213,25 @@ func (d *Dispatcher) quest(w *world.World, s *world.Session, _ protocol.Header, 
 		return
 	}
 	d.log.Debug("quest NPC not implemented", "conn", s.Conn, "npc", npcIndex, "merchant", npc.Merchant, "grade", npc.Grade)
+}
+
+// quest256NPC starts the grade-selected Quest 256 trial. A ticket can also be
+// used directly from the inventory; this route makes the intended Coveiro NPC
+// interaction work with the unmodified client.
+func (d *Dispatcher) quest256NPC(w *world.World, s *world.Session, e, npc *world.Entity) {
+	stepIndex := int(npc.Grade)
+	if stepIndex < 0 || stepIndex >= len(quest256Steps) {
+		return
+	}
+	wantTicket := int16(4038 + stepIndex)
+	for slot := 0; slot < len(e.Carry); slot++ {
+		if !carrySlotAccessible(e, slot) || e.Carry[slot].Index != wantTicket {
+			continue
+		}
+		d.useQuest256Ticket(w, s, e, slot)
+		return
+	}
+	d.notify(w, s, NoticeReqNotMet)
 }
 
 const (
