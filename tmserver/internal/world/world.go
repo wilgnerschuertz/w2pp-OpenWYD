@@ -358,6 +358,7 @@ func (w *World) characterSave(s *Session) CharacterSave {
 	cs.SaveX, cs.SaveY = e.SaveX, e.SaveY
 	cs.Level, cs.Exp, cs.Coin = e.Level, e.Exp, e.Coin
 	cs.Str, cs.Int, cs.Dex, cs.Con = e.Str, e.Int, e.Dex, e.Con
+	cs.AC, cs.Damage, cs.Critical, cs.Resist = e.AC, e.Damage, e.Critical, e.Resist
 	cs.HP, cs.MaxHP = e.HP, e.MaxHP
 	cs.MP, cs.MaxMP = e.MP, e.MaxMP
 	cs.DivineEnd = e.DivineEnd // 0 once the buff has expired (cleared by the tick sweep)

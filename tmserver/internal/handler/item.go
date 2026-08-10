@@ -734,6 +734,9 @@ func (d *Dispatcher) equipItem(w *world.World, s *world.Session, e *world.Entity
 	if dst == mountEquipSlot {
 		d.refreshBabyMountSummon(w, s, e)
 	}
+	// Equipment is part of the character's persisted combat projection. Save the
+	// freshly recomputed score now rather than waiting for the periodic autosave.
+	w.SaveCharacterAsync(s)
 }
 
 func (d *Dispatcher) useExpChest(w *world.World, s *world.Session, e *world.Entity, src int) {
@@ -2235,6 +2238,7 @@ func (d *Dispatcher) tradingItem(w *world.World, s *world.Session, _ protocol.He
 	// An equip/unequip changes the rendered gear: refresh the model everywhere.
 	if srcPlace == world.ItemPlaceEquip || dstPlace == world.ItemPlaceEquip {
 		d.refreshEquip(w, s, e)
+		w.SaveCharacterAsync(s)
 	}
 	if (srcPlace == world.ItemPlaceEquip && srcSlot == mountEquipSlot) || (dstPlace == world.ItemPlaceEquip && dstSlot == mountEquipSlot) {
 		d.refreshBabyMountSummon(w, s, e)

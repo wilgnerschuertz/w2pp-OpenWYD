@@ -120,6 +120,7 @@ type CharacterState struct {
 	AC           int32 // CurrentScore.Ac
 	Master       int   // weapon mastery
 	Critical     uint8
+	Resist       [4]int16
 	Coin         int32
 	Clan         uint8
 	GuildID      uint16
@@ -204,6 +205,10 @@ type CharacterSave struct {
 	Int        int16
 	Dex        int16
 	Con        int16
+	AC         int32
+	Damage     int32
+	Critical   uint8
+	Resist     [4]int16
 	HP         int32
 	MaxHP      int32
 	MP         int32

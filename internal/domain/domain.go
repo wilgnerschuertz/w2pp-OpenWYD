@@ -41,6 +41,8 @@ type Character struct {
 	Level           int32
 	Exp             int64
 	Coin            int32
+	AC              int32
+	Damage          int32
 	Str             int16
 	Int             int16
 	Dex             int16

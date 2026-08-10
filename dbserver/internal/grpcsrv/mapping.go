@@ -33,6 +33,8 @@ func characterToProto(ch domain.Character) *dbv1.Character {
 		Level:      ch.Level,
 		Exp:        ch.Exp,
 		Coin:       ch.Coin,
+		Ac:         ch.AC,
+		Damage:     ch.Damage,
 		Str:        int32(ch.Str),
 		Int:        int32(ch.Int),
 		Dex:        int32(ch.Dex),
@@ -68,6 +70,11 @@ func characterToProto(ch domain.Character) *dbv1.Character {
 		Guilty:             int32(ch.Guilty),
 		CurKill:            int32(ch.CurKill),
 		TotKill:            uint32(ch.TotKill),
+		Critical:           int32(ch.Critical),
+		ResistFire:         int32(ch.ResistFire),
+		ResistIce:          int32(ch.ResistIce),
+		ResistThunder:      int32(ch.ResistThunder),
+		ResistMagic:        int32(ch.ResistMagic),
 	}
 }
 
@@ -102,6 +109,8 @@ func protoToCharacter(c *dbv1.Character) domain.Character {
 		Level:      c.GetLevel(),
 		Exp:        c.GetExp(),
 		Coin:       c.GetCoin(),
+		AC:         c.GetAc(),
+		Damage:     c.GetDamage(),
 		Str:        int16(c.GetStr()),
 		Int:        int16(c.GetInt()),
 		Dex:        int16(c.GetDex()),
@@ -137,6 +146,11 @@ func protoToCharacter(c *dbv1.Character) domain.Character {
 		Guilty:          uint8(c.GetGuilty()),
 		CurKill:         uint8(c.GetCurKill()),
 		TotKill:         uint16(c.GetTotKill()),
+		Critical:        uint8(c.GetCritical()),
+		ResistFire:      int8(c.GetResistFire()),
+		ResistIce:       int8(c.GetResistIce()),
+		ResistThunder:   int8(c.GetResistThunder()),
+		ResistMagic:     int8(c.GetResistMagic()),
 	}
 }
 

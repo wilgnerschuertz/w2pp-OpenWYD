@@ -153,7 +153,7 @@ func (s *Store) LoadCharacter(ctx context.Context, accountID int64, slot int) (d
 	var charID int64
 	var skillBar, shortSkill, special []int16
 	err := s.pool.QueryRow(ctx, `
-		SELECT id, slot, name, class, clan, guild_id, guild_level, level, exp, coin,
+		SELECT id, slot, name, class, clan, guild_id, guild_level, level, exp, coin, ac, damage,
 		       str, int, dex, con, score_bonus, special_bonus, skill_bonus,
 		       max_hp, max_mp, hp, mp, critical, regen_hp, regen_mp,
 		       resist_fire, resist_ice, resist_thunder, resist_magic,
@@ -162,7 +162,7 @@ func (s *Store) LoadCharacter(ctx context.Context, accountID int64, slot int) (d
 		       skill_bar, short_skill, special, pk_point, guilty, cur_kill, tot_kill
 		  FROM character WHERE account_id = $1 AND slot = $2`, accountID, slot).
 		Scan(&charID, &ch.Slot, &ch.Name, &ch.Class, &ch.Clan, &ch.GuildID, &ch.GuildLevel,
-			&ch.Level, &ch.Exp, &ch.Coin, &ch.Str, &ch.Int, &ch.Dex, &ch.Con,
+			&ch.Level, &ch.Exp, &ch.Coin, &ch.AC, &ch.Damage, &ch.Str, &ch.Int, &ch.Dex, &ch.Con,
 			&ch.ScoreBonus, &ch.SpecialBonus, &ch.SkillBonus, &ch.MaxHp, &ch.MaxMp, &ch.Hp, &ch.Mp,
 			&ch.Critical, &ch.RegenHP, &ch.RegenMP, &ch.ResistFire, &ch.ResistIce, &ch.ResistThunder,
 			&ch.ResistMagic, &ch.LearnedSkill, &ch.SecLearnedSkill, &ch.Magic, &ch.SaveX, &ch.SaveY, &ch.LastCity, &ch.Citizen,
@@ -365,18 +365,18 @@ func (s *Store) SaveCharacter(ctx context.Context, accountID int64, ch domain.Ch
 	var charID int64
 	err = tx.QueryRow(ctx, `
 		UPDATE character SET
-			clan=$3, guild_id=$4, guild_level=$5, level=$6, coin=$7,
-			str=$8, int=$9, dex=$10, con=$11, hp=$12, max_hp=$13, last_city=$14, exp=$15,
-			mp=$16, max_mp=$17,
-			score_bonus=$18, special_bonus=$19, learned_skill=$20, sec_learned_skill=$21, soul=$22, fame=$23,
-			special=$24, skill_bar=$25, short_skill=$26, save_x=$27, save_y=$28,
-			class_master=$29, celestial_lv40=$30, celestial_lv90=$31, celestial_circle=$32, terra_mistica=$33,
-			pk_point=$34, guilty=$35, cur_kill=$36, tot_kill=$37
+			clan=$3, guild_id=$4, guild_level=$5, level=$6, coin=$7, ac=$8, damage=$9,
+			str=$10, int=$11, dex=$12, con=$13, hp=$14, max_hp=$15, last_city=$16, exp=$17,
+			mp=$18, max_mp=$19, critical=$20, resist_fire=$21, resist_ice=$22, resist_thunder=$23, resist_magic=$24,
+			score_bonus=$25, special_bonus=$26, learned_skill=$27, sec_learned_skill=$28, soul=$29, fame=$30,
+			special=$31, skill_bar=$32, short_skill=$33, save_x=$34, save_y=$35,
+			class_master=$36, celestial_lv40=$37, celestial_lv90=$38, celestial_circle=$39, terra_mistica=$40,
+			pk_point=$41, guilty=$42, cur_kill=$43, tot_kill=$44
 		WHERE account_id=$1 AND slot=$2
 		RETURNING id`,
-		accountID, ch.Slot, ch.Clan, ch.GuildID, ch.GuildLevel, ch.Level, ch.Coin,
+		accountID, ch.Slot, ch.Clan, ch.GuildID, ch.GuildLevel, ch.Level, ch.Coin, ch.AC, ch.Damage,
 		ch.Str, ch.Int, ch.Dex, ch.Con, ch.Hp, ch.MaxHp, ch.LastCity, ch.Exp,
-		ch.Mp, ch.MaxMp,
+		ch.Mp, ch.MaxMp, ch.Critical, ch.ResistFire, ch.ResistIce, ch.ResistThunder, ch.ResistMagic,
 		ch.ScoreBonus, ch.SpecialBonus, ch.LearnedSkill, ch.SecLearnedSkill, ch.Soul,
 		ch.Fame,
 		ch.Special[:], byteArrToInt16Arr(ch.SkillBar[:]), byteArrToInt16Arr(ch.ShortSkill[:]),

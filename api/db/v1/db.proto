@@ -187,6 +187,16 @@ message Character {
   int32 guilty = 41;    // PvP "red nick" decay counter
   int32 cur_kill = 42;  // current PvP kill streak
   uint32 tot_kill = 43; // lifetime PvP kills
+
+  // Persisted CurrentScore combat projection. It is refreshed by tmServer after
+  // every equip change; temporary affects remain transient and are recomputed.
+  int32 ac = 44;
+  int32 damage = 45;
+  int32 critical = 46;
+  int32 resist_fire = 47;
+  int32 resist_ice = 48;
+  int32 resist_thunder = 49;
+  int32 resist_magic = 50;
 }
 
 message Item {

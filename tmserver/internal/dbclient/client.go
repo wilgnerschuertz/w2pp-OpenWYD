@@ -619,6 +619,9 @@ func characterStateFromProto(c *dbv1.Character) world.CharacterState {
 		MP:           c.GetMp(),
 		MaxMP:        c.GetMaxMp(),
 		Coin:         c.GetCoin(),
+		AC:           c.GetAc(),
+		Damage:       c.GetDamage(),
+		Critical:     uint8(c.GetCritical()),
 		Clan:         uint8(c.GetClan()),
 		GuildID:      uint16(c.GetGuildId()),
 		GuildLevel:   uint8(c.GetGuildLevel()),
@@ -648,6 +651,7 @@ func characterStateFromProto(c *dbv1.Character) world.CharacterState {
 		SecLearnedSkill: c.GetSecLearnedSkill(),
 		Magic:           int16(c.GetMagic()),
 	}
+	st.Resist = [4]int16{int16(c.GetResistFire()), int16(c.GetResistIce()), int16(c.GetResistThunder()), int16(c.GetResistMagic())}
 	for i, v := range c.GetSpecial() {
 		if i >= len(st.BaseSpecial) {
 			break
@@ -720,6 +724,8 @@ func characterSaveToProto(s world.CharacterSave) *dbv1.Character {
 		Level:      s.Level,
 		Exp:        s.Exp,
 		Coin:       s.Coin,
+		Ac:         s.AC,
+		Damage:     s.Damage,
 		Str:        int32(s.Str),
 		Int:        int32(s.Int),
 		Dex:        int32(s.Dex),
@@ -751,6 +757,11 @@ func characterSaveToProto(s world.CharacterSave) *dbv1.Character {
 		Guilty:          int32(s.Guilty),
 		CurKill:         int32(s.CurKill),
 		TotKill:         uint32(s.TotKill),
+		Critical:        int32(s.Critical),
+		ResistFire:      int32(s.Resist[0]),
+		ResistIce:       int32(s.Resist[1]),
+		ResistThunder:   int32(s.Resist[2]),
+		ResistMagic:     int32(s.Resist[3]),
 		Special:         make([]int32, len(s.BaseSpecial)),
 		SkillBar:        make([]uint32, len(s.SkillBar)),
 		ShortSkill:      make([]uint32, len(s.ShortSkill)),
