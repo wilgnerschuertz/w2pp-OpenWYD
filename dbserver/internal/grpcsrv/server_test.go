@@ -358,7 +358,7 @@ func TestCreateCharacterHTStarterPackage(t *testing.T) {
 		t.Fatalf("CreateCharacter: %v", err)
 	}
 	ch := fs.createdChar
-	if ch.Coin != 1_000_000 || ch.Str != 150 || ch.Dex != 150 || ch.Int != 150 || ch.Con != 150 {
+	if ch.Coin != 1_000_000 || ch.Str != 150 || ch.Dex != 150 || ch.Int != 150 || ch.Con != 150 || ch.ScoreBonus != 5 {
 		t.Fatalf("HT starter stats = %+v, want 1kk coin and 150 in every attribute", ch)
 	}
 	if len(ch.Equip) != 7 {

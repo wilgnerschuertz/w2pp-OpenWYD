@@ -1950,7 +1950,10 @@ func (d *Dispatcher) deriveBaseScore(e *world.Entity) {
 	// is never valid and would make removing gear show negative defense. Clamp it
 	// while preserving valid persisted base stats on later logins.
 	e.BaseAC = max(flatAC, 0)
-	e.BaseDamage = e.Damage - b.damage - d.derivedDamageTotal(e, false)
+	// A character's equipment-free damage cannot be negative. Fresh relational
+	// rows have Damage=0 before TM derives their first live score; preserving a
+	// negative base here would cancel both the equipped weapon and attributes.
+	e.BaseDamage = max(e.Damage-b.damage-d.derivedDamageTotal(e, false), 0)
 	e.BaseMaxHP = max(e.MaxHP-b.maxHP, 1)
 	e.BaseMaxMP = max(e.MaxMP-b.maxMP, 0)
 	// Magic (mount bonus + ordinary equipment's EF_MAGIC/EF_MAGICADD): same subtraction

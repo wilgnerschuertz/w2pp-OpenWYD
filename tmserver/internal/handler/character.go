@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/jeanluca/w2pp-openwyd/tmserver/internal/content"
+	"github.com/jeanluca/w2pp-openwyd/tmserver/internal/level"
 	"github.com/jeanluca/w2pp-openwyd/tmserver/internal/protocol"
 	"github.com/jeanluca/w2pp-openwyd/tmserver/internal/world"
 )
@@ -321,6 +322,10 @@ func (d *Dispatcher) completeCharacterLogin(w *world.World, s *world.Session, st
 		// equip/unequip recomputes (refreshScore) reflect gear changes without double-
 		// counting the gear already baked into the stored CurrentScore.
 		d.deriveBaseScore(e)
+		// ScoreBonus is a derived value. Rebuilding it here corrects starter rows
+		// created before the HT 150/150/150/150 policy accounted for those values
+		// as class base rather than player-spent points.
+		e.ScoreBonus = uint16(level.ScoreBonus(e.Class, e.Level, e.BaseStr, e.BaseInt, e.BaseDex, e.BaseCon))
 		// Re-apply a still-active Divine buff from the persisted deadline (the buff is
 		// read-time, so this doesn't affect the base just derived). Expired → dropped.
 		if st.DivineEnd > time.Now().Unix() {

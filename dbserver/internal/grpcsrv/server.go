@@ -433,6 +433,9 @@ func (s *Server) CreateCharacter(ctx context.Context, req *dbv1.CreateCharacterR
 		// The body item is what makes the legacy client render the HT model. Equip
 		// the complete package because persisted empty gear overwrites BaseMob on login.
 		ch.Str, ch.Int, ch.Dex, ch.Con = 150, 150, 150, 150
+		// The four starter attributes are HT base attributes, not spent points.
+		// Level 1 still grants its normal five distributable score points.
+		ch.ScoreBonus = 5
 		ch.Equip = []domain.Item{
 			starterRefinedItem(starterBodySlot, itemHTBody),
 			starterRefinedItem(starterHatSlot, itemAcolchoadoHat),
