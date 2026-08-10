@@ -183,6 +183,17 @@ func TestMobKilledOverleveledStillGrantsExp(t *testing.T) {
 	}
 }
 
+func TestMobKillZeroTemplateExpUsesLevelCurve(t *testing.T) {
+	d, w, killer := mobKilledWorld(t)
+	mobID := w.SpawnMob(expMobTemplate(3, 0, 0), 6, 5)
+
+	d.mobKilled(w, killer, w.Entity(mobID))
+
+	if killer.Exp <= 1 {
+		t.Fatalf("killer.Exp = %d, want balanced EXP for a level-3 template with zero configured EXP", killer.Exp)
+	}
+}
+
 func TestApplyWorldEventConfigUpdatesExpAndDropState(t *testing.T) {
 	d, w, _ := mobKilledWorld(t)
 	snap := worldcfg.Snapshot{

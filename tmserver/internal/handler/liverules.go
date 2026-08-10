@@ -58,7 +58,7 @@ func (d *Dispatcher) applyLiveRules(w *world.World, version int64, snap dbclient
 		if e.TemplateName == "" {
 			return
 		}
-		e.DropRules = snap.Drops[e.TemplateName]
+		e.DropRules = dbclient.DropRulesForTemplate(snap.Drops, e.TemplateName)
 		e.Behavior = snap.Behaviors[e.TemplateName]
 		if ov, ok := snap.Stats[e.TemplateName]; ok {
 			e.Template = mobstat.Apply(e.Template, ov)
@@ -76,7 +76,8 @@ func (d *Dispatcher) applyLiveRules(w *world.World, version int64, snap dbclient
 		if g == nil {
 			continue
 		}
-		g.LeaderDrops, g.FollowerDrops = snap.Drops[g.LeaderName], snap.Drops[g.FollowerName]
+		g.LeaderDrops = dbclient.DropRulesForTemplate(snap.Drops, g.LeaderName)
+		g.FollowerDrops = dbclient.DropRulesForTemplate(snap.Drops, g.FollowerName)
 		g.LeaderBehavior, g.FollowerBehavior = snap.Behaviors[g.LeaderName], snap.Behaviors[g.FollowerName]
 		if ov, ok := snap.Stats[g.LeaderName]; ok {
 			g.LeaderTmpl = mobstat.Apply(g.LeaderTmpl, ov)

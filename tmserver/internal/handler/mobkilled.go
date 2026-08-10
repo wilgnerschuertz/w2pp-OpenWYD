@@ -239,10 +239,7 @@ func (d *Dispatcher) grantPartyExp(w *world.World, killerSession *world.Session,
 }
 
 func (d *Dispatcher) grantExp(w *world.World, ks *world.Session, killer, mob *world.Entity, partyBonus int64) {
-	mobExp := mob.Exp
-	if mobExp < 1 {
-		mobExp = 1
-	}
+	mobExp := mobKillBaseExp(mob)
 	gain := level.SoloExpReward(mobExp, killer.Level, mob.Level, killer.ClassMaster, d.expBonus(killer), d.expEvents)
 	gain = gain * partyBonus / 100
 	// The original level-ratio penalty can reduce a legitimate monster reward to
@@ -257,6 +254,19 @@ func (d *Dispatcher) grantExp(w *world.World, ks *world.Session, killer, mob *wo
 	}
 
 	d.applyLevelUps(w, ks, killer)
+}
+
+// mobKillBaseExp keeps malformed or legacy-unbalanced templates from silently
+// becoming zero-EXP monsters. Valid PostgreSQL values are retained unchanged;
+// only a non-positive value falls back to the level-based server curve.
+func mobKillBaseExp(mob *world.Entity) int64 {
+	if mob != nil && mob.Exp > 0 {
+		return mob.Exp
+	}
+	if mob == nil {
+		return 1
+	}
+	return level.MobExpForLevel(mob.Level)
 }
 
 // isCelestialTier reports whether the tier rides the Celestial curve (g_pNextLevel_2)

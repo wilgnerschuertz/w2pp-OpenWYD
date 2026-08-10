@@ -3,6 +3,7 @@ package dbclient
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"google.golang.org/grpc"
 
@@ -13,6 +14,22 @@ import (
 // MobDropSource reads the published monster drop snapshot.
 type MobDropSource struct {
 	api dbv1.MobRuleConfigServiceClient
+}
+
+// DropRulesForTemplate returns the database-owned drop rules for a concrete
+// NPC template. Some legacy variants add trailing underscores only to make a
+// separate .bin filename; when such a variant has no explicit publication it
+// inherits its canonical template's PostgreSQL rules. An explicit variant rule
+// always wins, so administrators can still tune it independently.
+func DropRulesForTemplate(rules map[string][]world.DropRule, templateName string) []world.DropRule {
+	if direct := rules[templateName]; len(direct) > 0 {
+		return direct
+	}
+	canonical := strings.TrimRight(templateName, "_")
+	if canonical == templateName || canonical == "" {
+		return nil
+	}
+	return rules[canonical]
 }
 
 // NewMobDropSource creates a drop source over dbServer's gRPC connection.
