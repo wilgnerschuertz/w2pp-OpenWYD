@@ -1950,10 +1950,17 @@ func (d *Dispatcher) deriveBaseScore(e *world.Entity) {
 	// is never valid and would make removing gear show negative defense. Clamp it
 	// while preserving valid persisted base stats on later logins.
 	e.BaseAC = max(flatAC, 0)
-	// A character's equipment-free damage cannot be negative. Fresh relational
-	// rows have Damage=0 before TM derives their first live score; preserving a
-	// negative base here would cancel both the equipped weapon and attributes.
-	e.BaseDamage = max(e.Damage-b.damage-d.derivedDamageTotal(e, false), 0)
+	baseDamage := e.Damage - b.damage - d.derivedDamageTotal(e, false)
+	// The HT starter rows were created with the 150/150/150/150 policy but a
+	// pre-score damage cache. Their saved damage is lower than the minimum live
+	// result, so deriving a negative base would cancel weapon and attributes.
+	// Other classes (notably mounted characters) legitimately use a negative
+	// base to offset transient equipment bonuses and must keep that round-trip.
+	minimumHTDamage := b.damage + d.derivedDamageTotal(e, false)
+	if e.Class == 3 && e.Str >= 150 && e.Int >= 150 && e.Dex >= 150 && e.Con >= 150 && e.Damage < minimumHTDamage {
+		baseDamage = 0
+	}
+	e.BaseDamage = baseDamage
 	e.BaseMaxHP = max(e.MaxHP-b.maxHP, 1)
 	e.BaseMaxMP = max(e.MaxMP-b.maxMP, 0)
 	// Magic (mount bonus + ordinary equipment's EF_MAGIC/EF_MAGICADD): same subtraction
