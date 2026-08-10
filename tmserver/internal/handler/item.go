@@ -2240,12 +2240,8 @@ func (d *Dispatcher) tradingItem(w *world.World, s *world.Session, _ protocol.He
 	// slot instead of UseItem, even though these tickets are not equipment. Treat
 	// that exact impossible equip attempt as ticket activation; ordinary carry
 	// moves remain ordinary slot swaps.
-	if srcPlace == world.ItemPlaceCarry && dstPlace == world.ItemPlaceEquip &&
-		carrySlotAccessible(e, srcSlot) && !e.Carry[srcSlot].Empty() {
-		if _, ok := quest256StepForTicket(e.Carry[srcSlot].Index); ok {
-			d.useQuest256Ticket(w, s, e, srcSlot)
-			return
-		}
+	if d.activateQuestTicketEquipAttempt(w, s, e, srcPlace, srcSlot, dstPlace, dstSlot) {
+		return
 	}
 
 	// Cargo is account-shared and only reachable next to the cargo-guard NPC
@@ -2292,6 +2288,30 @@ func (d *Dispatcher) tradingItem(w *world.World, s *world.Session, _ protocol.He
 	if (srcPlace == world.ItemPlaceEquip && srcSlot == mountEquipSlot) || (dstPlace == world.ItemPlaceEquip && dstSlot == mountEquipSlot) {
 		d.refreshBabyMountSummon(w, s, e)
 	}
+}
+
+// activateQuestTicketEquipAttempt handles both field orientations emitted by
+// the unmodified client when it double-clicks a non-volatile ticket. Some
+// builds describe this as carry→equip and others as equip←carry; neither is a
+// valid equipment action for a quest ticket, so both mean "activate".
+func (d *Dispatcher) activateQuestTicketEquipAttempt(w *world.World, s *world.Session, e *world.Entity, srcPlace, srcSlot, dstPlace, dstSlot int) bool {
+	candidates := [...]struct {
+		carryPlace, carrySlot, equipPlace int
+	}{
+		{carryPlace: srcPlace, carrySlot: srcSlot, equipPlace: dstPlace},
+		{carryPlace: dstPlace, carrySlot: dstSlot, equipPlace: srcPlace},
+	}
+	for _, candidate := range candidates {
+		if candidate.carryPlace != world.ItemPlaceCarry || candidate.equipPlace != world.ItemPlaceEquip ||
+			!carrySlotAccessible(e, candidate.carrySlot) || e.Carry[candidate.carrySlot].Empty() {
+			continue
+		}
+		if _, ok := quest256StepForTicket(e.Carry[candidate.carrySlot].Index); ok {
+			d.useQuest256Ticket(w, s, e, candidate.carrySlot)
+			return true
+		}
+	}
+	return false
 }
 
 // shiftWeaponToRightHand mirrors _MSG_TradingItem.cpp:394-414: after any

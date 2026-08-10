@@ -935,26 +935,34 @@ func TestQuest256TicketTravelsImmediately(t *testing.T) {
 }
 
 func TestQuest256TicketDraggedToEquipActivatesTicket(t *testing.T) {
-	st := world.CharacterState{
-		Slot: 0, Name: "Hero", Level: 50, X: 2113, Y: 2079,
-		HP: 1000, MaxHP: 1000, LastCity: 0, ClassMaster: classMasterMortal,
-	}
-	st.Carry[0] = world.Item{Index: 4038}
-	addr, stop, _ := startServerMestreGrifo(t, st, false)
-	defer stop()
-	c := enterWorld(t, addr)
-	defer c.Close()
+	for _, tt := range []struct {
+		name                                 string
+		srcPlace, srcSlot, dstPlace, dstSlot int
+	}{
+		{name: "carry to equip", srcPlace: world.ItemPlaceCarry, srcSlot: 0, dstPlace: world.ItemPlaceEquip, dstSlot: 0},
+		{name: "equip to carry client orientation", srcPlace: world.ItemPlaceEquip, srcSlot: 0, dstPlace: world.ItemPlaceCarry, dstSlot: 0},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			st := world.CharacterState{
+				Slot: 0, Name: "Hero", Level: 50, X: 2113, Y: 2079,
+				HP: 1000, MaxHP: 1000, LastCity: 0, ClassMaster: classMasterMortal,
+			}
+			st.Carry[0] = world.Item{Index: 4038}
+			addr, stop, _ := startServerMestreGrifo(t, st, false)
+			defer stop()
+			c := enterWorld(t, addr)
+			defer c.Close()
 
-	// The original client marks this ticket as EF_VOLATILE=0 and sends this
-	// slot-move packet when the player double-clicks it.
-	tradeItemFrame(t, c, world.ItemPlaceCarry, 0, world.ItemPlaceEquip, 0, 0)
-	consumed := expect(t, c, protocol.MsgSendItem)
-	if slot, idx := le16(consumed[2:4]), le16(consumed[4:6]); slot != 0 || idx != 0 {
-		t.Fatalf("ticket consume slot=%d idx=%d, want slot 0 cleared", slot, idx)
-	}
-	action := expectAction(t, c)
-	if !inRange(action.TargetX, 2398) || !inRange(action.TargetY, 2105) {
-		t.Fatalf("ticket target = %d,%d, want around Coveiro", action.TargetX, action.TargetY)
+			tradeItemFrame(t, c, tt.srcPlace, tt.srcSlot, tt.dstPlace, tt.dstSlot, 0)
+			consumed := expect(t, c, protocol.MsgSendItem)
+			if slot, idx := le16(consumed[2:4]), le16(consumed[4:6]); slot != 0 || idx != 0 {
+				t.Fatalf("ticket consume slot=%d idx=%d, want slot 0 cleared", slot, idx)
+			}
+			action := expectAction(t, c)
+			if !inRange(action.TargetX, 2398) || !inRange(action.TargetY, 2105) {
+				t.Fatalf("ticket target = %d,%d, want around Coveiro", action.TargetX, action.TargetY)
+			}
+		})
 	}
 }
 
