@@ -443,8 +443,8 @@ func expectSkillFailure(t *testing.T, c net.Conn, want Notice, wantText string) 
 		t.Fatalf("got %#x/%d, want skill failure notice %d", ty, noticeCode(t, p), want)
 	}
 	ty, p, ok = readMaybe(t, c)
-	if !ok || ty != protocol.MsgMessageChat || !strings.Contains(string(p), wantText) {
-		t.Fatalf("got %#x/%q, want visible skill failure containing %q", ty, p, wantText)
+	if !ok || ty != protocol.MsgMessagePanel || !strings.Contains(string(p), wantText) {
+		t.Fatalf("got %#x/%q, want on-screen skill failure containing %q", ty, p, wantText)
 	}
 }
 

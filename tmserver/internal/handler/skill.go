@@ -12,13 +12,21 @@ import (
 // (_MSG_ApplyBonus.cpp: 50M regardless of tier).
 const eighthSkillCoin = 50_000_000
 
-// notifySkillFailure keeps the compatibility notice and also writes a chat line.
+// notifySkillFailure keeps the compatibility notice and also displays a panel.
 // The legacy dialog notification wire format has not been captured yet, while
-// MsgMessageChat is confirmed by the 7662 client and makes a denied purchase
-// immediately understandable to the player.
+// MsgMessagePanel is a documented 128-byte on-screen text panel in the 7662
+// client and makes a denied purchase immediately understandable to the player.
 func (d *Dispatcher) notifySkillFailure(w *world.World, s *world.Session, n Notice) {
 	d.notify(w, s, n)
-	d.sendChatText(w, s, skillFailureText(n))
+	d.sendPanelText(w, s, skillFailureText(n))
+}
+
+// sendPanelText displays text in the client's on-screen message panel. The
+// MessagePanel payload is the legacy fixed String[128] buffer, not a chat line.
+func (d *Dispatcher) sendPanelText(w *world.World, s *world.Session, text string) {
+	var payload [128]byte
+	copy(payload[:], text)
+	w.Send(s, protocol.MsgMessagePanel, payload[:])
 }
 
 func skillFailureText(n Notice) string {
