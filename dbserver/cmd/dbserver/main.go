@@ -95,6 +95,11 @@ func main() {
 			logger.Error("import-mob-generators failed", "err", err)
 			os.Exit(1)
 		}
+	case "import-item-catalog":
+		if err := runImportItemCatalog(os.Args[2:], logger); err != nil {
+			logger.Error("import-item-catalog failed", "err", err)
+			os.Exit(1)
+		}
 	case "export-skilldata":
 		if err := runExportSkillData(os.Args[2:], logger); err != nil {
 			logger.Error("export-skilldata failed", "err", err)
@@ -116,6 +121,7 @@ func usage() {
 	fmt.Fprintln(os.Stderr, "  dbserver import-mob-drops -content <Release/> -dsn <postgres-url>")
 	fmt.Fprintln(os.Stderr, "  dbserver import-prime-savebuff -dir <TMSrv/run/SaveBuff> -dsn <postgres-url>")
 	fmt.Fprintln(os.Stderr, "  dbserver import-mob-generators -file <TMSrv/run/NPCGener.txt> -dsn <postgres-url>")
+	fmt.Fprintln(os.Stderr, "  dbserver import-item-catalog -file <Common/ItemList.csv> -dsn <postgres-url>")
 	fmt.Fprintln(os.Stderr, "  dbserver export-skilldata -base <client/SkillData.bin> -out <SkillData.bin> -dsn <postgres-url>")
 }
 
@@ -286,6 +292,114 @@ func runImportMobGenerators(args []string, logger *slog.Logger) error {
 		return fmt.Errorf("commit generator import: %w", err)
 	}
 	logger.Info("Prime mob generators imported", "generators", len(gens))
+	return nil
+}
+
+type itemCatalogRow struct {
+	Index, Price, Unique, Position, Extra, Grade int
+	Name, Mesh, SourceRow                        string
+	Req                                          [5]int
+	Effects                                      []struct {
+		Code  string
+		Value int
+	}
+}
+
+func parseItemCatalog(path string) ([]itemCatalogRow, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, fmt.Errorf("open ItemList: %w", err)
+	}
+	defer f.Close()
+	var out []itemCatalogRow
+	sc := bufio.NewScanner(charmap.ISO8859_1.NewDecoder().Reader(f))
+	sc.Buffer(make([]byte, 64*1024), 1<<20)
+	for sc.Scan() {
+		line := strings.TrimSpace(sc.Text())
+		fields := strings.Split(line, ",")
+		if len(fields) < 9 {
+			continue
+		}
+		index, err := strconv.Atoi(strings.TrimSpace(fields[0]))
+		if err != nil || index < 0 {
+			continue
+		}
+		toInt := func(i int) int { n, _ := strconv.Atoi(strings.TrimSpace(fields[i])); return n }
+		row := itemCatalogRow{Index: index, Name: strings.TrimSpace(fields[1]), Mesh: strings.TrimSpace(fields[2]), Unique: toInt(4), Price: toInt(5), Position: toInt(6), Extra: toInt(7), Grade: toInt(8), SourceRow: line}
+		for i, raw := range strings.Split(strings.TrimSpace(fields[3]), ".") {
+			if i < len(row.Req) {
+				row.Req[i], _ = strconv.Atoi(raw)
+			}
+		}
+		for i := 0; i+1 < len(fields); i++ {
+			code := strings.TrimSpace(fields[i])
+			if !strings.HasPrefix(code, "EF_") {
+				continue
+			}
+			value, convErr := strconv.Atoi(strings.TrimSpace(fields[i+1]))
+			if convErr != nil {
+				continue
+			}
+			row.Effects = append(row.Effects, struct {
+				Code  string
+				Value int
+			}{code, value})
+		}
+		out = append(out, row)
+	}
+	if err := sc.Err(); err != nil {
+		return nil, fmt.Errorf("read ItemList: %w", err)
+	}
+	return out, nil
+}
+
+func runImportItemCatalog(args []string, logger *slog.Logger) error {
+	fs := flag.NewFlagSet("import-item-catalog", flag.ContinueOnError)
+	file := fs.String("file", "", "path to ItemList.csv")
+	dsn := fs.String("dsn", envOr("W2PP_DB_DSN", ""), "PostgreSQL DSN")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *file == "" || *dsn == "" {
+		return fmt.Errorf("-file and -dsn are required")
+	}
+	rows, err := parseItemCatalog(*file)
+	if err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	pool, err := pgxpool.New(ctx, *dsn)
+	if err != nil {
+		return fmt.Errorf("connect: %w", err)
+	}
+	defer pool.Close()
+	if err := store.Migrate(ctx, pool); err != nil {
+		return err
+	}
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("begin catalog import: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	for _, row := range rows {
+		_, err = tx.Exec(ctx, `INSERT INTO item_definition (item_index,name,mesh,req_level,req_str,req_int,req_dex,req_con,price,unique_code,position_code,extra,grade,source_row) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) ON CONFLICT (item_index) DO UPDATE SET name=EXCLUDED.name,mesh=EXCLUDED.mesh,req_level=EXCLUDED.req_level,req_str=EXCLUDED.req_str,req_int=EXCLUDED.req_int,req_dex=EXCLUDED.req_dex,req_con=EXCLUDED.req_con,price=EXCLUDED.price,unique_code=EXCLUDED.unique_code,position_code=EXCLUDED.position_code,extra=EXCLUDED.extra,grade=EXCLUDED.grade,source_row=EXCLUDED.source_row,updated_at=now()`, row.Index, row.Name, row.Mesh, row.Req[0], row.Req[1], row.Req[2], row.Req[3], row.Req[4], row.Price, row.Unique, row.Position, row.Extra, row.Grade, row.SourceRow)
+		if err != nil {
+			return fmt.Errorf("upsert item %d: %w", row.Index, err)
+		}
+		if _, err = tx.Exec(ctx, `DELETE FROM item_definition_effect WHERE item_index=$1`, row.Index); err != nil {
+			return err
+		}
+		for slot, effect := range row.Effects {
+			if _, err = tx.Exec(ctx, `INSERT INTO item_definition_effect (item_index,effect_slot,effect_code,effect_value) VALUES ($1,$2,$3,$4)`, row.Index, slot, effect.Code, effect.Value); err != nil {
+				return fmt.Errorf("insert item %d effect %d: %w", row.Index, slot, err)
+			}
+		}
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("commit catalog import: %w", err)
+	}
+	logger.Info("ItemList catalog imported", "items", len(rows))
 	return nil
 }
 

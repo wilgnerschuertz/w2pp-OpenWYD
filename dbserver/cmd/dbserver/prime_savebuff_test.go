@@ -44,3 +44,18 @@ func TestParsePrimeNPCGenerators(t *testing.T) {
 		t.Fatalf("generator = %+v", g)
 	}
 }
+
+func TestParseItemCatalog(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "ItemList.csv")
+	row := "10,Espada,mesh,7.8.9.10.11,12,13,14,15,16,0,EF_DAMAGE,42,EF_AC,3\n"
+	if err := os.WriteFile(path, []byte(row), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	got, err := parseItemCatalog(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1 || got[0].Index != 10 || got[0].Req != [5]int{7, 8, 9, 10, 11} || len(got[0].Effects) != 2 || got[0].Effects[0].Code != "EF_DAMAGE" {
+		t.Fatalf("catalog = %+v", got)
+	}
+}
