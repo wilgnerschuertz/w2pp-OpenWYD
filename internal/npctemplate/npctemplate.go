@@ -41,30 +41,31 @@ func Resolve(contentDir, name string) (Resolution, error) {
 		return Resolution{}, fmt.Errorf("npctemplate: invalid template name %q", name)
 	}
 	dir := Dir(contentDir)
-	exactPath := filepath.Join(dir, name)
-	if st, err := os.Stat(exactPath); err == nil {
-		if st.IsDir() {
-			return Resolution{}, fmt.Errorf("npctemplate: %s is a directory", exactPath)
-		}
-		return Resolution{Name: name, Path: exactPath}, nil
-	} else if !os.IsNotExist(err) {
-		return Resolution{}, fmt.Errorf("npctemplate: stat %s: %w", exactPath, err)
-	}
-
+	// Resolve from directory entries even for an apparent exact path. Windows
+	// silently folds case and trailing dots in os.Stat, which would otherwise
+	// leak a non-portable legacy spelling into PostgreSQL.
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return Resolution{}, fmt.Errorf("npctemplate: read %s: %w", dir, err)
 	}
 	want := canonicalName(name)
 	var matches []Resolution
+	var exact *Resolution
 	for _, entry := range entries {
 		if entry.IsDir() {
 			continue
 		}
 		entryName := entry.Name()
+		if entryName == name {
+			candidate := Resolution{Name: entryName, Path: filepath.Join(dir, entryName)}
+			exact = &candidate
+		}
 		if canonicalName(entryName) == want {
 			matches = append(matches, Resolution{Name: entryName, Path: filepath.Join(dir, entryName)})
 		}
+	}
+	if exact != nil {
+		return *exact, nil
 	}
 	switch len(matches) {
 	case 0:

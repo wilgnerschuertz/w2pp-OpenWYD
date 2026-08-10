@@ -390,7 +390,7 @@ func auditAndBump(ctx context.Context, tx pgx.Tx, npcID *int64, moderatorID int6
 	if _, err := tx.Exec(ctx, `
 		INSERT INTO npc_audit (npc_id, account_id, action, before, after)
 		VALUES ($1,$2,$3,$4,$5)`,
-		npcID, moderatorID, action, nullableJSON(before), nullableJSON(after)); err != nil {
+		npcID, nullableID(moderatorID), action, nullableJSON(before), nullableJSON(after)); err != nil {
 		return fmt.Errorf("store: write npc audit: %w", err)
 	}
 	if _, err := tx.Exec(ctx, `UPDATE npc_config_meta SET version = version + 1 WHERE id = TRUE`); err != nil {

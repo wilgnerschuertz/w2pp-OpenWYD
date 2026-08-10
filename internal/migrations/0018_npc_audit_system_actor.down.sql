@@ -1,0 +1,2 @@
+-- Existing system-generated audit rows prevent safely restoring NOT NULL.
+-- Kept intentionally reversible only as a no-op.

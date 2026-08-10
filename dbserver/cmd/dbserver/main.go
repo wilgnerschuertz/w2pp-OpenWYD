@@ -73,6 +73,11 @@ func main() {
 			logger.Error("import-npcs failed", "err", err)
 			os.Exit(1)
 		}
+	case "import-mob-stats":
+		if err := runImportMobStats(os.Args[2:], logger); err != nil {
+			logger.Error("import-mob-stats failed", "err", err)
+			os.Exit(1)
+		}
 	default:
 		usage()
 		os.Exit(2)
@@ -85,6 +90,85 @@ func usage() {
 	fmt.Fprintln(os.Stderr, "  dbserver serve [-addr :7514] -dsn <postgres-url> [-tls-cert -tls-key -tls-ca]")
 	fmt.Fprintln(os.Stderr, "  dbserver seed-account -name <login> -pass <password> [-dsn <postgres-url>]")
 	fmt.Fprintln(os.Stderr, "  dbserver import-npcs -content <Release/> [-dsn <postgres-url>]")
+	fmt.Fprintln(os.Stderr, "  dbserver import-mob-stats -content <Release/> -dsn <postgres-url>")
+}
+
+// runImportMobStats imports the currently shipped STRUCT_MOB values as the
+// initial PostgreSQL catalog. It never overwrites existing rows, preserving
+// moderator changes; re-run it after adding new template files.
+func runImportMobStats(args []string, logger *slog.Logger) error {
+	fs := flag.NewFlagSet("import-mob-stats", flag.ExitOnError)
+	contentDir := fs.String("content", "", "path to the Release/ content tree")
+	dsn := fs.String("dsn", envOr("W2PP_DB_DSN", ""), "PostgreSQL DSN")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *contentDir == "" || *dsn == "" {
+		return fmt.Errorf("-content and -dsn are required")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	defer cancel()
+	pool, err := pgxpool.New(ctx, *dsn)
+	if err != nil {
+		return fmt.Errorf("connect: %w", err)
+	}
+	defer pool.Close()
+	if err := store.Migrate(ctx, pool); err != nil {
+		return err
+	}
+	st := store.New(pool)
+	existing, err := st.ListMobTemplateStats(ctx)
+	if err != nil {
+		return err
+	}
+	present := make(map[string]struct{}, len(existing))
+	for _, row := range existing {
+		present[row.TemplateName] = struct{}{}
+	}
+	entries, err := os.ReadDir(filepath.Join(*contentDir, "TMsrv", "run", "npc"))
+	if err != nil {
+		return fmt.Errorf("read templates: %w", err)
+	}
+	inserted := 0
+	for _, entry := range entries {
+		if entry.IsDir() {
+			continue
+		}
+		name := entry.Name()
+		if _, ok := present[name]; ok {
+			continue
+		}
+		blob, readErr := os.ReadFile(filepath.Join(*contentDir, "TMsrv", "run", "npc", name))
+		if readErr != nil {
+			return readErr
+		}
+		mob, decodeErr := savefmt.DecodeMob(blob)
+		if decodeErr != nil {
+			continue
+		}
+		if err := st.UpsertMobTemplateStat(ctx, mobTemplateStat(name, mob), 0); err != nil {
+			return err
+		}
+		inserted++
+	}
+	logger.Info("mob stat catalog imported", "inserted", inserted, "existing", len(existing))
+	return nil
+}
+
+func mobTemplateStat(name string, mob savefmt.Mob) domain.MobTemplateStat {
+	st := domain.MobTemplateStat{TemplateName: name, Clan: mob.Clan, Merchant: mob.Merchant, Class: mob.Class, Coin: mob.Coin, Exp: mob.Exp, SPX: int32(mob.SPX), SPY: int32(mob.SPY), LearnedSkill: mob.LearnedSkill, ScoreBonus: mob.ScoreBonus, SkillBar: mob.SkillBar, RegenHP: mob.RegenHP, RegenMP: mob.RegenMP, Resist: mob.Resist}
+	sc := mob.CurrentScore
+	st.Level, st.AC, st.Damage = sc.Level, sc.AC, sc.Damage
+	st.ChaosRate, st.AttackRun, st.Direction = sc.ChaosRate, sc.AttackRun, sc.Direction
+	st.Str, st.Int, st.Dex, st.Con, st.Special = sc.Str, sc.Int, sc.Dex, sc.Con, sc.Special
+	st.MaxHp, st.Hp, st.MaxMp, st.Mp = sc.MaxHp, sc.Hp, sc.MaxMp, sc.Mp
+	for slot, it := range mob.Equip {
+		if it.Empty() {
+			continue
+		}
+		st.Equip = append(st.Equip, domain.MobTemplateEquipItem{Slot: int16(slot), ItemIndex: int32(it.Index), Eff1: it.Effects[0].Effect, EffV1: it.Effects[0].Value, Eff2: it.Effects[1].Effect, EffV2: it.Effects[1].Value, Eff3: it.Effects[2].Effect, EffV3: it.Effects[2].Value})
+	}
+	return st
 }
 
 // runImportNPCs seeds npc_definition (+ npc_shop_item) from the NPCGener.txt
