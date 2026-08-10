@@ -14,16 +14,17 @@ import (
 
 // fakeStore is an in-memory Store for unit tests (no PostgreSQL).
 type fakeStore struct {
-	byName     map[string]store.AccountAuth
-	byID       map[int64]store.AccountAuth
-	chars      map[int64][]domain.Character // accountID -> characters
-	createErr  error
-	archErr    error
-	archSlot   int
-	archChar   domain.Character
-	saveResult error
-	saveErr    error
-	savedChar  domain.Character
+	byName      map[string]store.AccountAuth
+	byID        map[int64]store.AccountAuth
+	chars       map[int64][]domain.Character // accountID -> characters
+	createErr   error
+	archErr     error
+	archSlot    int
+	archChar    domain.Character
+	createdChar domain.Character
+	saveResult  error
+	saveErr     error
+	savedChar   domain.Character
 
 	cargoCoin  map[int64]int32         // accountID -> stored gold
 	cargoItems map[int64][]domain.Item // accountID -> stored items
@@ -93,10 +94,11 @@ func (f *fakeStore) LoadCharacter(_ context.Context, accountID int64, slot int) 
 	return domain.Character{}, store.ErrNotFound
 }
 
-func (f *fakeStore) CreateCharacter(_ context.Context, _ int64, _ domain.Character) (int64, error) {
+func (f *fakeStore) CreateCharacter(_ context.Context, _ int64, ch domain.Character) (int64, error) {
 	if f.createErr != nil {
 		return 0, f.createErr
 	}
+	f.createdChar = ch
 	return 42, nil
 }
 
@@ -344,6 +346,27 @@ func TestCreateCharacterOK(t *testing.T) {
 	}
 	if !resp.GetOk() || resp.GetCharacterId() != 42 {
 		t.Fatalf("got ok=%v id=%d, want ok=true id=42", resp.GetOk(), resp.GetCharacterId())
+	}
+}
+
+func TestCreateCharacterHTStarterPackage(t *testing.T) {
+	fs := &fakeStore{}
+	s := New(fs)
+	_, err := s.CreateCharacter(context.Background(),
+		&dbv1.CreateCharacterRequest{AccountId: 1, Slot: 0, Name: "hunter", Class: classHT})
+	if err != nil {
+		t.Fatalf("CreateCharacter: %v", err)
+	}
+	ch := fs.createdChar
+	if ch.Coin != 1_000_000 || ch.Str != 150 || ch.Dex != 150 || ch.Int != 150 || ch.Con != 150 {
+		t.Fatalf("HT starter stats = %+v, want 1kk coin and 150 in every attribute", ch)
+	}
+	if len(ch.Equip) != 1 {
+		t.Fatalf("HT starter equip = %+v, want one weapon", ch.Equip)
+	}
+	weapon := ch.Equip[0]
+	if weapon.Slot != starterWeaponSlot || weapon.Index != itemArcoCaveira || weapon.Eff1 != efSanc || weapon.EffV1 != 9 {
+		t.Fatalf("HT starter weapon = %+v, want Arco de Caveira +9 in slot %d", weapon, starterWeaponSlot)
 	}
 }
 

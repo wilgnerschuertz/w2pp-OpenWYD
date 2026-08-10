@@ -62,7 +62,11 @@ type Server struct {
 const (
 	classMasterArch   = 1
 	classMasterMortal = 2
+	classHT           = 3
 	maxClass          = 4
+	starterWeaponSlot = 6
+	itemArcoCaveira   = 943
+	efSanc            = 43
 	// pkPointNeutral is the clean/neutral value of the legacy PKPoint byte
 	// (GetFunc.cpp, 75 = neutral; issue #210). A freshly created character must
 	// start here explicitly: CreateCharacter's column list is explicit, so the Go
@@ -411,6 +415,12 @@ func (s *Server) CreateCharacter(ctx context.Context, req *dbv1.CreateCharacterR
 		Coin:  1000000,           // starting gold (so the shop is usable)
 		SaveX: 2096, SaveY: 2096, // matches the BaseMob template spawn
 		PKPoint: pkPointNeutral, // Pontos Caos: a fresh character starts clean (issue #210)
+	}
+	if ch.Class == classHT {
+		// The HT starter package is game policy. EF_SANC=43 with value 9 is the
+		// legacy representation of a +9 item; slot 6 is the weapon slot for nPos 64.
+		ch.Str, ch.Int, ch.Dex, ch.Con = 150, 150, 150, 150
+		ch.Equip = []domain.Item{{Slot: starterWeaponSlot, Index: itemArcoCaveira, Eff1: efSanc, EffV1: 9}}
 	}
 	id, err := s.store.CreateCharacter(ctx, req.GetAccountId(), ch)
 	if isUniqueViolation(err) {

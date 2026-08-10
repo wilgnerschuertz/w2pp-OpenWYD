@@ -343,6 +343,16 @@ func (s *Store) CreateCharacter(ctx context.Context, accountID int64, ch domain.
 	if err != nil {
 		return 0, err
 	}
+	for _, it := range ch.Equip {
+		if err := insertItem(ctx, tx, "char_equip", nil, &id, it); err != nil {
+			return 0, err
+		}
+	}
+	for _, it := range ch.Carry {
+		if err := insertItem(ctx, tx, "char_carry", nil, &id, it); err != nil {
+			return 0, err
+		}
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return 0, fmt.Errorf("store: commit create character: %w", err)
 	}
