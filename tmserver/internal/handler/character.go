@@ -17,7 +17,14 @@ const (
 	beginnerMortalMinLevel       = 1
 	// The client displays the internal level plus one. Internal level 34 is the
 	// last Training Field level; level 35 is displayed as 36 and enters Armia.
-	beginnerMortalMaxLevel = 34
+	beginnerMortalMaxLevel        = 34
+	beginnerMortalExitLevel       = beginnerMortalMaxLevel + 1
+	trainingFieldMinX       int16 = 2055
+	trainingFieldMinY       int16 = 1927
+	trainingFieldMaxX       int16 = 2166
+	trainingFieldMaxY       int16 = 2059
+	trainingFieldExitX      int16 = 2096
+	trainingFieldExitY      int16 = 2096
 )
 
 // beginnerMortalSpawn reports the fixed entry point for a newly progressing
@@ -31,6 +38,19 @@ func beginnerMortalSpawn(st world.CharacterState) (int16, int16, bool) {
 		return 0, 0, false
 	}
 	return beginnerMortalSpawnX, beginnerMortalSpawnY, true
+}
+
+// trainingFieldContains matches the Campo_de_Treino rectangle in Regions.txt.
+func trainingFieldContains(x, y int16) bool {
+	return x >= trainingFieldMinX && x <= trainingFieldMaxX &&
+		y >= trainingFieldMinY && y <= trainingFieldMaxY
+}
+
+// trainingFieldGraduate reports whether a Mortal has reached the first level
+// outside Campo de Treino. The client presents internal level 35 as level 36.
+func trainingFieldGraduate(level int, classMaster uint8) bool {
+	return level >= beginnerMortalExitLevel &&
+		(classMaster == 0 || classMaster == classMasterMortal)
 }
 
 // dropExpired clears any timed item whose expiry has passed (now = Unix seconds).
@@ -259,6 +279,13 @@ func (d *Dispatcher) completeCharacterLogin(w *world.World, s *world.Session, st
 				loginX, loginY = x, y
 			}
 		}
+	}
+	// Repair characters saved in Campo de Treino before the level-36 exit rule
+	// existed. New graduates take the live teleport in applyLevelUps; this path
+	// ensures an already level-36 character cannot re-enter the training area.
+	if trainingFieldContains(loginX, loginY) && trainingFieldGraduate(st.Level, st.ClassMaster) {
+		loginX, loginY = trainingFieldExitX, trainingFieldExitY
+		st.LastCity = 0
 	}
 	s.LoginSpawnX, s.LoginSpawnY = loginX, loginY
 	s.LoginTick = w.Now()

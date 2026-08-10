@@ -288,6 +288,7 @@ func isCelestialTier(classMaster uint8) bool {
 // /destravar40 and /destravar90 set the flags (CMob.cpp:1107, 1121-1151). Shared by
 // kill EXP, Poeira de Fada, GM setlevel and combat.
 func (d *Dispatcher) applyLevelUps(w *world.World, s *world.Session, e *world.Entity) bool {
+	levelBefore := e.Level
 	leveled := false
 	celestial := isCelestialTier(e.ClassMaster)
 	levelCap := level.MaxLevelForTier(e.ClassMaster)
@@ -341,6 +342,12 @@ func (d *Dispatcher) applyLevelUps(w *world.World, s *world.Session, e *world.En
 		w.Send(s, protocol.MsgMotion, motion)
 	}
 	w.BroadcastInView(e.ID, protocol.MsgMotion, motion)
+	// Campo de Treino accepts the levels displayed as 1..35. Its next internal
+	// level is 35 (shown by WYD.exe as 36), so leave it immediately rather than
+	// letting the player remain in the beginner map until a relog.
+	if s != nil && levelBefore <= beginnerMortalMaxLevel && trainingFieldGraduate(int(e.Level), e.ClassMaster) {
+		d.doTeleport(w, s, trainingFieldExitX, trainingFieldExitY)
+	}
 	return true
 }
 
