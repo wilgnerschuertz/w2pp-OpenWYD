@@ -39,7 +39,10 @@ type Override struct {
 	Special                         [4]int16
 	MaxHp, Hp, MaxMp, Mp            int32
 	LearnedSkill                    int32
+	Magic                           uint32
 	ScoreBonus                      uint16
+	SpecialBonus, SkillBonus        uint16
+	Critical, SaveMana, GuildLevel  uint8
 	SkillBar                        [4]uint8
 	RegenHP, RegenMP                uint16
 	Resist                          [4]int8
@@ -98,7 +101,9 @@ func Apply(template []byte, ov Override) []byte {
 	}
 
 	mob.LearnedSkill = ov.LearnedSkill
+	mob.Magic = ov.Magic
 	mob.ScoreBonus = ov.ScoreBonus
+	mob.SpecialBonus, mob.SkillBonus, mob.Critical, mob.SaveMana, mob.GuildLevel = ov.SpecialBonus, ov.SkillBonus, ov.Critical, ov.SaveMana, ov.GuildLevel
 	mob.SkillBar = ov.SkillBar
 	mob.RegenHP = ov.RegenHP
 	mob.RegenMP = ov.RegenMP

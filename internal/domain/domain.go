@@ -288,8 +288,14 @@ type MobTemplateStat struct {
 	MaxMp        int32
 	Mp           int32
 	LearnedSkill int32
+	Magic        uint32
 	ScoreBonus   uint16
+	SpecialBonus uint16
+	SkillBonus   uint16
+	Critical     uint8
+	SaveMana     uint8
 	SkillBar     [4]uint8
+	GuildLevel   uint8
 	RegenHP      uint16
 	RegenMP      uint16
 	Resist       [4]int8

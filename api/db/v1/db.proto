@@ -681,4 +681,10 @@ message MobTemplateStat {
   int32 resist3 = 38;
   int32 resist4 = 39;
   repeated MobTemplateEquipItem equip = 40;
+  int32 magic = 41;
+  int32 special_bonus = 42;
+  int32 skill_bonus = 43;
+  int32 critical = 44;
+  int32 save_mana = 45;
+  int32 guild_level = 46;
 }

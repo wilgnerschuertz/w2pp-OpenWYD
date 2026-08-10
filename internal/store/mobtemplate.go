@@ -25,7 +25,8 @@ const mobTemplateStatColumns = `
 	level, ac, damage, chaos_rate, attack_run, direction, str, intel, dex, con,
 	special1, special2, special3, special4, max_hp, hp, max_mp, mp,
 	learned_skill, score_bonus, skill_bar1, skill_bar2, skill_bar3, skill_bar4,
-	regen_hp, regen_mp, resist1, resist2, resist3, resist4`
+	regen_hp, regen_mp, resist1, resist2, resist3, resist4,
+	magic, special_bonus, skill_bonus, critical, save_mana, guild_level`
 
 // ListMobTemplateStats returns every mob template stat override with its
 // equip slots, ordered by template_name. This is the full snapshot the
@@ -159,6 +160,9 @@ func (s *Store) UpsertMobTemplateStat(ctx context.Context, st domain.MobTemplate
 		if err != nil {
 			return fmt.Errorf("store: upsert mob template stat %q: %w", st.TemplateName, err)
 		}
+		if _, err := tx.Exec(ctx, `UPDATE mob_template_stat SET magic=$2, special_bonus=$3, skill_bonus=$4, critical=$5, save_mana=$6, guild_level=$7 WHERE template_name=$1`, st.TemplateName, st.Magic, st.SpecialBonus, st.SkillBonus, st.Critical, st.SaveMana, st.GuildLevel); err != nil {
+			return fmt.Errorf("store: update legacy mob attributes %q: %w", st.TemplateName, err)
+		}
 		if err := replaceMobTemplateEquip(ctx, tx, st.TemplateName, st.Equip); err != nil {
 			return err
 		}
@@ -245,6 +249,7 @@ func scanMobTemplateStat(row mobTemplateStatRow) (domain.MobTemplateStat, error)
 		&st.Special[0], &st.Special[1], &st.Special[2], &st.Special[3], &st.MaxHp, &st.Hp, &st.MaxMp, &st.Mp,
 		&st.LearnedSkill, &st.ScoreBonus, &st.SkillBar[0], &st.SkillBar[1], &st.SkillBar[2], &st.SkillBar[3],
 		&st.RegenHP, &st.RegenMP, &st.Resist[0], &st.Resist[1], &st.Resist[2], &st.Resist[3],
+		&st.Magic, &st.SpecialBonus, &st.SkillBonus, &st.Critical, &st.SaveMana, &st.GuildLevel,
 	)
 	if err != nil {
 		return domain.MobTemplateStat{}, err

@@ -672,7 +672,7 @@ func runImportMobStats(args []string, logger *slog.Logger) error {
 }
 
 func mobTemplateStat(name string, mob savefmt.Mob) domain.MobTemplateStat {
-	st := domain.MobTemplateStat{TemplateName: name, Clan: mob.Clan, Merchant: mob.Merchant, Class: mob.Class, Coin: mob.Coin, Exp: mob.Exp, SPX: int32(mob.SPX), SPY: int32(mob.SPY), LearnedSkill: mob.LearnedSkill, ScoreBonus: mob.ScoreBonus, SkillBar: mob.SkillBar, RegenHP: mob.RegenHP, RegenMP: mob.RegenMP, Resist: mob.Resist}
+	st := domain.MobTemplateStat{TemplateName: name, Clan: mob.Clan, Merchant: mob.Merchant, Class: mob.Class, Coin: mob.Coin, Exp: mob.Exp, SPX: int32(mob.SPX), SPY: int32(mob.SPY), LearnedSkill: mob.LearnedSkill, Magic: mob.Magic, ScoreBonus: mob.ScoreBonus, SpecialBonus: mob.SpecialBonus, SkillBonus: mob.SkillBonus, Critical: mob.Critical, SaveMana: mob.SaveMana, SkillBar: mob.SkillBar, GuildLevel: mob.GuildLevel, RegenHP: mob.RegenHP, RegenMP: mob.RegenMP, Resist: mob.Resist}
 	sc := mob.CurrentScore
 	st.Level, st.AC, st.Damage = sc.Level, sc.AC, sc.Damage
 	st.ChaosRate, st.AttackRun, st.Direction = sc.ChaosRate, sc.AttackRun, sc.Direction

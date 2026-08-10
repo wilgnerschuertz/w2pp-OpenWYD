@@ -133,6 +133,8 @@ func mobTemplateStatsToProto(stats []domain.MobTemplateStat) []*dbv1.MobTemplate
 			RegenHp: int32(st.RegenHP), RegenMp: int32(st.RegenMP),
 			Resist1: int32(st.Resist[0]), Resist2: int32(st.Resist[1]),
 			Resist3: int32(st.Resist[2]), Resist4: int32(st.Resist[3]),
+			Magic: int32(st.Magic), SpecialBonus: int32(st.SpecialBonus), SkillBonus: int32(st.SkillBonus),
+			Critical: int32(st.Critical), SaveMana: int32(st.SaveMana), GuildLevel: int32(st.GuildLevel),
 			Equip: equip,
 		})
 	}
