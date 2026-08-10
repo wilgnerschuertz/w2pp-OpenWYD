@@ -2,6 +2,7 @@ package handler
 
 import (
 	"context"
+	"strings"
 	"time"
 
 	"github.com/jeanluca/w2pp-openwyd/tmserver/internal/protocol"
@@ -153,6 +154,10 @@ func (d *Dispatcher) quest(w *world.World, s *world.Session, _ protocol.Header, 
 	if npc == nil || npc.Mode == world.MobEmpty {
 		return
 	}
+	if isHelperNPC(npc) {
+		d.helperFoemaBuff(w, s, e)
+		return
+	}
 	// PERZEN (Merchant 100, EF_GRADE0 ∈ {7,8,9}): the item exchange.
 	if npc.Merchant == 100 && npc.Grade >= 7 && npc.Grade <= 9 {
 		d.perzenExchange(w, s, npc)
@@ -202,6 +207,68 @@ func (d *Dispatcher) quest(w *world.World, s *world.Session, _ protocol.Header, 
 		return
 	}
 	d.log.Debug("quest NPC not implemented", "conn", s.Conn, "npc", npcIndex, "merchant", npc.Merchant, "grade", npc.Grade)
+}
+
+const (
+	helperMerchant       = 120
+	helperMaxMortalLevel = 390
+	helperBuffMastery    = 100
+)
+
+// helperFoemaBuffSkills is the Foema support package used by Ajudante. These
+// rows remain database-owned through SkillData: their affect value and duration
+// are read from the live catalog instead of duplicated as constants here.
+var helperFoemaBuffSkills = [...]int{41, 43, 44, 45}
+
+func isHelperNPC(npc *world.Entity) bool {
+	if npc == nil || npc.Merchant != helperMerchant {
+		return false
+	}
+	name := npc.TemplateName
+	if name == "" {
+		name = npc.Name
+	}
+	return strings.TrimRight(name, "_") == "Ajudante"
+}
+
+func helperFoemaBuffEligible(e *world.Entity) bool {
+	return e != nil && e.ClassMaster == classMasterMortal && e.Level >= 1 && e.Level <= helperMaxMortalLevel
+}
+
+// helperFoemaBuff grants a Mortal the same four support affects cast by a
+// mastery-100 Foema: haste, AC, damage and Special. The client receives a new
+// score and affect panel immediately, exactly as after a normal skill cast.
+func (d *Dispatcher) helperFoemaBuff(w *world.World, s *world.Session, e *world.Entity) {
+	if !helperFoemaBuffEligible(e) {
+		d.notify(w, s, NoticeReqNotMet)
+		return
+	}
+	if !d.applyHelperFoemaAffects(e) {
+		return
+	}
+	d.refreshScore(e)
+	d.sendScore(w, s, e)
+	d.sendAffect(w, s, e)
+}
+
+// applyHelperFoemaAffects installs the Ajudante package with the live SkillData
+// values. It is kept separate from the network update so the database-backed
+// rule can be exercised without a running client session.
+func (d *Dispatcher) applyHelperFoemaAffects(e *world.Entity) bool {
+	if d.spells == nil {
+		return false
+	}
+	applied := false
+	for _, skillIndex := range helperFoemaBuffSkills {
+		sp, ok := d.spells.Get(skillIndex)
+		if !ok || sp.AffectType == 0 {
+			continue
+		}
+		if e.SetAffect(sp.AffectType, sp.AffectValue, sp.AffectTime, 0, 100+helperBuffMastery, helperBuffMastery) {
+			applied = true
+		}
+	}
+	return applied
 }
 
 const (
