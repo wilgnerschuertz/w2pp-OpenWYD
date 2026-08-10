@@ -24,4 +24,6 @@ export const api = {
   adminMob: (template) => request(`/admin/mobs/${encodeURIComponent(template)}`),
   saveAdminMob: (template, stat) => request(`/admin/mobs/${encodeURIComponent(template)}`, { method: 'PUT', body: JSON.stringify(stat) }),
   adminDrops: (query = '') => request(`/admin/drops?q=${encodeURIComponent(query)}`),
+  adminOnlinePlayers: () => request('/admin/players/online'),
+  adminPlayerAction: (accountId, action) => request(`/admin/players/${accountId}/action`, { method: 'POST', body: JSON.stringify({ action }) }),
 }

@@ -17,6 +17,8 @@ const selectedMob = ref('')
 const mobRule = ref(null)
 const adminDrops = ref([])
 const adminMessage = ref('')
+const adminTab = ref('mobs')
+const onlinePlayers = ref([])
 
 const title = computed(() => (mode.value === 'login' ? 'Entre no seu destino' : 'Crie sua jornada'))
 
@@ -65,10 +67,18 @@ async function loadDrops() {
   try { adminDrops.value = (await api.adminDrops(selectedMob.value)).mobs } catch (error) { adminMessage.value = error.message }
 }
 
+async function loadOnlinePlayers() {
+  try { onlinePlayers.value = (await api.adminOnlinePlayers()).players || [] } catch (error) { adminMessage.value = error.message }
+}
+
+async function playerAction(accountId, action) {
+  try { await api.adminPlayerAction(accountId, action); await loadOnlinePlayers(); adminMessage.value = 'Ação aplicada.' } catch (error) { adminMessage.value = error.message }
+}
+
 onMounted(async () => {
   try {
     await Promise.all([auth.restore(), loadPublicData()])
-    if (auth.authenticated) { await loadCharacters(); await loadAdmin() }
+    if (auth.authenticated) { await loadCharacters(); await loadAdmin(); if (auth.session?.role === 'admin') await loadOnlinePlayers() }
   } catch (error) {
     dataError.value = 'O portal não conseguiu carregar os dados do servidor.'
   }
@@ -131,6 +141,12 @@ onMounted(async () => {
       </form>
       <p v-if="adminMessage" :class="{ error: adminMessage.includes('Não foi') || adminMessage.includes('Apenas') }">{{ adminMessage }}</p>
       <ul v-if="adminDrops.length" class="characters"><li v-for="mob in adminDrops.slice(0, 8)" :key="mob.templateName"><div><b>{{ mob.mobName }}</b><small>{{ mob.items?.length || 0 }} drops cadastrados</small></div></li></ul>
+    </section>
+
+    <section v-if="auth.authenticated && auth.session.role === 'admin'" class="panel admin-panel">
+      <div class="panel-heading"><p class="eyebrow">ADMINISTRAÇÃO</p><h2>Jogadores online</h2><button class="secondary compact" @click="loadOnlinePlayers">Atualizar</button></div>
+      <p v-if="onlinePlayers.length === 0" class="empty">Nenhum jogador conectado.</p>
+      <ul v-else class="characters"><li v-for="player in onlinePlayers" :key="player.accountId"><div><b>{{ player.characterName }}</b><small>{{ player.accountName }} · nível {{ player.level }}</small></div><div class="player-actions"><button @click="playerAction(player.accountId, 'disconnect')">Desconectar</button><button @click="playerAction(player.accountId, 'ban_3h')">Ban 3h</button><button @click="playerAction(player.accountId, 'ban_1d')">Ban 1d</button><button @click="playerAction(player.accountId, 'ban_3d')">Ban 3d</button><button @click="playerAction(player.accountId, player.banned ? 'unban' : 'ban_permanent')">{{ player.banned ? 'Unban' : 'Ban permanente' }}</button></div></li></ul>
     </section>
   </main>
 </template>
