@@ -403,6 +403,14 @@ func (d *Dispatcher) useItem(w *world.World, s *world.Session, _ protocol.Header
 	if err := body.Decode(payload); err != nil {
 		return
 	}
+	// Some 7662 client builds send a volatile "territory entry" item with
+	// the carry position in DestType/DestPos.  The normal right-click form
+	// uses SourType/SourPos, but both forms identify the same owned slot.  Do
+	// this before the general source validation so a Vela do Coveiro behaves
+	// exactly like clicking the Coveiro NPC with either client packet form.
+	if d.useQuest256TicketFromUseItem(w, s, e, body) {
+		return
+	}
 	if int(body.SourType) != world.ItemPlaceCarry {
 		return // consumed/equipped items come from the inventory
 	}
@@ -412,9 +420,6 @@ func (d *Dispatcher) useItem(w *world.World, s *world.Session, _ protocol.Header
 	}
 	if e.Carry[src].Index == itemWandererBag {
 		d.useWandererBag(w, s, e, src)
-		return
-	}
-	if d.useQuest256Ticket(w, s, e, src) {
 		return
 	}
 	// Pedra Ideal (1742) right-clicked by an Arch (issue #222): the Arch→Celestial
@@ -497,6 +502,25 @@ func (d *Dispatcher) useItem(w *world.World, s *world.Session, _ protocol.Header
 		// appears to bring the item back.
 		d.rejectUnimplementedConsumable(w, s, e, src)
 	}
+}
+
+// useQuest256TicketFromUseItem finds a quest-ticket carry slot in either
+// endpoint of MSG_UseItem.  Checking the actual server-side item prevents a
+// malformed packet from turning an unrelated item action into a teleport.
+func (d *Dispatcher) useQuest256TicketFromUseItem(w *world.World, s *world.Session, e *world.Entity, body protocol.MsgUseItemBody) bool {
+	endpoints := [][2]int{
+		{int(body.SourType), int(body.SourPos)},
+		{int(body.DestType), int(body.DestPos)},
+	}
+	for _, endpoint := range endpoints {
+		if endpoint[0] != world.ItemPlaceCarry || !carrySlotAccessible(e, endpoint[1]) {
+			continue
+		}
+		if _, ok := quest256StepForTicket(e.Carry[endpoint[1]].Index); ok {
+			return d.useQuest256Ticket(w, s, e, endpoint[1])
+		}
+	}
+	return false
 }
 
 func isLegacyBuffConsumableVol(vol int) bool {

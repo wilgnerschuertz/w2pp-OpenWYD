@@ -958,6 +958,33 @@ func TestQuest256TicketTravelsImmediately(t *testing.T) {
 	}
 }
 
+func TestQuest256TicketUsesDestinationCarryPacketForm(t *testing.T) {
+	st := world.CharacterState{
+		Slot: 0, Name: "Hero", Level: 50, X: 2113, Y: 2079,
+		HP: 1000, MaxHP: 1000, LastCity: 0, ClassMaster: classMasterMortal,
+	}
+	st.Carry[3] = world.Item{Index: 4038}
+	addr, stop, _ := startServerMestreGrifo(t, st, false)
+	defer stop()
+	c := enterWorld(t, addr)
+	defer c.Close()
+
+	// 7662 can report the volatile item position as the destination endpoint.
+	body := protocol.MsgUseItemBody{
+		SourType: world.ItemPlaceEquip, SourPos: 0,
+		DestType: world.ItemPlaceCarry, DestPos: 3,
+	}
+	send(t, c, protocol.MsgUseItem, body.Encode())
+	consumed := expect(t, c, protocol.MsgSendItem)
+	if slot, idx := le16(consumed[2:4]), le16(consumed[4:6]); slot != 3 || idx != 0 {
+		t.Fatalf("ticket consume slot=%d idx=%d, want slot 3 cleared", slot, idx)
+	}
+	action := expectAction(t, c)
+	if !inRange(action.TargetX, 2398) || !inRange(action.TargetY, 2105) {
+		t.Fatalf("ticket target = %d,%d, want around Coveiro", action.TargetX, action.TargetY)
+	}
+}
+
 func TestQuest256TicketDraggedToEquipActivatesTicket(t *testing.T) {
 	for _, tt := range []struct {
 		name                                 string
