@@ -85,8 +85,12 @@ func (d *Dispatcher) applyLiveRules(w *world.World, version int64, snap dbclient
 			g.FollowerTmpl = mobstat.Apply(g.FollowerTmpl, ov)
 		}
 	}
+	// Existing entities still carry snapshots of their old templates. Rebuild
+	// the NPCGener-owned population so HP, EXP, damage and drops all change at
+	// the same instant instead of leaving a mixed old/new world alive.
+	w.RebuildGeneratorPopulation()
 	d.liveRuleVersion = version
-	payload := []byte("!!!\x00")
+	payload := protocol.EncodeMessageChatBody("!!!")
 	w.ForEachPlaying(-1, func(s *world.Session, _ *world.Entity) {
 		w.SendTo(s, protocol.Header{Type: protocol.MsgMessageChat, ID: 0}, payload)
 	})

@@ -51,6 +51,32 @@ var formationOffsets = [5][MaxParty]struct{ x, y int16 }{
 // Entity.GenIndex). Wiring-time only, before Run.
 func (w *World) RegisterGenerators(gens []*Generator) { w.generators = gens }
 
+// RebuildGeneratorPopulation removes every entity owned by NPCGener and
+// materializes the registered recipes again. It deliberately preserves players
+// and player summons; this is the safe live-publication boundary for mob/drop
+// balance changes and runs only in the world loop.
+func (w *World) RebuildGeneratorPopulation() {
+	var ids []int
+	w.ForEachMob(func(id int, e *Entity) {
+		if e.GenIndex >= 0 {
+			ids = append(ids, id)
+		}
+	})
+	for _, id := range ids {
+		w.DespawnMob(id, 3)
+	}
+	w.respawnQueue = nil
+	for _, generator := range w.generators {
+		if generator != nil {
+			generator.CurrentNumMob = 0
+		}
+	}
+	for i := range w.generators {
+		for len(w.GenerateMob(i)) != 0 {
+		}
+	}
+}
+
 // GeneratorCount returns the number of registered generator slots (some may be
 // nil — blocks whose templates failed to load).
 func (w *World) GeneratorCount() int { return len(w.generators) }
