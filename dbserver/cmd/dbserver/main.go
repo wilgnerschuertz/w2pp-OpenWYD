@@ -83,6 +83,11 @@ func main() {
 			logger.Error("import-mob-drops failed", "err", err)
 			os.Exit(1)
 		}
+	case "export-skilldata":
+		if err := runExportSkillData(os.Args[2:], logger); err != nil {
+			logger.Error("export-skilldata failed", "err", err)
+			os.Exit(1)
+		}
 	default:
 		usage()
 		os.Exit(2)
@@ -97,6 +102,7 @@ func usage() {
 	fmt.Fprintln(os.Stderr, "  dbserver import-npcs -content <Release/> [-dsn <postgres-url>]")
 	fmt.Fprintln(os.Stderr, "  dbserver import-mob-stats -content <Release/> -dsn <postgres-url>")
 	fmt.Fprintln(os.Stderr, "  dbserver import-mob-drops -content <Release/> -dsn <postgres-url>")
+	fmt.Fprintln(os.Stderr, "  dbserver export-skilldata -base <client/SkillData.bin> -out <SkillData.bin> -dsn <postgres-url>")
 }
 
 func runImportMobDrops(args []string, logger *slog.Logger) error {
