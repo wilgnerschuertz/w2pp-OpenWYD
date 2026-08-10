@@ -108,6 +108,7 @@ func (d *Dispatcher) Tick(w *world.World) {
 	d.tickKingdomRvR(w)
 	d.tickTowerWar(w)
 	d.tickCastle(w)
+	d.autoSavePlayers(w)
 	d.respawnMobs(w)
 	d.generateMobs(w)
 	// World events (issue #116). tickWeather sits after generateMobs so this
@@ -117,6 +118,18 @@ func (d *Dispatcher) Tick(w *world.World) {
 	d.pollNPCConfig(w) // hot-reload moderator NPC edits (npc-editing-plan.md)
 	d.pollLiveRules(w) // hot-reload database-owned mob and skill rules
 	d.pollWorldEventConfig(w)
+}
+
+// autoSavePlayers snapshots every in-play character at a bounded cadence. The
+// database call itself is asynchronous; only the snapshot is taken in the game
+// loop, preserving the single-owner world-state invariant.
+func (d *Dispatcher) autoSavePlayers(w *world.World) {
+	if d.autoSaveSeconds <= 0 || d.tickCount%d.autoSaveSeconds != 0 {
+		return
+	}
+	w.ForEachPlayer(func(s *world.Session, _ *world.Entity) {
+		w.SaveCharacterAsync(s)
+	})
 }
 
 type questArea struct {

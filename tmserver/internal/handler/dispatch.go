@@ -38,6 +38,9 @@ type Config struct {
 	// TicksPerSecond controls cadence compensation when the world receives a
 	// faster visual-AI pulse. Zero keeps the legacy one-second unit for tests.
 	TicksPerSecond int
+	// AutoSaveSeconds controls how often each in-play character is persisted to
+	// PostgreSQL. Zero uses the production default of 30 seconds.
+	AutoSaveSeconds int
 
 	// CombineFamilies overrides the per-Type combine recipe/rate logic. When nil,
 	// UNVERIFIED placeholders are installed (every recipe reports "no match").
@@ -169,6 +172,7 @@ type Dispatcher struct {
 	tickCount       int              // loop-only tick counter (affect sweep phase)
 	pulseCount      int              // every visual-AI pulse
 	ticksPerSecond  int
+	autoSaveSeconds int
 	serverIndex     int                    // legacy guild id high bits
 	guildZones      [5]world.GuildZone     // loop-owned city/guild-zone cache
 	taxChangedAt    [5]time.Time           // day each zone's guildtax last changed (one change/day, lote2-chat.md)
@@ -270,6 +274,9 @@ func New(cfg Config) *Dispatcher {
 	if cfg.TicksPerSecond <= 0 {
 		cfg.TicksPerSecond = 1
 	}
+	if cfg.AutoSaveSeconds <= 0 {
+		cfg.AutoSaveSeconds = 30
+	}
 	d := &Dispatcher{
 		cfg:              cfg,
 		log:              cfg.Log,
@@ -295,6 +302,7 @@ func New(cfg Config) *Dispatcher {
 		heights:          cfg.Heights,
 		now:              cfg.Now,
 		ticksPerSecond:   cfg.TicksPerSecond,
+		autoSaveSeconds:  cfg.AutoSaveSeconds,
 		serverIndex:      cfg.ServerIndex,
 		guildWars:        make(map[uint16]uint16),
 		guildAllies:      make(map[uint16]uint16),
