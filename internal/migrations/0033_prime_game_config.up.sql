@@ -1,0 +1,14 @@
+INSERT INTO game_content_document (document_key, body)
+VALUES (
+    'game_config',
+    $$
+{
+  "BILLING": {"BILLING": 0, "CHARSELBILL": 0, "FREEEXP": 35, "GUILDBOARD": 0, "PARTYBONUS": 100, "POTIONCOUNT": 10},
+  "DROP_ITEM_EVENT": {"evCurrentIndex": 2, "evDelete": 0, "evEndIndex": 900, "evIndex": 1, "evItem": 4900, "evNotice": 1, "evOn": 1, "evRate": 92, "evStartIndex": 1},
+  "ETC_EVENT": {"BatleRoyalItem": 413, "DEADPOINT": 1, "DOUBLEMODE": 2, "DUNGEONEVENT": 1, "StatSpapphire": 30},
+  "ITEM_DROP_BONUS": [100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100],
+  "OTHER": {"BableRoyalRHour": 19, "GTorreHour": 21, "KefraLive": 1, "PARTY_DIF": 200, "PotionDelay": 100, "isDropItem": 0, "maxNightmare": 3}
+}
+$$
+)
+ON CONFLICT (document_key) DO NOTHING;
