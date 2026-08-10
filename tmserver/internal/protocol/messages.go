@@ -754,6 +754,29 @@ type DamEntry struct {
 	Damage   int32
 }
 
+// MsgCNFMobKillBody is the body of MSG_CNFMobKill (0x0338). MSVC x86 aligns
+// Exp to eight bytes in the legacy message, leaving four reserved bytes after
+// Killer. The client uses this packet to refresh the local EXP panel on a kill.
+type MsgCNFMobKillBody struct {
+	FakeExp   int32
+	KilledMob uint16
+	Killer    uint16
+	Exp       int64
+}
+
+// MsgCNFMobKillBodySize is the 20-byte body after the common packet header.
+const MsgCNFMobKillBodySize = 20
+
+// Encode serializes MSG_CNFMobKill using the natural MSVC x86 field offsets.
+func (m MsgCNFMobKillBody) Encode() []byte {
+	b := make([]byte, MsgCNFMobKillBodySize)
+	le.PutUint32(b[0:4], uint32(m.FakeExp))
+	le.PutUint16(b[4:6], m.KilledMob)
+	le.PutUint16(b[6:8], m.Killer)
+	le.PutUint64(b[12:20], uint64(m.Exp))
+	return b
+}
+
 // MsgAttackBody decodes the fields of MSG_Attack / MSG_AttackOne / MSG_AttackTwo
 // the server needs (protocol-spec.md §3.5, Basedef.h:2400-2432). The number of
 // Dam entries is derived from the body length (the variants differ only in how

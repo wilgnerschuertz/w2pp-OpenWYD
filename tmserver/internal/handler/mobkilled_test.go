@@ -461,6 +461,38 @@ func TestKillGrantsExpOverWire(t *testing.T) {
 	t.Fatal("never received the MsgAttack echo")
 }
 
+func TestKillSendsCNFMobKillWithAwardedExp(t *testing.T) {
+	mob := expMobTemplate(10, 1000, 0)
+	binary.LittleEndian.PutUint32(mob[92+16:], 1)
+	binary.LittleEndian.PutUint32(mob[92+24:], 1)
+	addr, stop := startServerExpMob(t, skillCombatDB(0), mob)
+	defer stop()
+	c := enterWorld(t, addr)
+	defer c.Close()
+
+	skillAttackFrame(t, c, serverTime, world.MaxUser, -1, -2)
+	for i := 0; i < 12; i++ {
+		ty, payload, ok := readMaybe(t, c)
+		if !ok {
+			t.Fatal("no packets after the killing blow")
+		}
+		if ty != protocol.MsgCNFMobKill {
+			continue
+		}
+		if got := len(payload); got != protocol.MsgCNFMobKillBodySize {
+			t.Fatalf("CNFMobKill payload = %d, want %d", got, protocol.MsgCNFMobKillBodySize)
+		}
+		if got := int64(binary.LittleEndian.Uint64(payload[12:20])); got != 425 {
+			t.Fatalf("CNFMobKill Exp = %d, want 425", got)
+		}
+		if got := binary.LittleEndian.Uint16(payload[4:6]); got != world.MaxUser {
+			t.Fatalf("CNFMobKill KilledMob = %d, want %d", got, world.MaxUser)
+		}
+		return
+	}
+	t.Fatal("never received the CNFMobKill confirmation")
+}
+
 func TestKillWorldEventDropSendsCarrySlot(t *testing.T) {
 	mob := expMobTemplate(10, 1000, 0)
 	binary.LittleEndian.PutUint32(mob[92+16:], 1)

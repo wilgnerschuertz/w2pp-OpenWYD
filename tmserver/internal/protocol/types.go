@@ -140,6 +140,7 @@ const (
 	MsgWithdraw           Type = 0x0387 // 903  C↔S withdraw gold from cargo (MSG_STANDARDPARM)
 	MsgUpdateCargoCoin    Type = 0x0339 // 825  S→C account cargo gold (_MSG_UpdateCargoCoin)
 	MsgUpdateEtc          Type = 0x0337 // 823  S→C update gold/exp/etc (Coin@40)
+	MsgCNFMobKill         Type = 0x0338 // 824  confirms monster death and awarded EXP
 	MsgCNFGetItem         Type = 0x0171 // 369
 	MsgCNFDropItem        Type = 0x0175 // 373
 	MsgDecayItem          Type = 0x016F // 367  ground item gone

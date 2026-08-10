@@ -106,6 +106,7 @@ func TestMessageTypeValues(t *testing.T) {
 		{"_MSG_Withdraw (Basedef.h:2162)", MsgWithdraw, 135 | flagGame2Client | flagClient2Game},
 		{"_MSG_UpdateCargoCoin (Basedef.h:1887)", MsgUpdateCargoCoin, 57 | flagGame2Client | flagClient2Game},
 		{"_MSG_UpdateEtc (Basedef.h:1852)", MsgUpdateEtc, 55 | flagGame2Client | flagClient2Game},
+		{"_MSG_CNFMobKill (Basedef.h:1636)", MsgCNFMobKill, 56 | flagGame2Client | flagClient2Game},
 		{"_MSG_CNFGetItem (Basedef.h:1993)", MsgCNFGetItem, 113 | flagGame2Client},
 		{"_MSG_CNFDropItem (Basedef.h:2235)", MsgCNFDropItem, 117 | flagGame2Client},
 		{"_MSG_DecayItem (Basedef.h:1973)", MsgDecayItem, 111 | flagGame2Client},

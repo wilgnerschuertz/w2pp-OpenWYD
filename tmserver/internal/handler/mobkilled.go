@@ -27,9 +27,6 @@ const (
 // summon (game-rules.md §1-2, MobKilled.cpp). This batch implements the exact
 // drop rolls (gold §2.1 and per-slot item §2.2 using the real g_pDropRate table).
 // The mob's Carry is its loot table.
-//
-// UNVERIFIED / deferred: party EXP distribution (the unreliable g_EmptyMob/UNK
-// divisors) and the _MSG_CNFMobKill kill confirmation.
 func (d *Dispatcher) mobKilled(w *world.World, killer, mob *world.Entity) {
 	d.kingdomKingKilled(w, mob)
 	reward := killer
@@ -254,6 +251,13 @@ func (d *Dispatcher) grantExp(w *world.World, ks *world.Session, killer, mob *wo
 	}
 
 	d.applyLevelUps(w, ks, killer)
+	if ks != nil {
+		w.Send(ks, protocol.MsgCNFMobKill, protocol.MsgCNFMobKillBody{
+			KilledMob: uint16(mob.ID),
+			Killer:    uint16(killer.ID),
+			Exp:       killer.Exp,
+		}.Encode())
+	}
 }
 
 // mobKillBaseExp keeps malformed or legacy-unbalanced templates from silently

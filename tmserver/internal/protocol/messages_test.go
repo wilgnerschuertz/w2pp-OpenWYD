@@ -23,6 +23,7 @@ func TestMessageBodySizes(t *testing.T) {
 		{"AcceptParty", MsgAcceptPartyBodySize, 32},
 		{"RemoveParty", MsgRemovePartyBodySize, 16},
 		{"CNFAddParty", MsgCNFAddPartyBodySize, 40},
+		{"CNFMobKill", MsgCNFMobKillBodySize, 32},
 		{"UpdateWeather", MsgUpdateWeatherBodySize, 16},
 	}
 	for _, tt := range tests {
@@ -31,6 +32,25 @@ func TestMessageBodySizes(t *testing.T) {
 				t.Errorf("%s: body %d + header %d = %d, want total %d", tt.name, tt.bodySize, HeaderSize, tt.bodySize+HeaderSize, tt.fullTotal)
 			}
 		})
+	}
+}
+
+func TestCNFMobKillBodyEncode(t *testing.T) {
+	b := (MsgCNFMobKillBody{FakeExp: 7, KilledMob: 1004, Killer: 2, Exp: 4598}).Encode()
+	if got := len(b); got != MsgCNFMobKillBodySize {
+		t.Fatalf("CNFMobKill body = %d, want %d", got, MsgCNFMobKillBodySize)
+	}
+	if got := int32(binary.LittleEndian.Uint32(b[0:4])); got != 7 {
+		t.Errorf("FakeExp = %d, want 7", got)
+	}
+	if got := binary.LittleEndian.Uint16(b[4:6]); got != 1004 {
+		t.Errorf("KilledMob = %d, want 1004", got)
+	}
+	if got := binary.LittleEndian.Uint16(b[6:8]); got != 2 {
+		t.Errorf("Killer = %d, want 2", got)
+	}
+	if got := int64(binary.LittleEndian.Uint64(b[12:20])); got != 4598 {
+		t.Errorf("Exp = %d, want 4598", got)
 	}
 }
 
