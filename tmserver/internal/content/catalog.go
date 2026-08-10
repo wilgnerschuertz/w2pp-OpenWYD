@@ -292,3 +292,9 @@ func parseItemList(r io.Reader) (*ItemList, error) {
 	}
 	return l, sc.Err()
 }
+
+// NewItemListFromRows reconstructs the legacy-compatible catalog from rows
+// stored in PostgreSQL. It intentionally uses the same parser as ItemList.csv.
+func NewItemListFromRows(rows []string) (*ItemList, error) {
+	return parseItemList(strings.NewReader(strings.Join(rows, "\n")))
+}

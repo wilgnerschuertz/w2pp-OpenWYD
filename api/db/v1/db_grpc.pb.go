@@ -1731,6 +1731,7 @@ const (
 	GameContentService_ListRefineRates_FullMethodName        = "/db.v1.GameContentService/ListRefineRates"
 	GameContentService_ListMobSpawnGenerators_FullMethodName = "/db.v1.GameContentService/ListMobSpawnGenerators"
 	GameContentService_ListStaticWorldItems_FullMethodName   = "/db.v1.GameContentService/ListStaticWorldItems"
+	GameContentService_ListItemCatalogRows_FullMethodName    = "/db.v1.GameContentService/ListItemCatalogRows"
 )
 
 // GameContentServiceClient is the client API for GameContentService service.
@@ -1744,6 +1745,7 @@ type GameContentServiceClient interface {
 	ListRefineRates(ctx context.Context, in *ListRefineRatesRequest, opts ...grpc.CallOption) (*ListRefineRatesResponse, error)
 	ListMobSpawnGenerators(ctx context.Context, in *ListMobSpawnGeneratorsRequest, opts ...grpc.CallOption) (*ListMobSpawnGeneratorsResponse, error)
 	ListStaticWorldItems(ctx context.Context, in *ListStaticWorldItemsRequest, opts ...grpc.CallOption) (*ListStaticWorldItemsResponse, error)
+	ListItemCatalogRows(ctx context.Context, in *ListItemCatalogRowsRequest, opts ...grpc.CallOption) (*ListItemCatalogRowsResponse, error)
 }
 
 type gameContentServiceClient struct {
@@ -1794,6 +1796,16 @@ func (c *gameContentServiceClient) ListStaticWorldItems(ctx context.Context, in 
 	return out, nil
 }
 
+func (c *gameContentServiceClient) ListItemCatalogRows(ctx context.Context, in *ListItemCatalogRowsRequest, opts ...grpc.CallOption) (*ListItemCatalogRowsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListItemCatalogRowsResponse)
+	err := c.cc.Invoke(ctx, GameContentService_ListItemCatalogRows_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // GameContentServiceServer is the server API for GameContentService service.
 // All implementations must embed UnimplementedGameContentServiceServer
 // for forward compatibility.
@@ -1805,6 +1817,7 @@ type GameContentServiceServer interface {
 	ListRefineRates(context.Context, *ListRefineRatesRequest) (*ListRefineRatesResponse, error)
 	ListMobSpawnGenerators(context.Context, *ListMobSpawnGeneratorsRequest) (*ListMobSpawnGeneratorsResponse, error)
 	ListStaticWorldItems(context.Context, *ListStaticWorldItemsRequest) (*ListStaticWorldItemsResponse, error)
+	ListItemCatalogRows(context.Context, *ListItemCatalogRowsRequest) (*ListItemCatalogRowsResponse, error)
 	mustEmbedUnimplementedGameContentServiceServer()
 }
 
@@ -1826,6 +1839,9 @@ func (UnimplementedGameContentServiceServer) ListMobSpawnGenerators(context.Cont
 }
 func (UnimplementedGameContentServiceServer) ListStaticWorldItems(context.Context, *ListStaticWorldItemsRequest) (*ListStaticWorldItemsResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ListStaticWorldItems not implemented")
+}
+func (UnimplementedGameContentServiceServer) ListItemCatalogRows(context.Context, *ListItemCatalogRowsRequest) (*ListItemCatalogRowsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListItemCatalogRows not implemented")
 }
 func (UnimplementedGameContentServiceServer) mustEmbedUnimplementedGameContentServiceServer() {}
 func (UnimplementedGameContentServiceServer) testEmbeddedByValue()                            {}
@@ -1920,6 +1936,24 @@ func _GameContentService_ListStaticWorldItems_Handler(srv interface{}, ctx conte
 	return interceptor(ctx, in, info, handler)
 }
 
+func _GameContentService_ListItemCatalogRows_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListItemCatalogRowsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GameContentServiceServer).ListItemCatalogRows(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: GameContentService_ListItemCatalogRows_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GameContentServiceServer).ListItemCatalogRows(ctx, req.(*ListItemCatalogRowsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // GameContentService_ServiceDesc is the grpc.ServiceDesc for GameContentService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -1942,6 +1976,10 @@ var GameContentService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListStaticWorldItems",
 			Handler:    _GameContentService_ListStaticWorldItems_Handler,
+		},
+		{
+			MethodName: "ListItemCatalogRows",
+			Handler:    _GameContentService_ListItemCatalogRows_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

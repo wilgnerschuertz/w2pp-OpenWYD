@@ -125,3 +125,20 @@ func (s *Store) ListStaticWorldItems(ctx context.Context) ([]domain.StaticWorldI
 	}
 	return out, rows.Err()
 }
+
+func (s *Store) ListItemCatalogRows(ctx context.Context) ([]string, error) {
+	rows, err := s.pool.Query(ctx, `SELECT source_row FROM item_definition ORDER BY item_index`)
+	if err != nil {
+		return nil, fmt.Errorf("store: list item catalog rows: %w", err)
+	}
+	defer rows.Close()
+	var out []string
+	for rows.Next() {
+		var row string
+		if err := rows.Scan(&row); err != nil {
+			return nil, err
+		}
+		out = append(out, row)
+	}
+	return out, rows.Err()
+}

@@ -116,3 +116,14 @@ func (c *GameContentSource) FetchStaticWorldItems(ctx context.Context) ([]conten
 	}
 	return out, true, nil
 }
+
+func (c *GameContentSource) FetchItemCatalog(ctx context.Context) (*content.ItemList, error) {
+	resp, err := c.api.ListItemCatalogRows(ctx, &dbv1.ListItemCatalogRowsRequest{})
+	if err != nil {
+		return nil, fmt.Errorf("dbclient: list item catalog rows: %w", err)
+	}
+	if len(resp.GetSourceRows()) == 0 {
+		return nil, fmt.Errorf("dbclient: item catalog is empty")
+	}
+	return content.NewItemListFromRows(resp.GetSourceRows())
+}

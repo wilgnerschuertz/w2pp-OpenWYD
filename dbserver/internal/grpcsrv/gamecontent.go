@@ -16,6 +16,15 @@ type GameContentStore interface {
 	ListRefineRates(context.Context) ([]domain.RefineRate, error)
 	ListMobSpawnGenerators(context.Context) ([]domain.MobSpawnGenerator, error)
 	ListStaticWorldItems(context.Context) ([]domain.StaticWorldItem, error)
+	ListItemCatalogRows(context.Context) ([]string, error)
+}
+
+func (s *GameContentServer) ListItemCatalogRows(ctx context.Context, _ *dbv1.ListItemCatalogRowsRequest) (*dbv1.ListItemCatalogRowsResponse, error) {
+	rows, err := s.store.ListItemCatalogRows(ctx)
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "list item catalog rows: %v", err)
+	}
+	return &dbv1.ListItemCatalogRowsResponse{SourceRows: rows}, nil
 }
 
 func (s *GameContentServer) ListStaticWorldItems(ctx context.Context, _ *dbv1.ListStaticWorldItemsRequest) (*dbv1.ListStaticWorldItemsResponse, error) {

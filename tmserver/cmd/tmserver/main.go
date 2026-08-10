@@ -198,6 +198,17 @@ func run(logger *slog.Logger) error {
 	// their import has happened or local runs without dbServer.
 	if dbConn != nil {
 		fetchCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+		catalog, ferr := dbclient.NewGameContentSource(dbConn).FetchItemCatalog(fetchCtx)
+		cancel()
+		if ferr != nil {
+			return fmt.Errorf("fetch authoritative item catalog: %w", ferr)
+		}
+		itemCatalog = catalog
+		itemPrices, itemEffects, itemReqs = catalog.Prices(), catalog.BaseEffects(), catalog.Requirements()
+		itemVolatiles, itemPos, itemUnique = catalog.Volatiles(), catalog.Positions(), catalog.Uniques()
+		itemGrades, itemExtra, itemRanges = catalog.Grades(), catalog.Extras(), catalog.Ranges()
+		logger.Info("item catalog loaded from PostgreSQL", "items", catalog.Len())
+		fetchCtx, cancel = context.WithTimeout(ctx, 10*time.Second)
 		comp, sanc, available, ferr := dbclient.NewGameContentSource(dbConn).Fetch(fetchCtx)
 		cancel()
 		if ferr != nil {
