@@ -120,7 +120,7 @@ func applyAffectScoreWithItemAbility(e *world.Entity, itemAbility func(world.Ite
 			}
 		case 9: // damage buff; a Foema with bit 19 learned triples it
 			add := (level*5/20 + value) * 3 / 2
-			if e.Class == 1 && e.LearnedSkill&0x80000 != 0 {
+			if e.SkillClass == 1 && e.LearnedSkill&0x80000 != 0 {
 				add *= 3
 			}
 			e.AffDamage += add
@@ -319,8 +319,8 @@ func effectiveCritical(e *world.Entity) uint8 {
 // :3366-3371) and Huntress "Visão do Caçador" (:3856, bonus at :3858-3863) — so the gate
 // is the only thing that differs between them.
 func skillCriticalBonus(e *world.Entity) int16 {
-	tk := e.Class == 0 && e.LearnedSkill&(1<<7) != 0
-	ht := e.Class == 3 && e.LearnedSkill&(1<<18) != 0
+	tk := e.SkillClass == 0 && e.LearnedSkill&(1<<7) != 0
+	ht := e.SkillClass == 3 && e.LearnedSkill&(1<<18) != 0
 	if !tk && !ht {
 		return 0
 	}

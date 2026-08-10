@@ -117,12 +117,12 @@ func (d *Dispatcher) classWeaponDamage(e *world.Entity) int32 {
 		return 0
 	}
 	nUnique := d.itemUnique[int(weapon.Index)]
-	table := classWeaponTable(e.Class)
+	table := classWeaponTable(e.SkillClass)
 	if table == nil {
 		return 0
 	}
 	var total int32
-	for _, bit := range classSkillBits(e.Class) {
+	for _, bit := range classSkillBits(e.SkillClass) {
 		if e.LearnedSkill&(1<<bit) == 0 {
 			continue
 		}
@@ -132,7 +132,7 @@ func (d *Dispatcher) classWeaponDamage(e *world.Entity) int32 {
 }
 
 func skillFlatDamage(e *world.Entity) int32 {
-	if e.Class == 3 && e.LearnedSkill&(1<<7) != 0 {
+	if e.SkillClass == 3 && e.LearnedSkill&(1<<7) != 0 {
 		return 200
 	}
 	return 0
@@ -167,20 +167,20 @@ func attributeDamageBonus(e *world.Entity, withAffectSpecial bool) int32 {
 
 func skillDerivedACBonus(e *world.Entity, flatAC int32) int32 {
 	var bonus int32
-	if e.Class == 0 && e.LearnedSkill&(1<<15) != 0 {
+	if e.SkillClass == 0 && e.LearnedSkill&(1<<15) != 0 {
 		bonus += flatAC / 10
 	}
-	if e.Class == 3 && e.LearnedSkill&(1<<23) != 0 {
+	if e.SkillClass == 3 && e.LearnedSkill&(1<<23) != 0 {
 		bonus += int32(e.Special[3])/3 + 10
 	}
 	return bonus
 }
 
 func invertSkillACBonus(e *world.Entity, ac int32) int32 {
-	if e.Class == 0 && e.LearnedSkill&(1<<15) != 0 {
+	if e.SkillClass == 0 && e.LearnedSkill&(1<<15) != 0 {
 		return ac * 10 / 11
 	}
-	if e.Class == 3 && e.LearnedSkill&(1<<23) != 0 {
+	if e.SkillClass == 3 && e.LearnedSkill&(1<<23) != 0 {
 		return ac - (int32(e.Special[3])/3 + 10)
 	}
 	return ac

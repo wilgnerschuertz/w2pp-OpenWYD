@@ -57,7 +57,7 @@ func summonTemplate(name string) []byte {
 func summonDB(evocacao int16) *fakeDB {
 	db := newDB()
 	db.loadResult = world.CharacterState{
-		Slot: 0, Name: "Beast", Class: 2, X: 5, Y: 5,
+		Slot: 0, Name: "Beast", Class: 2, SkillClass: 2, X: 5, Y: 5,
 		HP: 1000, MaxHP: 1000, MP: 500, MaxMP: 500, Damage: 200, AC: 40,
 		Level: 50, Int: 100, LearnedSkill: 1 << 8,
 		BaseSpecial: [4]int16{0, 0, evocacao, 0},

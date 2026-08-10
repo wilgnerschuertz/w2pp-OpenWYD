@@ -18,7 +18,7 @@ import (
 // bmEntity builds a BM with fixed post-equip flats, so the transform's
 // multiplicative deltas are hand-checkable against pTransBonus.
 func bmEntity(learned int32) *world.Entity {
-	e := &world.Entity{Class: 2, AC: 100, MaxHP: 1000, LearnedSkill: learned}
+	e := &world.Entity{Class: 2, SkillClass: 2, AC: 100, MaxHP: 1000, LearnedSkill: learned}
 	e.Equip[0].Index = 21 // the BM body/class item
 	return e
 }
@@ -177,7 +177,7 @@ func startServerAffectTick(t *testing.T, persist world.Persistence) (string, fun
 func TestTransformCastBroadcastsMesh(t *testing.T) {
 	db := newDB()
 	st := world.CharacterState{
-		Slot: 0, Name: "Beast", Class: 2, X: 5, Y: 5,
+		Slot: 0, Name: "Beast", Class: 2, SkillClass: 2, X: 5, Y: 5,
 		HP: 500, MaxHP: 500, MP: 500, MaxMP: 500, Level: 50,
 		LearnedSkill: 1 << 18, // skill 66 learned (66%24 = bit 18)
 	}

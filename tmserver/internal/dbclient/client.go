@@ -612,6 +612,7 @@ func characterStateFromProto(c *dbv1.Character) world.CharacterState {
 		Slot:         int(c.GetSlot()),
 		Name:         c.GetName(),
 		Class:        int(c.GetClass()),
+		SkillClass:   int(c.GetSkillClass()),
 		Level:        int(c.GetLevel()),
 		Exp:          c.GetExp(),
 		HP:           c.GetHp(),

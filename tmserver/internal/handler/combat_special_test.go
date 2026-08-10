@@ -184,7 +184,7 @@ func TestBeastAuraTickUsesSkill52(t *testing.T) {
 func TestEtherealFlameBurnsPlayerMP(t *testing.T) {
 	db := newDB()
 	db.loadResult = world.CharacterState{
-		Slot: 0, Name: "Beast", Class: 2, X: 5, Y: 5,
+		Slot: 0, Name: "Beast", Class: 2, SkillClass: 2, X: 5, Y: 5,
 		HP: 1000, MaxHP: 1000, MP: 500, MaxMP: 500, Level: 50, Int: 100,
 		LearnedSkill: 1 << 1, // skill 49 learned (49%24)
 	}
@@ -258,7 +258,7 @@ func TestHuntressSkill85ChargesGoldBut86DoesNot(t *testing.T) {
 	d := New(Config{Spells: spells})
 	w := world.New(world.Config{GridDim: 16}, slog.Default(), nil, nil)
 	s := &world.Session{Conn: 1}
-	e := &world.Entity{ID: 1, Class: 3, LearnedSkill: (1 << (85 % content.MaxSkill)) | (1 << (86 % content.MaxSkill)), Coin: 600}
+	e := &world.Entity{ID: 1, Class: 3, SkillClass: 3, LearnedSkill: (1 << (85 % content.MaxSkill)) | (1 << (86 % content.MaxSkill)), Coin: 600}
 	e.Special[content.SkillKind(85)] = 5
 
 	if _, ok := d.validateCast(w, s, e, 85, 1000); !ok {
@@ -328,7 +328,7 @@ func huntressSkill86Spells() *content.SkillData {
 func huntressSkill86DB() *fakeDB {
 	db := newDB()
 	db.loadResult = world.CharacterState{
-		Slot: 0, Name: "Huntress", Class: 3, X: 5, Y: 5,
+		Slot: 0, Name: "Huntress", Class: 3, SkillClass: 3, X: 5, Y: 5,
 		HP: 1000, MaxHP: 1000, MP: 500, MaxMP: 500,
 		Level: 50, Str: 100, Damage: 200, LearnedSkill: 1 << (86 % content.MaxSkill),
 	}

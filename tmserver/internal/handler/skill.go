@@ -73,7 +73,7 @@ func (d *Dispatcher) deriveSkillBonus(e *world.Entity) {
 		if e.LearnedSkill&(1<<j) == 0 {
 			continue
 		}
-		if sp, ok := d.spells.Get(int(e.Class)*content.MaxSkill + j); ok {
+		if sp, ok := d.spells.Get(int(e.SkillClass)*content.MaxSkill + j); ok {
 			spent += sp.SkillPoint
 		}
 	}
@@ -96,7 +96,7 @@ func (d *Dispatcher) learnSkill(w *world.World, s *world.Session, e *world.Entit
 	}
 	skillclass := (detail - 5000) / content.MaxSkill
 	skillpos := (detail - 5000) % content.MaxSkill
-	if int(e.Class) != skillclass {
+	if int(e.SkillClass) != skillclass {
 		d.notifySkillFailure(w, s, NoticeOtherClassSkill)
 		return
 	}

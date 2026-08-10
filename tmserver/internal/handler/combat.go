@@ -422,7 +422,7 @@ func (d *Dispatcher) validateCast(w *world.World, s *world.Session, e *world.Ent
 		// rows (96+) skip it, but still use the same live learned gate:
 		// LearnedSkill & (1 << (skillnum % 24)). The old SecLearnedSkill branch in
 		// _MSG_Attack is unreachable because it sits under skillnum>=MAX_SKILLINDEX.
-		if content.SkillClass(skillnum) <= 3 && content.SkillClass(skillnum) != int(e.Class) {
+		if content.SkillClass(skillnum) <= 3 && content.SkillClass(skillnum) != int(e.SkillClass) {
 			return castInfo{}, false
 		}
 		if e.LearnedSkill&learnedSkillBit(skillnum) == 0 {
@@ -442,7 +442,7 @@ func (d *Dispatcher) validateCast(w *world.World, s *world.Session, e *world.Ent
 	}
 	// Skill mitigation mastery: only a TK with bit 14 learned gets Special[2]/20
 	// (clamped 0..15); everyone else casts with 0 (_MSG_Attack.cpp:258-268).
-	if e.Class == 0 && e.LearnedSkill&(1<<14) != 0 {
+	if e.SkillClass == 0 && e.LearnedSkill&(1<<14) != 0 {
 		m := int(e.Special[2]) / 20
 		if m < 0 {
 			m = 0
@@ -620,7 +620,7 @@ func (d *Dispatcher) resolveSkillHit(w *world.World, e, target *world.Entity, ti
 		AffectValue:   cast.spell.AffectValue,
 	}
 	caster := combat.SkillCaster{
-		Class:   int(e.Class),
+		Class:   int(e.SkillClass),
 		Level:   int(e.Level),
 		Str:     int(effectiveStr(e)),
 		Int:     int(effectiveInt(e)),

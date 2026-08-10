@@ -273,6 +273,10 @@ func (d *Dispatcher) completeCharacterLogin(w *world.World, s *world.Session, st
 		e.ResetAffects()
 		e.Name = st.Name
 		e.Class = uint8(st.Class)
+		e.SkillClass = uint8(st.SkillClass)
+		if e.SkillClass > 3 {
+			e.SkillClass = e.Class
+		}
 		e.LastCity = st.LastCity
 		e.SaveX, e.SaveY = st.SaveX, st.SaveY
 		// Register the player in the spatial grid, not just the entity fields —

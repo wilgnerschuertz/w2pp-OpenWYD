@@ -209,7 +209,7 @@ func (s *Store) SetModerationBan(ctx context.Context, accountID int64, permanent
 // score preview and equipped gear) for an account, ordered by slot.
 func (s *Store) ListCharacters(ctx context.Context, accountID int64) ([]domain.Character, error) {
 	rows, err := s.pool.Query(ctx,
-		`SELECT id, slot, name, class, guild_id, level, exp, coin,
+		`SELECT id, slot, name, class, skill_class, guild_id, level, exp, coin,
 		        max_hp, hp, max_mp, mp, str, int, dex, con
 		   FROM character WHERE account_id = $1 ORDER BY slot`, accountID)
 	if err != nil {
@@ -222,7 +222,7 @@ func (s *Store) ListCharacters(ctx context.Context, accountID int64) ([]domain.C
 	for rows.Next() {
 		var charID int64
 		var ch domain.Character
-		if err := rows.Scan(&charID, &ch.Slot, &ch.Name, &ch.Class, &ch.GuildID, &ch.Level, &ch.Exp, &ch.Coin,
+		if err := rows.Scan(&charID, &ch.Slot, &ch.Name, &ch.Class, &ch.SkillClass, &ch.GuildID, &ch.Level, &ch.Exp, &ch.Coin,
 			&ch.MaxHp, &ch.Hp, &ch.MaxMp, &ch.Mp, &ch.Str, &ch.Int, &ch.Dex, &ch.Con); err != nil {
 			return nil, fmt.Errorf("store: scan character summary: %w", err)
 		}
@@ -251,7 +251,7 @@ func (s *Store) LoadCharacter(ctx context.Context, accountID int64, slot int) (d
 	var charID int64
 	var skillBar, shortSkill, special []int16
 	err := s.pool.QueryRow(ctx, `
-		SELECT id, slot, name, class, clan, guild_id, guild_level, level, exp, coin, ac, damage,
+		SELECT id, slot, name, class, skill_class, clan, guild_id, guild_level, level, exp, coin, ac, damage,
 		       str, int, dex, con, score_bonus, special_bonus, skill_bonus,
 		       max_hp, max_mp, hp, mp, critical, regen_hp, regen_mp,
 		       resist_fire, resist_ice, resist_thunder, resist_magic,
@@ -259,7 +259,7 @@ func (s *Store) LoadCharacter(ctx context.Context, accountID int64, slot int) (d
 		       celestial_lv40, celestial_lv90, celestial_circle, terra_mistica,
 		       skill_bar, short_skill, special, pk_point, guilty, cur_kill, tot_kill
 		  FROM character WHERE account_id = $1 AND slot = $2`, accountID, slot).
-		Scan(&charID, &ch.Slot, &ch.Name, &ch.Class, &ch.Clan, &ch.GuildID, &ch.GuildLevel,
+		Scan(&charID, &ch.Slot, &ch.Name, &ch.Class, &ch.SkillClass, &ch.Clan, &ch.GuildID, &ch.GuildLevel,
 			&ch.Level, &ch.Exp, &ch.Coin, &ch.AC, &ch.Damage, &ch.Str, &ch.Int, &ch.Dex, &ch.Con,
 			&ch.ScoreBonus, &ch.SpecialBonus, &ch.SkillBonus, &ch.MaxHp, &ch.MaxMp, &ch.Hp, &ch.Mp,
 			&ch.Critical, &ch.RegenHP, &ch.RegenMP, &ch.ResistFire, &ch.ResistIce, &ch.ResistThunder,

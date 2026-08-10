@@ -47,7 +47,8 @@ type ModerationAccount struct {
 type Character struct {
 	Slot            int
 	Name            string
-	Class           uint8
+	Class           uint8 // body/visual class sent to the legacy client
+	SkillClass      uint8 // class that owns skills and class-specific combat rules
 	Clan            uint8
 	GuildID         uint16
 	GuildLevel      uint8

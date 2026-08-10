@@ -187,7 +187,7 @@ func TestSkillCriticalBonus(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			e := &world.Entity{Class: tt.class, LearnedSkill: tt.learnedSkill, Critical: 10, Dex: 150}
+			e := &world.Entity{Class: tt.class, SkillClass: tt.class, LearnedSkill: tt.learnedSkill, Critical: 10, Dex: 150}
 			e.Special[3] = 99
 
 			if got := effectiveCritical(e); got != tt.want {

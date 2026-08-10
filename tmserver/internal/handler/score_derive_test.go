@@ -106,7 +106,7 @@ func TestTKClassWeaponDamage(t *testing.T) {
 }
 
 func TestHuntressShadowProtectionUsesTreeThree(t *testing.T) {
-	e := &world.Entity{Class: 3, LearnedSkill: 1 << 23}
+	e := &world.Entity{Class: 3, SkillClass: 3, LearnedSkill: 1 << 23}
 	e.Special[2] = 300
 	e.Special[3] = 90
 

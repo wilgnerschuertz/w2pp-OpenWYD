@@ -126,6 +126,7 @@ message CharacterSummary {
   // Equipped items shown on the character-selection model. Empty slots are
   // omitted; tmServer falls back to the class BaseMob only when none are present.
   repeated Item equip = 16;
+  int32 skill_class = 17;
 }
 
 message ListCharactersResponse { repeated CharacterSummary characters = 1; }
@@ -197,6 +198,9 @@ message Character {
   int32 resist_ice = 48;
   int32 resist_thunder = 49;
   int32 resist_magic = 50;
+  // Skill class is independent from class (the body/visual class). It enables
+  // combinations such as a Huntress body using the TransKnight skill tree.
+  int32 skill_class = 51;
 }
 
 message Item {

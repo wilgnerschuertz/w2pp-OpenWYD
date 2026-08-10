@@ -90,7 +90,7 @@ func insertCharacter(ctx context.Context, tx pgx.Tx, accountID int64, ch domain.
 	}
 	if err := tx.QueryRow(ctx, `
 		INSERT INTO character
-			(account_id, slot, name, class, clan, guild_id, guild_level, level, exp, coin, ac, damage,
+			(account_id, slot, name, class, skill_class, clan, guild_id, guild_level, level, exp, coin, ac, damage,
 			 str, int, dex, con, score_bonus, special_bonus, skill_bonus,
 			 max_hp, max_mp, hp, mp, critical, regen_hp, regen_mp,
 			 resist_fire, resist_ice, resist_thunder, resist_magic,
@@ -99,9 +99,9 @@ func insertCharacter(ctx context.Context, tx pgx.Tx, accountID int64, ch domain.
 			 pk_point, guilty, cur_kill, tot_kill)
 		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,
 			 $24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34,$35,$36,$37,$38,$39,$40,$41,$42,$43,$44,$45,$46,
-			 $47,$48,$49)
+			 $47,$48,$49,$50)
 		RETURNING id`,
-		accountID, ch.Slot, ch.Name, ch.Class, ch.Clan, ch.GuildID, ch.GuildLevel, ch.Level, ch.Exp, ch.Coin, ch.AC, ch.Damage,
+		accountID, ch.Slot, ch.Name, ch.Class, ch.SkillClass, ch.Clan, ch.GuildID, ch.GuildLevel, ch.Level, ch.Exp, ch.Coin, ch.AC, ch.Damage,
 		ch.Str, ch.Int, ch.Dex, ch.Con, ch.ScoreBonus, ch.SpecialBonus, ch.SkillBonus,
 		ch.MaxHp, ch.MaxMp, ch.Hp, ch.Mp, ch.Critical, ch.RegenHP, ch.RegenMP,
 		ch.ResistFire, ch.ResistIce, ch.ResistThunder, ch.ResistMagic,

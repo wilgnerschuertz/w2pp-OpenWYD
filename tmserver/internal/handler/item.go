@@ -1764,10 +1764,10 @@ func (d *Dispatcher) weaponDamage(e *world.Entity) int32 {
 		w1, w2 = w2, w1
 	}
 	offhandDivisor := int32(2)
-	if e.Class == 0 && e.LearnedSkill&(1<<9) != 0 {
+	if e.SkillClass == 0 && e.LearnedSkill&(1<<9) != 0 {
 		offhandDivisor = 1 // TK Mestre das Armas: off-hand contributes at full EF_DAMAGE.
 	}
-	if e.Class == 3 && e.LearnedSkill&(1<<10) != 0 {
+	if e.SkillClass == 3 && e.LearnedSkill&(1<<10) != 0 {
 		offhandDivisor = 1 // HT Pericia do Cacador: off-hand contributes at full EF_DAMAGE.
 	}
 	dmg := w1 + w2/offhandDivisor

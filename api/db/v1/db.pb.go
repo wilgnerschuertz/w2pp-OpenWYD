@@ -381,6 +381,7 @@ type CharacterSummary struct {
 	// Equipped items shown on the character-selection model. Empty slots are
 	// omitted; tmServer falls back to the class BaseMob only when none are present.
 	Equip         []*Item `protobuf:"bytes,16,rep,name=equip,proto3" json:"equip,omitempty"`
+	SkillClass    int32   `protobuf:"varint,17,opt,name=skill_class,json=skillClass,proto3" json:"skill_class,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -525,6 +526,13 @@ func (x *CharacterSummary) GetEquip() []*Item {
 		return x.Equip
 	}
 	return nil
+}
+
+func (x *CharacterSummary) GetSkillClass() int32 {
+	if x != nil {
+		return x.SkillClass
+	}
+	return 0
 }
 
 type ListCharactersResponse struct {
@@ -683,6 +691,9 @@ type Character struct {
 	ResistIce     int32 `protobuf:"varint,48,opt,name=resist_ice,json=resistIce,proto3" json:"resist_ice,omitempty"`
 	ResistThunder int32 `protobuf:"varint,49,opt,name=resist_thunder,json=resistThunder,proto3" json:"resist_thunder,omitempty"`
 	ResistMagic   int32 `protobuf:"varint,50,opt,name=resist_magic,json=resistMagic,proto3" json:"resist_magic,omitempty"`
+	// Skill class is independent from class (the body/visual class). It enables
+	// combinations such as a Huntress body using the TransKnight skill tree.
+	SkillClass    int32 `protobuf:"varint,51,opt,name=skill_class,json=skillClass,proto3" json:"skill_class,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1063,6 +1074,13 @@ func (x *Character) GetResistThunder() int32 {
 func (x *Character) GetResistMagic() int32 {
 	if x != nil {
 		return x.ResistMagic
+	}
+	return 0
+}
+
+func (x *Character) GetSkillClass() int32 {
+	if x != nil {
+		return x.SkillClass
 	}
 	return 0
 }
@@ -7402,7 +7420,7 @@ const file_api_db_v1_db_proto_rawDesc = "" +
 	"\x04role\x18\x03 \x01(\tR\x04role\"6\n" +
 	"\x15ListCharactersRequest\x12\x1d\n" +
 	"\n" +
-	"account_id\x18\x01 \x01(\x03R\taccountId\"\xe0\x02\n" +
+	"account_id\x18\x01 \x01(\x03R\taccountId\"\x81\x03\n" +
 	"\x10CharacterSummary\x12\x12\n" +
 	"\x04slot\x18\x01 \x01(\x05R\x04slot\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x14\n" +
@@ -7420,7 +7438,9 @@ const file_api_db_v1_db_proto_rawDesc = "" +
 	"\x03int\x18\r \x01(\x05R\x03int\x12\x10\n" +
 	"\x03dex\x18\x0e \x01(\x05R\x03dex\x12\x10\n" +
 	"\x03con\x18\x0f \x01(\x05R\x03con\x12!\n" +
-	"\x05equip\x18\x10 \x03(\v2\v.db.v1.ItemR\x05equip\"Q\n" +
+	"\x05equip\x18\x10 \x03(\v2\v.db.v1.ItemR\x05equip\x12\x1f\n" +
+	"\vskill_class\x18\x11 \x01(\x05R\n" +
+	"skillClass\"Q\n" +
 	"\x16ListCharactersResponse\x127\n" +
 	"\n" +
 	"characters\x18\x01 \x03(\v2\x17.db.v1.CharacterSummaryR\n" +
@@ -7428,8 +7448,7 @@ const file_api_db_v1_db_proto_rawDesc = "" +
 	"\x14LoadCharacterRequest\x12\x1d\n" +
 	"\n" +
 	"account_id\x18\x01 \x01(\x03R\taccountId\x12\x12\n" +
-	"\x04slot\x18\x02 \x01(\x05R\x04slot\"\xf1\n" +
-	"\n" +
+	"\x04slot\x18\x02 \x01(\x05R\x04slot\"\x92\v\n" +
 	"\tCharacter\x12\x12\n" +
 	"\x04slot\x18\x01 \x01(\x05R\x04slot\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x14\n" +
@@ -7486,7 +7505,9 @@ const file_api_db_v1_db_proto_rawDesc = "" +
 	"\n" +
 	"resist_ice\x180 \x01(\x05R\tresistIce\x12%\n" +
 	"\x0eresist_thunder\x181 \x01(\x05R\rresistThunder\x12!\n" +
-	"\fresist_magic\x182 \x01(\x05R\vresistMagic\"\xcd\x01\n" +
+	"\fresist_magic\x182 \x01(\x05R\vresistMagic\x12\x1f\n" +
+	"\vskill_class\x183 \x01(\x05R\n" +
+	"skillClass\"\xcd\x01\n" +
 	"\x04Item\x12\x12\n" +
 	"\x04slot\x18\x01 \x01(\x05R\x04slot\x12\x14\n" +
 	"\x05index\x18\x02 \x01(\x05R\x05index\x12\x12\n" +

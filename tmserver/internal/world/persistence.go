@@ -105,6 +105,7 @@ type CharacterState struct {
 	Slot         int
 	Name         string
 	Class        int
+	SkillClass   int // gameplay class: skills and class-specific combat rules
 	Level        int
 	Exp          int64
 	X            int16
