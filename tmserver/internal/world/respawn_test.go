@@ -62,6 +62,26 @@ func TestRespawnSkipsNPC(t *testing.T) {
 	}
 }
 
+// TestRespawnUsesBehaviorDelay guards the PostgreSQL AI rule path: the delay
+// snapshot attached at spawn must survive death and control the queued respawn.
+func TestRespawnUsesBehaviorDelay(t *testing.T) {
+	now := uint32(100)
+	w := New(Config{GridDim: 16, Now: func() uint32 { return now }}, slogDiscard(), nil, nil)
+	id := w.SpawnMobAt(MobSpawn{Template: make([]byte, structMobTemplateSize), X: 5, Y: 6, Behavior: BehaviorRule{RespawnDelayMS: 2500}})
+	w.DespawnMob(id, 1)
+	if len(w.respawnQueue) != 1 || w.respawnQueue[0].due != 2600 {
+		t.Fatalf("queued respawn = %+v, want due 2600", w.respawnQueue)
+	}
+	now = 2599
+	if got := w.SpawnDueRespawns(now); len(got) != 0 {
+		t.Fatalf("early configured respawn = %v", got)
+	}
+	now++
+	if got := w.SpawnDueRespawns(now); len(got) != 1 {
+		t.Fatalf("configured respawn = %v, want one", got)
+	}
+}
+
 // TestClearSeenAllOnDespawn verifies the dead id is dropped from every session's
 // view set, so a reused slot triggers a fresh CreateMob.
 func TestClearSeenAllOnDespawn(t *testing.T) {
