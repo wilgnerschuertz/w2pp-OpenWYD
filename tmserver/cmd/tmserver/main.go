@@ -259,6 +259,45 @@ func run(logger *slog.Logger) error {
 	var castleQuestsFromDB bool
 	if dbConn != nil {
 		fetchCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+		baseRows, baseFound, ferr := dbclient.NewGameContentSource(dbConn).FetchMobBinaryTemplates(fetchCtx, "base_mob")
+		cancel()
+		if ferr != nil {
+			return fmt.Errorf("fetch base mob templates: %w", ferr)
+		}
+		if baseFound {
+			baseMobs, ferr = content.BaseMobsFromTemplates(baseRows)
+			if ferr != nil {
+				return ferr
+			}
+			logger.Info("base mob templates loaded from PostgreSQL", "classes", len(baseMobs))
+		}
+		fetchCtx, cancel = context.WithTimeout(ctx, 10*time.Second)
+		summonRows, summonFound, ferr := dbclient.NewGameContentSource(dbConn).FetchMobBinaryTemplates(fetchCtx, "base_summon")
+		cancel()
+		if ferr != nil {
+			return fmt.Errorf("fetch base summon templates: %w", ferr)
+		}
+		if summonFound {
+			summonMobs, _, ferr = content.BaseSummonsFromTemplates(summonRows)
+			if ferr != nil {
+				return ferr
+			}
+			logger.Info("base summon templates loaded from PostgreSQL", "count", len(summonMobs))
+		}
+		fetchCtx, cancel = context.WithTimeout(ctx, 10*time.Second)
+		vineRows, vineFound, ferr := dbclient.NewGameContentSource(dbConn).FetchMobBinaryTemplates(fetchCtx, "npc_special")
+		cancel()
+		if ferr != nil {
+			return fmt.Errorf("fetch special npc templates: %w", ferr)
+		}
+		if vineFound {
+			vineMob = vineRows["Vine"]
+			if len(vineMob) != content.BaseMobSize {
+				return fmt.Errorf("invalid Vine template")
+			}
+			logger.Info("vine template loaded from PostgreSQL")
+		}
+		fetchCtx, cancel = context.WithTimeout(ctx, 10*time.Second)
 		quests, found, ferr := dbclient.NewGameContentSource(dbConn).FetchCastleQuests(fetchCtx)
 		cancel()
 		if ferr != nil {
@@ -271,15 +310,15 @@ func run(logger *slog.Logger) error {
 	}
 	if *contentDir != "" {
 		statusFile = filepath.Join(*contentDir, "Common", "serv00.htm")
-		if bm, err := content.LoadBaseMobs(*contentDir); err != nil {
+		if bm, err := content.LoadBaseMobs(*contentDir); err != nil && baseMobs == nil {
 			logger.Warn("base mob templates not loaded", "err", err)
-		} else {
+		} else if baseMobs == nil {
 			baseMobs = bm
 			logger.Info("base mob templates loaded", "classes", len(baseMobs))
 		}
-		if sm, missing, err := content.LoadBaseSummons(*contentDir); err != nil {
+		if sm, missing, err := content.LoadBaseSummons(*contentDir); err != nil && summonMobs == nil {
 			logger.Warn("base summon templates not loaded (BM evocations disabled)", "err", err)
-		} else {
+		} else if summonMobs == nil {
 			summonMobs = sm
 			if len(missing) > 0 {
 				logger.Warn("optional summon templates missing", "names", missing)
@@ -288,9 +327,9 @@ func run(logger *slog.Logger) error {
 		}
 		// Muro de Espinhos is CreateMob("Vinha", ..., "Boss", 3) in the C++,
 		// but the shipped Linux content tree carries the wall template as npc/Vine.
-		if vm, err := content.LoadNPCTemplate(*contentDir, "Vine"); err != nil {
+		if vm, err := content.LoadNPCTemplate(*contentDir, "Vine"); err != nil && vineMob == nil {
 			logger.Warn("vine template not loaded (skill 98 cannot create Muro de Espinhos)", "err", err)
-		} else {
+		} else if vineMob == nil {
 			vineMob = vm
 			logger.Info("vine template loaded")
 		}

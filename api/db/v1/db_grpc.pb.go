@@ -1733,6 +1733,7 @@ const (
 	GameContentService_ListStaticWorldItems_FullMethodName   = "/db.v1.GameContentService/ListStaticWorldItems"
 	GameContentService_ListItemCatalogRows_FullMethodName    = "/db.v1.GameContentService/ListItemCatalogRows"
 	GameContentService_GetContentDocument_FullMethodName     = "/db.v1.GameContentService/GetContentDocument"
+	GameContentService_ListMobBinaryTemplates_FullMethodName = "/db.v1.GameContentService/ListMobBinaryTemplates"
 )
 
 // GameContentServiceClient is the client API for GameContentService service.
@@ -1748,6 +1749,7 @@ type GameContentServiceClient interface {
 	ListStaticWorldItems(ctx context.Context, in *ListStaticWorldItemsRequest, opts ...grpc.CallOption) (*ListStaticWorldItemsResponse, error)
 	ListItemCatalogRows(ctx context.Context, in *ListItemCatalogRowsRequest, opts ...grpc.CallOption) (*ListItemCatalogRowsResponse, error)
 	GetContentDocument(ctx context.Context, in *GetContentDocumentRequest, opts ...grpc.CallOption) (*GetContentDocumentResponse, error)
+	ListMobBinaryTemplates(ctx context.Context, in *ListMobBinaryTemplatesRequest, opts ...grpc.CallOption) (*ListMobBinaryTemplatesResponse, error)
 }
 
 type gameContentServiceClient struct {
@@ -1818,6 +1820,16 @@ func (c *gameContentServiceClient) GetContentDocument(ctx context.Context, in *G
 	return out, nil
 }
 
+func (c *gameContentServiceClient) ListMobBinaryTemplates(ctx context.Context, in *ListMobBinaryTemplatesRequest, opts ...grpc.CallOption) (*ListMobBinaryTemplatesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListMobBinaryTemplatesResponse)
+	err := c.cc.Invoke(ctx, GameContentService_ListMobBinaryTemplates_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // GameContentServiceServer is the server API for GameContentService service.
 // All implementations must embed UnimplementedGameContentServiceServer
 // for forward compatibility.
@@ -1831,6 +1843,7 @@ type GameContentServiceServer interface {
 	ListStaticWorldItems(context.Context, *ListStaticWorldItemsRequest) (*ListStaticWorldItemsResponse, error)
 	ListItemCatalogRows(context.Context, *ListItemCatalogRowsRequest) (*ListItemCatalogRowsResponse, error)
 	GetContentDocument(context.Context, *GetContentDocumentRequest) (*GetContentDocumentResponse, error)
+	ListMobBinaryTemplates(context.Context, *ListMobBinaryTemplatesRequest) (*ListMobBinaryTemplatesResponse, error)
 	mustEmbedUnimplementedGameContentServiceServer()
 }
 
@@ -1858,6 +1871,9 @@ func (UnimplementedGameContentServiceServer) ListItemCatalogRows(context.Context
 }
 func (UnimplementedGameContentServiceServer) GetContentDocument(context.Context, *GetContentDocumentRequest) (*GetContentDocumentResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetContentDocument not implemented")
+}
+func (UnimplementedGameContentServiceServer) ListMobBinaryTemplates(context.Context, *ListMobBinaryTemplatesRequest) (*ListMobBinaryTemplatesResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListMobBinaryTemplates not implemented")
 }
 func (UnimplementedGameContentServiceServer) mustEmbedUnimplementedGameContentServiceServer() {}
 func (UnimplementedGameContentServiceServer) testEmbeddedByValue()                            {}
@@ -1988,6 +2004,24 @@ func _GameContentService_GetContentDocument_Handler(srv interface{}, ctx context
 	return interceptor(ctx, in, info, handler)
 }
 
+func _GameContentService_ListMobBinaryTemplates_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListMobBinaryTemplatesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GameContentServiceServer).ListMobBinaryTemplates(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: GameContentService_ListMobBinaryTemplates_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GameContentServiceServer).ListMobBinaryTemplates(ctx, req.(*ListMobBinaryTemplatesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // GameContentService_ServiceDesc is the grpc.ServiceDesc for GameContentService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -2018,6 +2052,10 @@ var GameContentService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetContentDocument",
 			Handler:    _GameContentService_GetContentDocument_Handler,
+		},
+		{
+			MethodName: "ListMobBinaryTemplates",
+			Handler:    _GameContentService_ListMobBinaryTemplates_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

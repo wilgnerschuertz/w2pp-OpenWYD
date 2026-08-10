@@ -18,6 +18,19 @@ type GameContentStore interface {
 	ListStaticWorldItems(context.Context) ([]domain.StaticWorldItem, error)
 	ListItemCatalogRows(context.Context) ([]string, error)
 	ContentDocument(context.Context, string) (string, bool, error)
+	ListMobBinaryTemplates(context.Context, string) ([]domain.MobBinaryTemplate, error)
+}
+
+func (s *GameContentServer) ListMobBinaryTemplates(ctx context.Context, req *dbv1.ListMobBinaryTemplatesRequest) (*dbv1.ListMobBinaryTemplatesResponse, error) {
+	rows, err := s.store.ListMobBinaryTemplates(ctx, req.GetTemplateKind())
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "list binary templates: %v", err)
+	}
+	out := make([]*dbv1.MobBinaryTemplate, 0, len(rows))
+	for _, x := range rows {
+		out = append(out, &dbv1.MobBinaryTemplate{TemplateKey: x.Key, Body: x.Body})
+	}
+	return &dbv1.ListMobBinaryTemplatesResponse{Templates: out}, nil
 }
 
 func (s *GameContentServer) GetContentDocument(ctx context.Context, req *dbv1.GetContentDocumentRequest) (*dbv1.GetContentDocumentResponse, error) {

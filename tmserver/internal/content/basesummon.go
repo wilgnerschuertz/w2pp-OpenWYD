@@ -50,3 +50,22 @@ func LoadBaseSummons(dir string) (templates [][]byte, missing []string, err erro
 	}
 	return templates, missing, nil
 }
+
+func BaseSummonsFromTemplates(source map[string][]byte) (templates [][]byte, missing []string, err error) {
+	templates = make([][]byte, len(baseSummonFiles))
+	for i, key := range baseSummonFiles {
+		b := source[fmt.Sprintf("%d", i)]
+		if len(b) == 0 {
+			if i < bmSummonCount {
+				return nil, nil, fmt.Errorf("content: required summon %d missing", i)
+			}
+			missing = append(missing, key)
+			continue
+		}
+		if len(b) != BaseMobSize {
+			return nil, nil, fmt.Errorf("content: summon %d invalid", i)
+		}
+		templates[i] = b
+	}
+	return
+}

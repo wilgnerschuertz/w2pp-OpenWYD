@@ -139,3 +139,21 @@ func (c *GameContentSource) FetchCastleQuests(ctx context.Context) ([]content.Ca
 	quests, err := content.ParseCastleQuestsText(resp.GetBody())
 	return quests, true, err
 }
+
+func (c *GameContentSource) FetchMobBinaryTemplates(ctx context.Context, kind string) (map[string][]byte, bool, error) {
+	resp, err := c.api.ListMobBinaryTemplates(ctx, &dbv1.ListMobBinaryTemplatesRequest{TemplateKind: kind})
+	if err != nil {
+		return nil, false, fmt.Errorf("dbclient: list %s templates: %w", kind, err)
+	}
+	if len(resp.GetTemplates()) == 0 {
+		return nil, false, nil
+	}
+	out := make(map[string][]byte, len(resp.GetTemplates()))
+	for _, row := range resp.GetTemplates() {
+		if len(row.GetBody()) != content.BaseMobSize {
+			return nil, false, fmt.Errorf("dbclient: template %s has invalid size", row.GetTemplateKey())
+		}
+		out[row.GetTemplateKey()] = row.GetBody()
+	}
+	return out, true, nil
+}

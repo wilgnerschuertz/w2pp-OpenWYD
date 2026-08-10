@@ -154,3 +154,19 @@ func (s *Store) ContentDocument(ctx context.Context, key string) (string, bool, 
 	}
 	return body, true, nil
 }
+func (s *Store) ListMobBinaryTemplates(ctx context.Context, kind string) ([]domain.MobBinaryTemplate, error) {
+	rows, err := s.pool.Query(ctx, `SELECT template_key, body FROM mob_binary_template WHERE template_kind=$1 ORDER BY template_key`, kind)
+	if err != nil {
+		return nil, fmt.Errorf("store: list mob binary templates: %w", err)
+	}
+	defer rows.Close()
+	var out []domain.MobBinaryTemplate
+	for rows.Next() {
+		var x domain.MobBinaryTemplate
+		if err := rows.Scan(&x.Key, &x.Body); err != nil {
+			return nil, err
+		}
+		out = append(out, x)
+	}
+	return out, rows.Err()
+}

@@ -32,3 +32,15 @@ func LoadBaseMobs(dir string) (map[int][]byte, error) {
 	}
 	return out, nil
 }
+
+func BaseMobsFromTemplates(templates map[string][]byte) (map[int][]byte, error) {
+	out := make(map[int][]byte, len(baseMobFiles))
+	for class, key := range baseMobFiles {
+		b := templates[key]
+		if len(b) != BaseMobSize {
+			return nil, fmt.Errorf("content: base mob %s invalid", key)
+		}
+		out[class] = b
+	}
+	return out, nil
+}
