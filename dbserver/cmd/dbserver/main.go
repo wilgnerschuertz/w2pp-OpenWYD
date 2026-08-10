@@ -137,7 +137,7 @@ func runImportMobDrops(args []string, logger *slog.Logger) error {
 			continue
 		}
 		for slot, item := range mob.Carry {
-			if item.Empty() {
+			if item.Index <= 0 {
 				continue
 			}
 			rules = append(rules, domain.MobDropRule{TemplateName: entry.Name(), Slot: int16(slot), ItemIndex: int32(item.Index), Eff1: item.Effects[0].Effect, EffV1: item.Effects[0].Value, Eff2: item.Effects[1].Effect, EffV2: item.Effects[1].Value, Eff3: item.Effects[2].Effect, EffV3: item.Effects[2].Value, RateDivisor: legacyDropRate(slot), Enabled: true})
