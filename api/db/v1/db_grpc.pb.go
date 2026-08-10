@@ -1727,6 +1727,152 @@ var MobRuleConfigService_ServiceDesc = grpc.ServiceDesc{
 }
 
 const (
+	GameContentService_ListCombineRates_FullMethodName = "/db.v1.GameContentService/ListCombineRates"
+	GameContentService_ListRefineRates_FullMethodName  = "/db.v1.GameContentService/ListRefineRates"
+)
+
+// GameContentServiceClient is the client API for GameContentService service.
+//
+// For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
+//
+// GameContentService exposes PostgreSQL-owned content formerly read from
+// server text files. tmServer reads snapshots at boot; file parsing is fallback.
+type GameContentServiceClient interface {
+	ListCombineRates(ctx context.Context, in *ListCombineRatesRequest, opts ...grpc.CallOption) (*ListCombineRatesResponse, error)
+	ListRefineRates(ctx context.Context, in *ListRefineRatesRequest, opts ...grpc.CallOption) (*ListRefineRatesResponse, error)
+}
+
+type gameContentServiceClient struct {
+	cc grpc.ClientConnInterface
+}
+
+func NewGameContentServiceClient(cc grpc.ClientConnInterface) GameContentServiceClient {
+	return &gameContentServiceClient{cc}
+}
+
+func (c *gameContentServiceClient) ListCombineRates(ctx context.Context, in *ListCombineRatesRequest, opts ...grpc.CallOption) (*ListCombineRatesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListCombineRatesResponse)
+	err := c.cc.Invoke(ctx, GameContentService_ListCombineRates_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *gameContentServiceClient) ListRefineRates(ctx context.Context, in *ListRefineRatesRequest, opts ...grpc.CallOption) (*ListRefineRatesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListRefineRatesResponse)
+	err := c.cc.Invoke(ctx, GameContentService_ListRefineRates_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GameContentServiceServer is the server API for GameContentService service.
+// All implementations must embed UnimplementedGameContentServiceServer
+// for forward compatibility.
+//
+// GameContentService exposes PostgreSQL-owned content formerly read from
+// server text files. tmServer reads snapshots at boot; file parsing is fallback.
+type GameContentServiceServer interface {
+	ListCombineRates(context.Context, *ListCombineRatesRequest) (*ListCombineRatesResponse, error)
+	ListRefineRates(context.Context, *ListRefineRatesRequest) (*ListRefineRatesResponse, error)
+	mustEmbedUnimplementedGameContentServiceServer()
+}
+
+// UnimplementedGameContentServiceServer must be embedded to have
+// forward compatible implementations.
+//
+// NOTE: this should be embedded by value instead of pointer to avoid a nil
+// pointer dereference when methods are called.
+type UnimplementedGameContentServiceServer struct{}
+
+func (UnimplementedGameContentServiceServer) ListCombineRates(context.Context, *ListCombineRatesRequest) (*ListCombineRatesResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListCombineRates not implemented")
+}
+func (UnimplementedGameContentServiceServer) ListRefineRates(context.Context, *ListRefineRatesRequest) (*ListRefineRatesResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListRefineRates not implemented")
+}
+func (UnimplementedGameContentServiceServer) mustEmbedUnimplementedGameContentServiceServer() {}
+func (UnimplementedGameContentServiceServer) testEmbeddedByValue()                            {}
+
+// UnsafeGameContentServiceServer may be embedded to opt out of forward compatibility for this service.
+// Use of this interface is not recommended, as added methods to GameContentServiceServer will
+// result in compilation errors.
+type UnsafeGameContentServiceServer interface {
+	mustEmbedUnimplementedGameContentServiceServer()
+}
+
+func RegisterGameContentServiceServer(s grpc.ServiceRegistrar, srv GameContentServiceServer) {
+	// If the following call pancis, it indicates UnimplementedGameContentServiceServer was
+	// embedded by pointer and is nil.  This will cause panics if an
+	// unimplemented method is ever invoked, so we test this at initialization
+	// time to prevent it from happening at runtime later due to I/O.
+	if t, ok := srv.(interface{ testEmbeddedByValue() }); ok {
+		t.testEmbeddedByValue()
+	}
+	s.RegisterService(&GameContentService_ServiceDesc, srv)
+}
+
+func _GameContentService_ListCombineRates_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListCombineRatesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GameContentServiceServer).ListCombineRates(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: GameContentService_ListCombineRates_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GameContentServiceServer).ListCombineRates(ctx, req.(*ListCombineRatesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _GameContentService_ListRefineRates_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListRefineRatesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GameContentServiceServer).ListRefineRates(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: GameContentService_ListRefineRates_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GameContentServiceServer).ListRefineRates(ctx, req.(*ListRefineRatesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+// GameContentService_ServiceDesc is the grpc.ServiceDesc for GameContentService service.
+// It's only intended for direct use with grpc.RegisterService,
+// and not to be introspected or modified (even as a copy)
+var GameContentService_ServiceDesc = grpc.ServiceDesc{
+	ServiceName: "db.v1.GameContentService",
+	HandlerType: (*GameContentServiceServer)(nil),
+	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "ListCombineRates",
+			Handler:    _GameContentService_ListCombineRates_Handler,
+		},
+		{
+			MethodName: "ListRefineRates",
+			Handler:    _GameContentService_ListRefineRates_Handler,
+		},
+	},
+	Streams:  []grpc.StreamDesc{},
+	Metadata: "api/db/v1/db.proto",
+}
+
+const (
 	WorldEventConfigService_WorldEventConfigVersion_FullMethodName  = "/db.v1.WorldEventConfigService/WorldEventConfigVersion"
 	WorldEventConfigService_GetWorldEventConfig_FullMethodName      = "/db.v1.WorldEventConfigService/GetWorldEventConfig"
 	WorldEventConfigService_UpdateWorldEventProgress_FullMethodName = "/db.v1.WorldEventConfigService/UpdateWorldEventProgress"

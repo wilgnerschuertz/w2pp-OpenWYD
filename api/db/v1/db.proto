@@ -480,6 +480,20 @@ service MobRuleConfigService {
 	 rpc ListMobBehaviorRules(ListMobBehaviorRulesRequest) returns (ListMobBehaviorRulesResponse);
 }
 
+// GameContentService exposes PostgreSQL-owned content formerly read from
+// server text files. tmServer reads snapshots at boot; file parsing is fallback.
+service GameContentService {
+  rpc ListCombineRates(ListCombineRatesRequest) returns (ListCombineRatesResponse);
+  rpc ListRefineRates(ListRefineRatesRequest) returns (ListRefineRatesResponse);
+}
+
+message ListCombineRatesRequest {}
+message ListCombineRatesResponse { repeated CombineRate rates = 1; }
+message CombineRate { string family = 1; string rate_key = 2; int32 success_rate = 3; }
+message ListRefineRatesRequest {}
+message ListRefineRatesResponse { repeated RefineRate rates = 1; }
+message RefineRate { string anvil = 1; int32 level_index = 2; int32 success_rate = 3; }
+
 message ListSkillDefinitionsRequest {}
 message ListSkillDefinitionsResponse { repeated SkillDefinition skills = 1; }
 message SkillDefinition {

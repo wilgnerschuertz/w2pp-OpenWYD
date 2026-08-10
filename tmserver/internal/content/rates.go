@@ -18,6 +18,29 @@ type CompRate struct {
 	rates map[string]map[string]int // family → key → rate(0..100)
 }
 
+// CompRateEntry is one server-authoritative combine-rate row. It deliberately
+// mirrors the legacy file columns so imported rows keep their original keys.
+type CompRateEntry struct {
+	Family string
+	Key    string
+	Rate   int
+}
+
+// NewCompRate builds a rate catalog from PostgreSQL-backed rows.
+func NewCompRate(entries []CompRateEntry) *CompRate {
+	c := &CompRate{rates: make(map[string]map[string]int)}
+	for _, entry := range entries {
+		if entry.Family == "" || entry.Key == "" || entry.Rate < 0 || entry.Rate > 100 {
+			continue
+		}
+		if c.rates[entry.Family] == nil {
+			c.rates[entry.Family] = make(map[string]int)
+		}
+		c.rates[entry.Family][entry.Key] = entry.Rate
+	}
+	return c
+}
+
 // Rate returns the rate for a family/key, and whether it was found.
 func (c *CompRate) Rate(family, key string) (int, bool) {
 	if m, ok := c.rates[family]; ok {
@@ -109,6 +132,13 @@ type SancRate struct {
 	rates [3][12]int
 }
 
+// SancRateEntry is one server-authoritative refine-rate override.
+type SancRateEntry struct {
+	Anvil string
+	Index int
+	Rate  int
+}
+
 // sancRateDefaults is g_pSancRate (Basedef.cpp:68), the table before
 // SancRate.txt is applied over it.
 var sancRateDefaults = [3][12]int{
@@ -141,6 +171,20 @@ func (s *SancRate) Rate(anvil, idx int) int {
 // DefaultSancRate returns the table with only the Basedef.cpp defaults — what
 // the refine path uses when no -content tree is mounted.
 func DefaultSancRate() *SancRate { return &SancRate{rates: sancRateDefaults} }
+
+// NewSancRate applies PostgreSQL-backed overrides over the historical defaults,
+// exactly as the old SancRate.txt loader did.
+func NewSancRate(entries []SancRateEntry) *SancRate {
+	s := DefaultSancRate()
+	for _, entry := range entries {
+		anvil, ok := sancAnvilRow(entry.Anvil)
+		if !ok || entry.Index < 0 || entry.Index >= len(s.rates[anvil]) || entry.Rate < 0 || entry.Rate > 100 {
+			continue
+		}
+		s.rates[anvil][entry.Index] = entry.Rate
+	}
+	return s
+}
 
 // LoadSancRate reads SancRate.txt.
 func LoadSancRate(path string) (*SancRate, error) {

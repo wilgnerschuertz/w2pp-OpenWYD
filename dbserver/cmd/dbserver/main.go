@@ -1012,6 +1012,7 @@ func runServe(args []string, logger *slog.Logger) error {
 	dbv1.RegisterAccountServiceServer(srv, grpcsrv.New(st))
 	dbv1.RegisterNpcConfigServiceServer(srv, grpcsrv.NewNpcConfig(st))
 	dbv1.RegisterSkillConfigServiceServer(srv, grpcsrv.NewSkillConfig(st))
+	dbv1.RegisterGameContentServiceServer(srv, grpcsrv.NewGameContent(st))
 	dbv1.RegisterMobRuleConfigServiceServer(srv, grpcsrv.NewMobRuleConfig(st))
 	dbv1.RegisterWorldEventConfigServiceServer(srv, grpcsrv.NewWorldEventConfig(st))
 

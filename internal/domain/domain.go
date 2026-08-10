@@ -328,6 +328,18 @@ type MobDropRule struct {
 	Enabled      bool
 }
 
+// CombineRate is one PostgreSQL-owned CompRate.txt entry.
+type CombineRate struct {
+	Family, Key string
+	SuccessRate int32
+}
+
+// RefineRate is one PostgreSQL-owned SancRate.txt entry.
+type RefineRate struct {
+	Anvil                   string
+	LevelIndex, SuccessRate int32
+}
+
 // MobBehaviorRule configures the server-owned perception, leash, movement and
 // respawn behaviour for one concrete monster template.
 type MobBehaviorRule struct {

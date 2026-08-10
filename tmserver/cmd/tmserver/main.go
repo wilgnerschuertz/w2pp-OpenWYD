@@ -142,6 +142,7 @@ func run(logger *slog.Logger) error {
 	var itemRanges map[int]int16
 	var combineFamilies map[protocol.Type]handler.CombineFamily
 	var odinCatalog combine.Catalog
+	var itemCatalog *content.ItemList
 	var spells *content.SkillData
 	var heights *content.Grid
 	var sancRate *content.SancRate
@@ -151,6 +152,7 @@ func run(logger *slog.Logger) error {
 			return err
 		}
 		items := c.items
+		itemCatalog = items
 		itemPrices, itemEffects, itemReqs = items.Prices(), items.BaseEffects(), items.Requirements()
 		itemVolatiles, itemPos, itemUnique = items.Volatiles(), items.Positions(), items.Uniques()
 		itemGrades = items.Grades()
@@ -189,6 +191,29 @@ func run(logger *slog.Logger) error {
 		logger.Info("dbServer wired", "addr", *dbAddr)
 	} else {
 		logger.Warn("no -dbserver: using no-op persistence (logins report no account)")
+	}
+
+	// The PostgreSQL tables are authoritative whenever they contain a complete
+	// snapshot. The historical text files only bridge fresh installations before
+	// their import has happened or local runs without dbServer.
+	if dbConn != nil {
+		fetchCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+		comp, sanc, available, ferr := dbclient.NewGameContentSource(dbConn).Fetch(fetchCtx)
+		cancel()
+		if ferr != nil {
+			return fmt.Errorf("fetch authoritative gameplay rates: %w", ferr)
+		}
+		if available {
+			if itemCatalog == nil {
+				return fmt.Errorf("gameplay rates loaded from PostgreSQL but ItemList catalog is unavailable")
+			}
+			sancRate = sanc
+			odinCatalog = handler.NewCombineCatalog(itemCatalog, comp)
+			combineFamilies = handler.DefaultCombineFamilies(odinCatalog)
+			logger.Info("combine and refine rates loaded from PostgreSQL", "combine_families", comp.Families())
+		} else {
+			logger.Warn("gameplay rate tables are empty; using compatibility files")
+		}
 	}
 
 	// Combat rules are server-authoritative. In a normal deployment the complete

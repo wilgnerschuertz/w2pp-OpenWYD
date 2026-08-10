@@ -83,6 +83,18 @@ func TestLoadSancRate(t *testing.T) {
 	}
 }
 
+func TestDatabaseRateConstructors(t *testing.T) {
+	comp := NewCompRate([]CompRateEntry{{Family: "Compositor", Key: "ITEM_+7", Rate: 17}})
+	if got := comp.AnctChance()[0]; got != 17 {
+		t.Fatalf("AnctChance()[0] = %d, want 17", got)
+	}
+
+	sanc := NewSancRate([]SancRateEntry{{Anvil: "PL", Index: 10, Rate: 42}})
+	if got := sanc.Rate(sancAnvilLac, 10); got != 42 {
+		t.Fatalf("Lac index 10 = %d, want 42", got)
+	}
+}
+
 func TestSancRateOutOfRange(t *testing.T) {
 	s := DefaultSancRate()
 	for _, tt := range []struct{ anvil, idx int }{{-1, 0}, {3, 0}, {0, -1}, {0, 12}} {
