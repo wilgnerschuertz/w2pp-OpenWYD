@@ -179,6 +179,7 @@ func run(logger *slog.Logger) error {
 	var persist world.Persistence = world.NopPersistence{}
 	var dbConn *grpc.ClientConn
 	var worldEvents worldcfg.Source
+	partyExpBonus := int64(100)
 	if *dbAddr != "" {
 		conn, err := grpc.NewClient(*dbAddr, grpc.WithTransportCredentials(clientCreds))
 		if err != nil {
@@ -198,6 +199,16 @@ func run(logger *slog.Logger) error {
 	// their import has happened or local runs without dbServer.
 	if dbConn != nil {
 		fetchCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+		gameConfig, found, ferr := dbclient.NewGameContentSource(dbConn).FetchGameConfig(fetchCtx)
+		cancel()
+		if ferr != nil {
+			return fmt.Errorf("fetch game configuration: %w", ferr)
+		}
+		if found {
+			partyExpBonus = gameConfig.Billing.PartyBonus
+			logger.Info("game configuration loaded from PostgreSQL", "party_exp_bonus", partyExpBonus)
+		}
+		fetchCtx, cancel = context.WithTimeout(ctx, 10*time.Second)
 		catalog, ferr := dbclient.NewGameContentSource(dbConn).FetchItemCatalog(fetchCtx)
 		cancel()
 		if ferr != nil {
@@ -446,6 +457,7 @@ func run(logger *slog.Logger) error {
 		ItemVolatiles:   itemVolatiles, ItemPos: itemPos, ItemUnique: itemUnique, ItemGrades: itemGrades, ItemExtra: itemExtra, Spells: spells, LiveRules: liveRules, Heights: heights,
 		SancRate:        sancRate,
 		ExpEvents:       level.ExpEvents{DoubleMode: *doubleExp, NewbieEvent: *newbieEvent, KefraLive: *kefraLive},
+		PartyExpBonus:   partyExpBonus,
 		CombineFamilies: combineFamilies,
 		OdinCatalog:     odinCatalog,
 		NpcConfig:       npcConfig,

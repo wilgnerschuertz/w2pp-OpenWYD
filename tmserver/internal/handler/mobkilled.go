@@ -204,13 +204,15 @@ func sendDieAction(w *world.World, mob *world.Entity) {
 //
 // UNVERIFIED / deferred: party distribution and the per-level reward items
 // (DoItemLevel).
-// partyExpBonus is Prime's default PARTYBONUS. It is a percentage multiplier,
-// so 100 retains each member's own level-adjusted reward.
-const partyExpBonus int64 = 100
+const defaultPartyExpBonus int64 = 100
 
 // grantPartyExp gives each active party member its own level-adjusted reward.
 // This intentionally avoids the decompiler's unreliable g_EmptyMob divisor.
 func (d *Dispatcher) grantPartyExp(w *world.World, killerSession *world.Session, rewarder, mob *world.Entity) {
+	bonus := d.partyExpBonus
+	if bonus == 0 {
+		bonus = defaultPartyExpBonus
+	}
 	if rewarder == nil {
 		return
 	}
@@ -221,18 +223,18 @@ func (d *Dispatcher) grantPartyExp(w *world.World, killerSession *world.Session,
 		}
 	}
 	if partyMemberCount(leader) == 0 {
-		d.grantExp(w, killerSession, rewarder, mob, partyExpBonus)
+		d.grantExp(w, killerSession, rewarder, mob, bonus)
 		return
 	}
 
-	d.grantExp(w, w.Session(leader.ID), leader, mob, partyExpBonus)
+	d.grantExp(w, w.Session(leader.ID), leader, mob, bonus)
 	for _, memberID := range partyMembers(leader) {
 		member := w.Entity(memberID)
 		memberSession := w.Session(memberID)
 		if member == nil || memberSession == nil || memberSession.Mode != world.UserPlay {
 			continue
 		}
-		d.grantExp(w, memberSession, member, mob, partyExpBonus)
+		d.grantExp(w, memberSession, member, mob, bonus)
 	}
 }
 

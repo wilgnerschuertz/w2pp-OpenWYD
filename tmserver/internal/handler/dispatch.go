@@ -103,6 +103,9 @@ type Config struct {
 
 	// ExpEvents toggles global EXP modifiers (MobKilled.cpp:537-549, Server.cpp defaults).
 	ExpEvents level.ExpEvents
+	// PartyExpBonus is PARTYBONUS from the PostgreSQL game_config document.
+	// Zero retains Prime's default 100 percent.
+	PartyExpBonus int64
 
 	// Spells is the SkillData.csv catalog (g_pSpell). When nil, skill casting is
 	// rejected and skill learning is refused (no costs are knowable without it).
@@ -163,7 +166,8 @@ type Dispatcher struct {
 	itemExtra       map[int]int                  // item index → Extra (Anct/Adamantita combine result)
 	sancRate        refine.RateTable             // dust-refine success table (g_pSancRate)
 	expEvents       level.ExpEvents              // global EXP event flags
-	spells          *content.SkillData           // skill catalog (g_pSpell)
+	partyExpBonus   int64
+	spells          *content.SkillData // skill catalog (g_pSpell)
 	liveRules       *dbclient.LiveRuleSource
 	liveRuleVersion int64
 	liveRulePolling bool
@@ -297,6 +301,7 @@ func New(cfg Config) *Dispatcher {
 		itemExtra:        cfg.ItemExtra,
 		sancRate:         cfg.SancRate,
 		expEvents:        cfg.ExpEvents,
+		partyExpBonus:    cfg.PartyExpBonus,
 		spells:           cfg.Spells,
 		liveRules:        cfg.LiveRules,
 		heights:          cfg.Heights,
