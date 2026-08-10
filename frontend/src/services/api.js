@@ -20,4 +20,8 @@ export const api = {
   characters: () => request('/characters'),
   ranking: () => request('/ranking'),
   status: () => request('/status'),
+  adminMobs: () => request('/admin/mobs'),
+  adminMob: (template) => request(`/admin/mobs/${encodeURIComponent(template)}`),
+  saveAdminMob: (template, stat) => request(`/admin/mobs/${encodeURIComponent(template)}`, { method: 'PUT', body: JSON.stringify(stat) }),
+  adminDrops: (query = '') => request(`/admin/drops?q=${encodeURIComponent(query)}`),
 }

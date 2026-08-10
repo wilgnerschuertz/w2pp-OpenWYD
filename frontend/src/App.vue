@@ -12,6 +12,11 @@ const status = ref({ online: false })
 const ranking = ref([])
 const characters = ref([])
 const dataError = ref('')
+const adminTemplates = ref([])
+const selectedMob = ref('')
+const mobRule = ref(null)
+const adminDrops = ref([])
+const adminMessage = ref('')
 
 const title = computed(() => (mode.value === 'login' ? 'Entre no seu destino' : 'Crie sua jornada'))
 
@@ -41,10 +46,29 @@ async function leave() {
   characters.value = []
 }
 
+async function loadAdmin() {
+  if (auth.session?.role !== 'admin') return
+  try { adminTemplates.value = (await api.adminMobs()).templates } catch (error) { adminMessage.value = error.message }
+}
+
+async function selectMob() {
+  if (!selectedMob.value) return
+  try { mobRule.value = (await api.adminMob(selectedMob.value)).stat } catch (error) { adminMessage.value = error.message }
+}
+
+async function publishMob() {
+  if (!mobRule.value) return
+  try { await api.saveAdminMob(selectedMob.value, mobRule.value); adminMessage.value = 'Regra publicada. Reinicie o TMServer para aplicar.' } catch (error) { adminMessage.value = error.message }
+}
+
+async function loadDrops() {
+  try { adminDrops.value = (await api.adminDrops(selectedMob.value)).mobs } catch (error) { adminMessage.value = error.message }
+}
+
 onMounted(async () => {
   try {
     await Promise.all([auth.restore(), loadPublicData()])
-    if (auth.authenticated) await loadCharacters()
+    if (auth.authenticated) { await loadCharacters(); await loadAdmin() }
   } catch (error) {
     dataError.value = 'O portal não conseguiu carregar os dados do servidor.'
   }
@@ -96,6 +120,17 @@ onMounted(async () => {
         <ol><li v-for="(entry, index) in ranking" :key="entry.name"><span>{{ String(index + 1).padStart(2, '0') }}</span><b>{{ entry.name }}</b><small>Nv. {{ entry.level }}</small></li></ol>
         <p v-if="ranking.length === 0" class="empty">O ranking aparecerá quando houver personagens no servidor.</p>
       </article>
+    </section>
+
+    <section v-if="auth.authenticated && auth.session.role === 'admin'" class="panel admin-panel">
+      <div class="panel-heading"><p class="eyebrow">ADMINISTRAÇÃO</p><h2>Balanceamento de mobs</h2></div>
+      <p class="empty">Edite atributos no PostgreSQL e publique a regra para o próximo boot do TMServer.</p>
+      <div class="admin-toolbar"><select v-model="selectedMob" @change="selectMob"><option value="">Escolha um template</option><option v-for="mob in adminTemplates" :key="mob.templateName" :value="mob.templateName">{{ mob.displayName }} — {{ mob.templateName }}</option></select><button class="secondary" @click="loadDrops">Consultar drops</button></div>
+      <form v-if="mobRule" class="admin-grid" @submit.prevent="publishMob">
+        <label>EXP<input v-model.number="mobRule.exp" type="number" min="0" /></label><label>Nível<input v-model.number="mobRule.level" type="number" min="1" /></label><label>HP máximo<input v-model.number="mobRule.maxHp" type="number" min="1" /></label><label>Dano<input v-model.number="mobRule.damage" type="number" min="0" /></label><label>Defesa<input v-model.number="mobRule.ac" type="number" /></label><label>Ouro<input v-model.number="mobRule.coin" type="number" min="0" /></label><button class="primary">Publicar regra</button>
+      </form>
+      <p v-if="adminMessage" :class="{ error: adminMessage.includes('Não foi') || adminMessage.includes('Apenas') }">{{ adminMessage }}</p>
+      <ul v-if="adminDrops.length" class="characters"><li v-for="mob in adminDrops.slice(0, 8)" :key="mob.templateName"><div><b>{{ mob.mobName }}</b><small>{{ mob.items?.length || 0 }} drops cadastrados</small></div></li></ul>
     </section>
   </main>
 </template>

@@ -25,6 +25,8 @@ const api = grpc.loadPackageDefinition(definition).web.v1
 const accountClient = new api.AccountWebService(webAddress, grpc.credentials.createInsecure())
 const rankingClient = new api.RankingWebService(webAddress, grpc.credentials.createInsecure())
 const characterClient = new api.CharacterWebService(webAddress, grpc.credentials.createInsecure())
+const mobAdminClient = new api.MobTemplateAdminService(webAddress, grpc.credentials.createInsecure())
+const npcAdminClient = new api.NpcAdminService(webAddress, grpc.credentials.createInsecure())
 const sessions = new Map()
 
 function rpc(client, method, payload) {
@@ -136,6 +138,37 @@ app.get('/api/status', async (_req, res) => {
   } catch {
     res.json({ online: false, raw: [] })
   }
+})
+
+function requireAdmin(req, res, next) {
+  const current = session(req)
+  if (!current || current.role !== 'admin') { res.status(403).json({ error: 'Apenas administradores podem alterar regras.' }); return }
+  req.session = current
+  next()
+}
+
+app.get('/api/admin/mobs', requireAdmin, async (req, res) => {
+  try { const reply = await rpc(mobAdminClient, 'listMobTemplates', { moderatorId: req.session.accountId }); res.json({ templates: reply.templates || [] }) }
+  catch { res.status(502).json({ error: 'Não foi possível listar os mobs.' }) }
+})
+
+app.get('/api/admin/mobs/:template', requireAdmin, async (req, res) => {
+  try { const reply = await rpc(mobAdminClient, 'getMobTemplateStat', { moderatorId: req.session.accountId, templateName: req.params.template }); res.json({ result: reply.result, stat: reply.stat }) }
+  catch { res.status(502).json({ error: 'Não foi possível carregar os atributos do mob.' }) }
+})
+
+app.put('/api/admin/mobs/:template', requireAdmin, async (req, res) => {
+  try {
+    const stat = { ...req.body, templateName: req.params.template }
+    const reply = await rpc(mobAdminClient, 'upsertMobTemplateStat', { moderatorId: req.session.accountId, stat })
+    if (reply.result !== 'ADMIN_RESULT_OK') { res.status(400).json({ error: 'A regra foi recusada pelo servidor.' }); return }
+    res.json({ result: reply.result })
+  } catch { res.status(502).json({ error: 'Não foi possível publicar os atributos do mob.' }) }
+})
+
+app.get('/api/admin/drops', requireAdmin, async (req, res) => {
+  try { const reply = await rpc(npcAdminClient, 'listMobDrops', { moderatorId: req.session.accountId, mobQuery: req.query.q || '' }); res.json({ mobs: reply.mobs || [] }) }
+  catch { res.status(502).json({ error: 'Não foi possível consultar os drops.' }) }
 })
 
 app.use(express.static(staticDir))
