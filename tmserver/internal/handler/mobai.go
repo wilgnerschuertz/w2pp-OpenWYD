@@ -77,8 +77,8 @@ func (d *Dispatcher) Tick(w *world.World) {
 			// Followers never self-aggro (Leader != 0): StandingBy only calls
 			// GetEnemyFromView for leaders (CMob.cpp:158); they join fights via
 			// the group drag (setGroupBattle).
-			if e.Leader == 0 && d.playerNear(e.X, e.Y, wakeRadius) &&
-				chebyshev(e.X, e.Y, e.SegmentX, e.SegmentY) <= leashRadius {
+			if e.Leader == 0 && d.playerNear(e.X, e.Y, aggroRadius(e)) &&
+				chebyshev(e.X, e.Y, e.SegmentX, e.SegmentY) <= mobLeashRadius(e) {
 				if p := w.FindEnemyFromView(e.X, e.Y, e.Clan); p != 0 &&
 					(!world.IsPlayer(p) || !inSafeCity(w, p)) {
 					setGroupBattle(w, id, e, w.Entity(p))
@@ -604,7 +604,7 @@ func validTarget(w *world.World, e, target *world.Entity) bool {
 		if e.Summoner != 0 {
 			return target.Clan != summonClan // pets fight monsters, never other pets
 		}
-		if chebyshev(e.SegmentX, e.SegmentY, target.X, target.Y) > leashRadius {
+		if chebyshev(e.SegmentX, e.SegmentY, target.X, target.Y) > mobLeashRadius(e) {
 			return false
 		}
 		if target.Summoner != 0 {
@@ -621,7 +621,21 @@ func validTarget(w *world.World, e, target *world.Entity) bool {
 	if world.Village(target.X, target.Y) >= 0 {
 		return false // target stepped into a safe city — break off (no chasing into town)
 	}
-	return chebyshev(e.SegmentX, e.SegmentY, target.X, target.Y) <= leashRadius
+	return chebyshev(e.SegmentX, e.SegmentY, target.X, target.Y) <= mobLeashRadius(e)
+}
+
+func aggroRadius(e *world.Entity) int {
+	if e != nil && e.Behavior.AggroRadius > 0 {
+		return int(e.Behavior.AggroRadius)
+	}
+	return wakeRadius
+}
+
+func mobLeashRadius(e *world.Entity) int {
+	if e != nil && e.Behavior.LeashRadius > 0 {
+		return int(e.Behavior.LeashRadius)
+	}
+	return leashRadius
 }
 
 // mobAttack resolves a strike (melee or in-reach ranged — the original uses the

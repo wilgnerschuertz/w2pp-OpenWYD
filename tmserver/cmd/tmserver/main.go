@@ -263,6 +263,7 @@ func run(logger *slog.Logger) error {
 	// behavior (it wrote the file; the server only read it at boot too).
 	var mobStatOverrides map[string]mobstat.Override
 	var mobDropRules map[string][]world.DropRule
+	var mobBehaviorRules map[string]world.BehaviorRule
 	if dbConn != nil {
 		fetchCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
 		rules, ferr := dbclient.NewMobDropSource(dbConn).Fetch(fetchCtx)
@@ -272,6 +273,14 @@ func run(logger *slog.Logger) error {
 		}
 		mobDropRules = rules
 		logger.Info("mob drop rules loaded from PostgreSQL", "templates", len(rules))
+		fetchCtx, cancel = context.WithTimeout(ctx, 10*time.Second)
+		behaviors, ferr := dbclient.NewMobBehaviorSource(dbConn).Fetch(fetchCtx)
+		cancel()
+		if ferr != nil {
+			return fmt.Errorf("fetch mob behavior rules: %w", ferr)
+		}
+		mobBehaviorRules = behaviors
+		logger.Info("mob behavior rules loaded from PostgreSQL", "templates", len(behaviors))
 	}
 	if *mobStatEditing {
 		if dbConn == nil || *contentDir == "" {
@@ -368,7 +377,7 @@ func run(logger *slog.Logger) error {
 	// the DB overlay is active, merchant blocks are skipped here (owned by
 	// npc_definition) and applied from the config snapshot instead.
 	if *contentDir != "" {
-		spawnNPCs(w, *contentDir, npcConfig != nil, mobStatOverrides, mobDropRules, logger)
+		spawnNPCs(w, *contentDir, npcConfig != nil, mobStatOverrides, mobDropRules, mobBehaviorRules, logger)
 		seedWorldItems(w, *contentDir, logger)
 	}
 	if npcConfig != nil {
@@ -401,7 +410,7 @@ func run(logger *slog.Logger) error {
 // front so the world is playable immediately. This burns the LCG at boot (one
 // stream for all spawns, like the original's global rand()); there is no legacy
 // boot rand order to diverge from.
-func spawnNPCs(w *world.World, dir string, skipMerchants bool, mobStatOverrides map[string]mobstat.Override, mobDropRules map[string][]world.DropRule, logger *slog.Logger) {
+func spawnNPCs(w *world.World, dir string, skipMerchants bool, mobStatOverrides map[string]mobstat.Override, mobDropRules map[string][]world.DropRule, mobBehaviorRules map[string]world.BehaviorRule, logger *slog.Logger) {
 	gens, err := content.LoadNPCGenerators(filepath.Join(dir, "TMsrv", "run", "NPCGener.txt"))
 	if err != nil {
 		logger.Warn("NPC generators not loaded", "err", err)
@@ -476,22 +485,24 @@ func spawnNPCs(w *world.World, dir string, skipMerchants bool, mobStatOverrides 
 			missingFollowerNames[g.Follower] = struct{}{}
 		}
 		wg := &world.Generator{
-			MinuteGenerate: g.MinuteGenerate,
-			MinGroup:       g.MinGroup,
-			MaxGroup:       g.MaxGroup,
-			MaxNumMob:      g.MaxNumMob,
-			RouteType:      uint8(g.RouteType),
-			Formation:      g.Formation,
-			SegX:           g.SegX,
-			SegY:           g.SegY,
-			LeaderTmpl:     leader.bytes,
-			FollowerTmpl:   follower.bytes,
-			LeaderName:     leader.name,
-			FollowerName:   follower.name,
-			LeaderDrops:    mobDropRules[leader.name],
-			FollowerDrops:  mobDropRules[follower.name],
-			FightAction:    g.FightAction,
-			DieAction:      g.DieAction,
+			MinuteGenerate:   g.MinuteGenerate,
+			MinGroup:         g.MinGroup,
+			MaxGroup:         g.MaxGroup,
+			MaxNumMob:        g.MaxNumMob,
+			RouteType:        uint8(g.RouteType),
+			Formation:        g.Formation,
+			SegX:             g.SegX,
+			SegY:             g.SegY,
+			LeaderTmpl:       leader.bytes,
+			FollowerTmpl:     follower.bytes,
+			LeaderName:       leader.name,
+			FollowerName:     follower.name,
+			LeaderDrops:      mobDropRules[leader.name],
+			FollowerDrops:    mobDropRules[follower.name],
+			LeaderBehavior:   mobBehaviorRules[leader.name],
+			FollowerBehavior: mobBehaviorRules[follower.name],
+			FightAction:      g.FightAction,
+			DieAction:        g.DieAction,
 		}
 		for s := 0; s < 5; s++ {
 			wg.SegRange[s] = int16(g.SegRange[s])

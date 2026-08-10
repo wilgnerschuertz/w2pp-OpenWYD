@@ -74,6 +74,7 @@ type MobSpawn struct {
 	Template     []byte
 	TemplateName string
 	DropRules    []DropRule
+	Behavior     BehaviorRule
 	X, Y         int16
 	RouteType    uint8
 	SegX, SegY   [5]int16
@@ -111,7 +112,7 @@ func (w *World) SpawnMobAt(sp MobSpawn) int {
 		X:         x, Y: y, SpawnX: x, SpawnY: y, Level: b.Level, AC: b.Ac, Damage: b.Damage, Exp: b.Exp,
 		MaxHP: b.MaxHp, HP: b.Hp, Str: b.Str, Int: b.Int, Dex: b.Dex, Con: b.Con,
 		Template:     template, // retained for runtime respawn (world/respawn.go)
-		TemplateName: sp.TemplateName, DropRules: sp.DropRules,
+		TemplateName: sp.TemplateName, DropRules: sp.DropRules, Behavior: sp.Behavior,
 		RouteType: sp.RouteType, SegListX: sp.SegX, SegListY: sp.SegY, SegWait: sp.SegWait,
 		GenIndex: sp.GenIndex,
 		// The current waypoint doubles as the aggro/leash anchor (CMob.cpp:292);
@@ -244,11 +245,11 @@ func (w *World) DespawnMob(id int, removeType int32) {
 		(gen == nil || gen.MinuteGenerate <= 0) {
 		w.respawnQueue = append(w.respawnQueue, respawnEntry{
 			spawn: MobSpawn{
-				Template: e.Template, TemplateName: e.TemplateName, DropRules: e.DropRules, X: e.SpawnX, Y: e.SpawnY,
+				Template: e.Template, TemplateName: e.TemplateName, DropRules: e.DropRules, Behavior: e.Behavior, X: e.SpawnX, Y: e.SpawnY,
 				RouteType: e.RouteType, SegX: e.SegListX, SegY: e.SegListY,
 				SegWait: e.SegWait, GenIndex: e.GenIndex,
 			},
-			due: w.Now() + DefaultRespawnDelay,
+			due: w.Now() + respawnDelay(e),
 		})
 	}
 	if cur, ok := w.grid.MobAt(int(e.X), int(e.Y)); ok && int(cur) == id {
@@ -259,6 +260,13 @@ func (w *World) DespawnMob(id int, removeType int32) {
 		w.mobCount = 0
 	}
 	w.clearSeenAll(id)
+}
+
+func respawnDelay(e *Entity) uint32 {
+	if e != nil && e.Behavior.RespawnDelayMS > 0 {
+		return uint32(e.Behavior.RespawnDelayMS)
+	}
+	return DefaultRespawnDelay
 }
 
 // ClearSeen resets a session's view set (e.g. on entering the world), so all

@@ -13,6 +13,20 @@ import (
 // MobRuleConfigStore is the published monster-rule read surface.
 type MobRuleConfigStore interface {
 	ListMobDropRules(context.Context) ([]domain.MobDropRule, error)
+	ListMobBehaviorRules(context.Context) ([]domain.MobBehaviorRule, error)
+}
+
+// ListMobBehaviorRules returns the published AI settings.
+func (s *MobRuleConfigServer) ListMobBehaviorRules(ctx context.Context, _ *dbv1.ListMobBehaviorRulesRequest) (*dbv1.ListMobBehaviorRulesResponse, error) {
+	rules, err := s.store.ListMobBehaviorRules(ctx)
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "list mob behavior rules: %v", err)
+	}
+	out := make([]*dbv1.MobBehaviorRule, 0, len(rules))
+	for _, r := range rules {
+		out = append(out, &dbv1.MobBehaviorRule{TemplateName: r.TemplateName, AggroRadius: int32(r.AggroRadius), LeashRadius: int32(r.LeashRadius), MoveIntervalMs: r.MoveIntervalMS, RespawnDelayMs: r.RespawnDelayMS, Enabled: r.Enabled})
+	}
+	return &dbv1.ListMobBehaviorRulesResponse{Rules: out}, nil
 }
 
 // MobRuleConfigServer exposes database-owned monster loot rules to tmServer.

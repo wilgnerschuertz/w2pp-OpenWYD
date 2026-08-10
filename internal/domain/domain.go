@@ -320,6 +320,17 @@ type MobDropRule struct {
 	Enabled      bool
 }
 
+// MobBehaviorRule configures the server-owned perception, leash, movement and
+// respawn behaviour for one concrete monster template.
+type MobBehaviorRule struct {
+	TemplateName   string
+	AggroRadius    int16
+	LeashRadius    int16
+	MoveIntervalMS int32
+	RespawnDelayMS int32
+	Enabled        bool
+}
+
 // DonateShopItem is one moderator-managed offer in the donate web shop (issue
 // #34): an item (index + up to three effect/value pairs) sold for Price units of
 // the account's donate balance. It is cold config owned by Postgres — the

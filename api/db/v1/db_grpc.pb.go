@@ -1583,7 +1583,8 @@ var SkillConfigService_ServiceDesc = grpc.ServiceDesc{
 }
 
 const (
-	MobRuleConfigService_ListMobDropRules_FullMethodName = "/db.v1.MobRuleConfigService/ListMobDropRules"
+	MobRuleConfigService_ListMobDropRules_FullMethodName     = "/db.v1.MobRuleConfigService/ListMobDropRules"
+	MobRuleConfigService_ListMobBehaviorRules_FullMethodName = "/db.v1.MobRuleConfigService/ListMobBehaviorRules"
 )
 
 // MobRuleConfigServiceClient is the client API for MobRuleConfigService service.
@@ -1593,6 +1594,7 @@ const (
 // MobRuleConfigService serves the published, database-owned monster loot rules.
 type MobRuleConfigServiceClient interface {
 	ListMobDropRules(ctx context.Context, in *ListMobDropRulesRequest, opts ...grpc.CallOption) (*ListMobDropRulesResponse, error)
+	ListMobBehaviorRules(ctx context.Context, in *ListMobBehaviorRulesRequest, opts ...grpc.CallOption) (*ListMobBehaviorRulesResponse, error)
 }
 
 type mobRuleConfigServiceClient struct {
@@ -1613,6 +1615,16 @@ func (c *mobRuleConfigServiceClient) ListMobDropRules(ctx context.Context, in *L
 	return out, nil
 }
 
+func (c *mobRuleConfigServiceClient) ListMobBehaviorRules(ctx context.Context, in *ListMobBehaviorRulesRequest, opts ...grpc.CallOption) (*ListMobBehaviorRulesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListMobBehaviorRulesResponse)
+	err := c.cc.Invoke(ctx, MobRuleConfigService_ListMobBehaviorRules_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // MobRuleConfigServiceServer is the server API for MobRuleConfigService service.
 // All implementations must embed UnimplementedMobRuleConfigServiceServer
 // for forward compatibility.
@@ -1620,6 +1632,7 @@ func (c *mobRuleConfigServiceClient) ListMobDropRules(ctx context.Context, in *L
 // MobRuleConfigService serves the published, database-owned monster loot rules.
 type MobRuleConfigServiceServer interface {
 	ListMobDropRules(context.Context, *ListMobDropRulesRequest) (*ListMobDropRulesResponse, error)
+	ListMobBehaviorRules(context.Context, *ListMobBehaviorRulesRequest) (*ListMobBehaviorRulesResponse, error)
 	mustEmbedUnimplementedMobRuleConfigServiceServer()
 }
 
@@ -1632,6 +1645,9 @@ type UnimplementedMobRuleConfigServiceServer struct{}
 
 func (UnimplementedMobRuleConfigServiceServer) ListMobDropRules(context.Context, *ListMobDropRulesRequest) (*ListMobDropRulesResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ListMobDropRules not implemented")
+}
+func (UnimplementedMobRuleConfigServiceServer) ListMobBehaviorRules(context.Context, *ListMobBehaviorRulesRequest) (*ListMobBehaviorRulesResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListMobBehaviorRules not implemented")
 }
 func (UnimplementedMobRuleConfigServiceServer) mustEmbedUnimplementedMobRuleConfigServiceServer() {}
 func (UnimplementedMobRuleConfigServiceServer) testEmbeddedByValue()                              {}
@@ -1672,6 +1688,24 @@ func _MobRuleConfigService_ListMobDropRules_Handler(srv interface{}, ctx context
 	return interceptor(ctx, in, info, handler)
 }
 
+func _MobRuleConfigService_ListMobBehaviorRules_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListMobBehaviorRulesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MobRuleConfigServiceServer).ListMobBehaviorRules(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MobRuleConfigService_ListMobBehaviorRules_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MobRuleConfigServiceServer).ListMobBehaviorRules(ctx, req.(*ListMobBehaviorRulesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // MobRuleConfigService_ServiceDesc is the grpc.ServiceDesc for MobRuleConfigService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -1682,6 +1716,10 @@ var MobRuleConfigService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListMobDropRules",
 			Handler:    _MobRuleConfigService_ListMobDropRules_Handler,
+		},
+		{
+			MethodName: "ListMobBehaviorRules",
+			Handler:    _MobRuleConfigService_ListMobBehaviorRules_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

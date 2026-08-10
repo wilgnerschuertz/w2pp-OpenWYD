@@ -213,6 +213,7 @@ type Entity struct {
 	Template     []byte
 	TemplateName string // database rule key; retained across respawns
 	DropRules    []DropRule
+	Behavior     BehaviorRule
 	Merchant     uint8 // bit-packed: spawn city in bits 6-7 (lote2-movimento.md ChangeCity)
 	NonCombatNPC bool  // true for town/service NPCs protected from player damage
 	Grade        uint8 // NPC sub-type for Merchant==100 quest NPCs (EF_GRADE0 of Equip[0])
@@ -377,6 +378,12 @@ type Entity struct {
 type DropRule struct {
 	Item        Item
 	RateDivisor int32
+}
+
+// BehaviorRule is the immutable per-instance AI tuning captured at spawn.
+type BehaviorRule struct {
+	AggroRadius, LeashRadius       int16
+	MoveIntervalMS, RespawnDelayMS int32
 }
 
 // IsPlayer reports whether an entity index belongs to a player (domain-model.md
