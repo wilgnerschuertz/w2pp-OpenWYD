@@ -66,6 +66,20 @@ func envInt(key string, def int) int {
 	return n
 }
 
+// envDuration reads a Go duration such as "200ms" from the environment. A
+// missing or malformed value falls back to def.
+func envDuration(key string, def time.Duration) time.Duration {
+	v := os.Getenv(key)
+	if v == "" {
+		return def
+	}
+	d, err := time.ParseDuration(v)
+	if err != nil || d <= 0 {
+		return def
+	}
+	return d
+}
+
 // envBool reads a boolean flag default from the environment (Railway-style knob),
 // accepting the usual truthy spellings; a missing or malformed value falls back to
 // def.
@@ -105,6 +119,7 @@ func run(logger *slog.Logger) error {
 	npcEditing := flag.Bool("npc-editing", envBool("W2PP_NPC_EDITING", false), "enable the moderator NPC-editing overlay (npc-editing-plan.md); needs -dbserver and -content. OFF by default: turn it on only after `dbserver import-npcs` has seeded npc_definition, else DB-managed merchant NPCs would be skipped from NPCGener.txt with nothing to replace them")
 	mobStatEditing := flag.Bool("mob-stat-editing", envBool("W2PP_MOB_STAT_EDITING", true), "load mob/NPC base attributes from PostgreSQL; needs -dbserver and -content. Applied once at boot, so publishing a change requires a tmServer restart")
 	autoSaveSeconds := flag.Int("autosave-seconds", envInt("W2PP_AUTOSAVE_SECONDS", 30), "persist each in-play character to PostgreSQL at this interval (seconds; 0 uses 30)")
+	mobTick := flag.Duration("mob-tick", envDuration("W2PP_MOB_TICK", world.DefaultMobTick), "mob AI simulation cadence (must divide one second exactly; e.g. 200ms)")
 	defStatusAddr := os.Getenv("W2PP_STATUS_ADDR")
 	if defStatusAddr == "" {
 		defStatusAddr = ":80"
@@ -116,6 +131,10 @@ func run(logger *slog.Logger) error {
 	kefraLive := flag.Bool("kefra-live", envBool("W2PP_KEFRA_LIVE", false), "KefraLive: when false, PvE exp is halved (default legacy KefraLive=0)")
 	logSends := flag.Bool("log-sends", envBool("W2PP_LOG_SENDS", false), "log every S→C frame (conn/type/id/len) — client-freeze diagnostics (investigacao-freeze-cliente.md); high volume, enable only while reproducing an incident")
 	flag.Parse()
+	if *mobTick <= 0 || time.Second%*mobTick != 0 {
+		return fmt.Errorf("mob-tick %s must be a positive divisor of one second", *mobTick)
+	}
+	ticksPerSecond := int(time.Second / *mobTick)
 
 	// Echo the effective wiring at boot: the client-version and the resolved
 	// dbServer/binServer addresses are the knobs most often misconfigured in a
@@ -128,7 +147,8 @@ func run(logger *slog.Logger) error {
 		"content", addrOrNone(*contentDir),
 		"npc_editing", *npcEditing,
 		"mob_stat_editing", *mobStatEditing,
-		"autosave_seconds", *autoSaveSeconds)
+		"autosave_seconds", *autoSaveSeconds,
+		"mob_tick", *mobTick)
 
 	// When -content is set, load and validate the content tree up front so a
 	// missing/corrupt mount fails fast instead of surfacing mid-session. The
@@ -456,7 +476,7 @@ func run(logger *slog.Logger) error {
 		eventSeed = 1
 	}
 	dispatch := handler.New(handler.Config{
-		Log: logger, ClientVersion: int32(*clientVersion), TicksPerSecond: 4, BaseMobs: baseMobs, SummonMobs: summonMobs, VineMob: vineMob, ItemPrices: itemPrices, ItemEffects: itemEffects, ItemReqs: itemReqs,
+		Log: logger, ClientVersion: int32(*clientVersion), TicksPerSecond: ticksPerSecond, BaseMobs: baseMobs, SummonMobs: summonMobs, VineMob: vineMob, ItemPrices: itemPrices, ItemEffects: itemEffects, ItemReqs: itemReqs,
 		AutoSaveSeconds: *autoSaveSeconds,
 		ItemVolatiles:   itemVolatiles, ItemPos: itemPos, ItemUnique: itemUnique, ItemGrades: itemGrades, ItemExtra: itemExtra, Spells: spells, LiveRules: liveRules, Heights: heights,
 		SancRate:        sancRate,
@@ -479,7 +499,7 @@ func run(logger *slog.Logger) error {
 		LogSends:       *logSends,
 	}, logger, persist, dispatch.Handle)
 	// Mob-AI pulse: monsters acquire/chase/melee nearby players each tick (mobai.go).
-	w.SetTickHandler(world.DefaultMobTick, dispatch.Tick)
+	w.SetTickHandler(*mobTick, dispatch.Tick)
 	// The newbie flag has two owners: the dispatcher's ExpEvents (the EXP bonus)
 	// and the world (the sub-120 spawn HP handicap). Set here, BEFORE spawnNPCs
 	// below, so the boot population is handicapped too — the portal config may

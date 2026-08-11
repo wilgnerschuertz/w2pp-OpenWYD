@@ -5,12 +5,9 @@ import (
 	"time"
 )
 
-// DefaultMobTick is how often the mob-AI tick fires. The original server's main
-// timer loop (which called CMob::BattleProcessor/StandingByProcessor per mob) is
-// NOT in the available source, so the exact cadence is UNVERIFIED — SECBATTLE=8 is
-// the only hint. 1s is a safe, tunable default: a mob chases ~1 tile/s and attacks
-// at most once per cadence window.
-const DefaultMobTick = 250 * time.Millisecond
+// DefaultMobTick is how often the mob-AI tick fires. BetaBase's TMSrv main
+// timer runs at 200ms, giving a verified 5Hz reference cadence.
+const DefaultMobTick = 200 * time.Millisecond
 
 // SetTickHandler registers the periodic simulation hook (mob AI) and its interval.
 // The handler runs INSIDE the loop goroutine — like frame handlers, it may mutate
