@@ -29,6 +29,27 @@ func (d *Dispatcher) sendPanelText(w *world.World, s *world.Session, text string
 	w.Send(s, protocol.MsgMessagePanel, payload[:])
 }
 
+// sendPlayerText delivers a personal denial in both client text surfaces. Some
+// 7662 clients suppress MessagePanel while transitioning out of an NPC window;
+// the system chat line makes the reason visible in that case too. ID 0 is
+// essential: the player's connection ID makes the client render it as speech.
+func (d *Dispatcher) sendPlayerText(w *world.World, s *world.Session, text string) {
+	d.sendPanelText(w, s, text)
+	payload := append([]byte(text), 0)
+	w.SendTo(s, protocol.Header{Type: protocol.MsgMessageChat, ID: 0}, payload)
+}
+
+// sendNPCText makes an existing NPC speak to one player. The source ID is the
+// NPC's shared pMob index, so the 7662 client attributes the line to that NPC
+// instead of rendering it as player speech.
+func (d *Dispatcher) sendNPCText(w *world.World, s *world.Session, npc *world.Entity, text string) {
+	if npc == nil {
+		return
+	}
+	payload := append([]byte(text), 0)
+	w.SendTo(s, protocol.Header{Type: protocol.MsgMessageChat, ID: uint16(npc.ID)}, payload)
+}
+
 func skillFailureText(n Notice) string {
 	switch n {
 	case NoticeOtherClassSkill:

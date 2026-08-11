@@ -570,6 +570,7 @@ message MobDropRule {
   int32 effv3 = 9;
   int32 rate_divisor = 10;
   bool enabled = 11;
+  int32 chance_bps = 12;
 }
 
 message ListMobBehaviorRulesRequest {}

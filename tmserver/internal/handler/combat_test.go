@@ -25,7 +25,7 @@ func attackFrame(t *testing.T, c net.Conn, tick uint32, targetID, skill int) {
 	t.Helper()
 	body := protocol.MsgAttackBody{
 		SkillIndex: int16(skill),
-		Dam:        []protocol.DamEntry{{TargetID: int32(targetID), Damage: 0}},
+		Dam:        []protocol.DamEntry{{TargetID: int32(targetID), Damage: damMelee}},
 	}
 	wire, err := protocol.Encode(protocol.Header{Type: protocol.MsgAttack, ClientTick: tick}, body.Encode(), 9)
 	if err != nil {

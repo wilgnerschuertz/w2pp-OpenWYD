@@ -99,6 +99,7 @@ func (d *Dispatcher) Tick(w *world.World) {
 	if !perSecond {
 		return
 	}
+	d.tickCoveiroTimer(w)
 	d.guardQuest256Areas(w)
 	d.regenPlayers(w)
 	d.sweepAffects(w)

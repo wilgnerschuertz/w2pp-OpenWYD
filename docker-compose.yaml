@@ -89,7 +89,8 @@ services:
       args:
         SVC: tmserver
     environment:
-      W2PP_MONSTERS_ENABLED: "false" # staged balancing: NPCs stay available; combat mobs are disabled
+      W2PP_MONSTERS_ENABLED: "true" # populate combat generators across the world
+      W2PP_NPC_EDITING: "true"      # merchant stock/price is owned by npc_definition
     command:
       - "-addr"
       - ":8281"

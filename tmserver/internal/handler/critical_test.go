@@ -111,11 +111,11 @@ func TestCriticalFromEquipment(t *testing.T) {
 			want: 12,
 		},
 		{
-			name: "clamped at 255",
+			name: "clamped at 102",
 			equip: map[int]world.Item{
 				2: {Index: critOverflow},
 			},
-			want: 255,
+			want: criticalCap,
 		},
 		{
 			// Mounts return no crit in legacy (BASE_GetItemAbility early-returns for
@@ -179,5 +179,14 @@ func TestCriticalIsDerivedNotAccumulated(t *testing.T) {
 	d.refreshScore(e)
 	if e.Critical != 0 {
 		t.Errorf("unequipped Critical = %d, want 0", e.Critical)
+	}
+}
+
+func TestEffectiveCriticalCapsSkillBonusAt102(t *testing.T) {
+	e := &world.Entity{SkillClass: 0, Critical: 100, Dex: 300, LearnedSkill: 1 << 7}
+	e.Special[3] = 300
+
+	if got := effectiveCritical(e); got != criticalCap {
+		t.Fatalf("effectiveCritical = %d, want cap %d", got, criticalCap)
 	}
 }

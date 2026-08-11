@@ -143,3 +143,21 @@ func TestResistLoginRoundTrip(t *testing.T) {
 		t.Errorf("Parry after second refresh = %d, want 80 (must not accumulate)", e.Parry)
 	}
 }
+
+func TestEffectiveResistCapsAffectBonusAt100(t *testing.T) {
+	d := New(Config{})
+	e := &world.Entity{ID: 1, Resist: [4]int16{95, 95, 95, 95}}
+	for i := range e.AffResist {
+		e.AffResist[i] = 25
+	}
+
+	score := d.computeScore(e)
+	for i := range score.Resist {
+		if score.Resist[i] != resistCap {
+			t.Errorf("score Resist[%d] = %d, want %d", i, score.Resist[i], resistCap)
+		}
+		if got := effectiveResist(e, i); got != resistCap {
+			t.Errorf("effectiveResist(%d) = %d, want %d", i, got, resistCap)
+		}
+	}
+}

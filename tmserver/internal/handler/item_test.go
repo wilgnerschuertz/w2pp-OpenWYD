@@ -1096,14 +1096,14 @@ func TestWeaponDamageRefine(t *testing.T) {
 		t.Errorf("+0 weaponDamage = %d, want 100", got)
 	}
 	e.Equip[6] = world.Item{Index: 900, Effects: [3]world.Effect{{Effect: efSanc, Value: 9}}}
-	if got := d.weaponDamage(e); got != 140 {
-		t.Errorf("+9 weaponDamage = %d, want 140 (100 + 40 threshold)", got)
+	if got := d.weaponDamage(e); got != 190 {
+		t.Errorf("+9 weaponDamage = %d, want 190 (100 * 19 / 10)", got)
 	}
 }
 
 func TestWeaponDamageUsesExplicitInstanceBonusInsteadOfGenericRefineBonus(t *testing.T) {
 	d := New(Config{
-		ItemEffects: map[int][]content.BaseEffect{943: {{Eff: efDamage, Val: 323}}},
+		ItemEffects: map[int][]content.BaseEffect{943: {{Eff: efDamage, Val: 170}}},
 		ItemPos:     map[int]int{943: 64},
 	})
 	e := &world.Entity{}
@@ -1112,7 +1112,34 @@ func TestWeaponDamageUsesExplicitInstanceBonusInsteadOfGenericRefineBonus(t *tes
 		{Effect: efDamage, Value: 30},
 	}}
 	if got := d.weaponDamage(e); got != 353 {
-		t.Errorf("Arco de Caveira +9 weaponDamage = %d, want 353 (323 base + 30 bonus)", got)
+		t.Errorf("Arco de Caveira +9 weaponDamage = %d, want 353 (170 * 19 / 10 + 30 bonus)", got)
+	}
+}
+
+func TestArcoCaveiraDamageByRefineLevel(t *testing.T) {
+	d := New(Config{ItemEffects: map[int][]content.BaseEffect{943: {{Eff: efDamage, Val: 170}}}})
+	e := &world.Entity{}
+	e.Equip[weaponSlotR] = world.Item{Index: 943}
+	if got := d.weaponDamage(e); got != 170 {
+		t.Errorf("Arco de Caveira +0 weaponDamage = %d, want 170", got)
+	}
+	e.Equip[weaponSlotR] = world.Item{Index: 943, Effects: [3]world.Effect{{Effect: efSanc, Value: 9}}}
+	if got := d.weaponDamage(e); got != 323 {
+		t.Errorf("Arco de Caveira +9 weaponDamage = %d, want 323", got)
+	}
+}
+
+func TestWeaponAttackSpeedScalesWithRefine(t *testing.T) {
+	d := New(Config{ItemEffects: map[int][]content.BaseEffect{943: {{Eff: efAttSpeed, Val: 1}}}})
+	for _, tc := range []struct {
+		level uint8
+		want  int32
+	}{{0, 10}, {1, 11}, {2, 12}, {3, 13}, {9, 19}} {
+		e := &world.Entity{}
+		e.Equip[weaponSlotR] = world.Item{Index: 943, Effects: [3]world.Effect{{Effect: efSanc, Value: tc.level}}}
+		if got := d.equipBonus(e).attackSpeed; got != tc.want {
+			t.Errorf("Arco de Caveira +%d attack speed = %d, want %d", tc.level, got, tc.want)
+		}
 	}
 }
 

@@ -10,6 +10,11 @@ import (
 // coinCap is the total-gold overflow guard (game-rules.md §7, MobKilled.cpp:2715).
 const coinCap = 2_000_000_000
 
+const (
+	itemWisdomBox       int16 = 4117
+	wisdomBoxStackLimit       = 255
+)
+
 // Level-up effect (captura-wyd-levelup.md §7): MSG_Motion with these values is the
 // client-side level-up animation/sound.
 const (
@@ -73,8 +78,8 @@ func (d *Dispatcher) mobKilled(w *world.World, killer, mob *world.Entity) {
 	// Carry[] compatibility for templates not yet migrated.
 	if len(mob.DropRules) > 0 {
 		for _, rule := range mob.DropRules {
-			if rule.RateDivisor > 0 && w.Rand().Intn(int(rule.RateDivisor)) == 0 {
-				w.CreateGroundItem(rule.Item, mob.X, mob.Y)
+			if rule.ChanceBPS > 0 && w.Rand().Intn(10_000) < int(rule.ChanceBPS) {
+				d.deliverMobDrop(w, ks, reward, rule.Item, mob.Name)
 			}
 		}
 	} else {
@@ -90,7 +95,7 @@ func (d *Dispatcher) mobKilled(w *world.World, killer, mob *world.Entity) {
 				if d.castleKeyDrop(w, reward, it) {
 					continue
 				}
-				w.CreateGroundItem(it, mob.X, mob.Y)
+				d.deliverMobDrop(w, ks, reward, it, mob.Name)
 			}
 		}
 	}
@@ -101,6 +106,71 @@ func (d *Dispatcher) mobKilled(w *world.World, killer, mob *world.Entity) {
 	// free its grid cell + entity slot, so the corpse disappears and it can't be
 	// retargeted. Without this the client keeps rendering the dead mob.
 	w.DespawnMob(mob.ID, 1)
+}
+
+// deliverMobDrop awards a successful monster roll directly to the killer's
+// accessible inventory. No floor item is created: a full bag loses the reward,
+// which avoids orphaned world state and makes the later item-audit transaction
+// a single source-to-character movement.
+func (d *Dispatcher) deliverMobDrop(w *world.World, s *world.Session, reward *world.Entity, item world.Item, mobName string) bool {
+	if reward == nil {
+		return false
+	}
+	if slot, ok := tryStackMobDrop(reward, item); ok {
+		if s != nil {
+			w.Send(s, protocol.MsgSendItem, protocol.EncodeSendItemBody(protocol.ItemPlaceCarry, slot, itemToSel(reward.Carry[slot])))
+		}
+		d.log.Info("mob drop stacked", "mob", mobName, "item", item.Index, "character", reward.Name, "slot", slot, "amount", itemAmount(reward.Carry[slot]))
+		return true
+	}
+	slot := firstEmptyAccessibleCarry(reward)
+	if slot < 0 {
+		d.log.Info("mob drop lost: inventory full", "mob", mobName, "item", item.Index, "character", reward.Name)
+		return false
+	}
+	reward.Carry[slot] = item
+	if s != nil {
+		w.Send(s, protocol.MsgSendItem, protocol.EncodeSendItemBody(protocol.ItemPlaceCarry, slot, itemToSel(item)))
+	}
+	d.log.Info("mob drop delivered", "mob", mobName, "item", item.Index, "character", reward.Name, "slot", slot)
+	return true
+}
+
+// tryStackMobDrop merges one drop into an eligible stack and returns the changed
+// carry slot. Caixa da Sabedoria is intentionally handled here rather than by
+// the generic split whitelist: it is auto-loot only and can reach the protocol
+// byte limit of 255 even though normal player stack operations keep their own
+// legacy caps.
+func tryStackMobDrop(reward *world.Entity, item world.Item) (int, bool) {
+	if item.Index != itemWisdomBox {
+		return -1, false
+	}
+	for slot := 0; slot < activeCarryLimit(reward); slot++ {
+		stack := &reward.Carry[slot]
+		if !sameMobDropStack(*stack, item) || itemAmount(*stack) >= wisdomBoxStackLimit || !canWriteItemAmount(*stack) {
+			continue
+		}
+		setItemAmount(stack, itemAmount(*stack)+1)
+		return slot, true
+	}
+	return -1, false
+}
+
+func sameMobDropStack(a, b world.Item) bool {
+	if a.Empty() || b.Empty() || a.Index != b.Index || a.ExpiresAt != b.ExpiresAt {
+		return false
+	}
+	ae, an := nonAmountEffects(a)
+	be, bn := nonAmountEffects(b)
+	if an != bn {
+		return false
+	}
+	for i := 0; i < an; i++ {
+		if ae[i] != be[i] {
+			return false
+		}
+	}
+	return true
 }
 
 func (d *Dispatcher) growBabyMountOnKill(w *world.World, killer, mob *world.Entity) {

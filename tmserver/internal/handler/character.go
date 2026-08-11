@@ -236,6 +236,7 @@ func (d *Dispatcher) completeCharacterLogin(w *world.World, s *world.Session, st
 	now := time.Now().Unix()
 	dropExpired(st.Equip[:], now)
 	dropExpired(st.Carry[:], now)
+	grantUniversalWandererBags(&st.Carry)
 	// Seed the starter gear for characters that have none yet (newly created, or
 	// created before seeding existed). This restores the class look (the body item
 	// in equip slot 0 is what gives a TK/FM/BM/HT its appearance), hands out the

@@ -191,3 +191,19 @@ func TestBuyRejectsMissingPrice(t *testing.T) {
 		t.Errorf("missing-price buy produced %#x; should be rejected", ty)
 	}
 }
+
+func TestBuyWithoutEnoughGoldDisplaysPersonalPanel(t *testing.T) {
+	addr, stop := startServerShop(t, shopDB(99), map[int]int32{1100: 100})
+	defer stop()
+	c := enterWorld(t, addr)
+	defer c.Close()
+
+	buyFrame(t, c, shopNPCID, 0, 3)
+	panel := expect(t, c, protocol.MsgMessagePanel)
+	if got := string(panel[:len("Gold insuficiente para comprar este item.")]); got != "Gold insuficiente para comprar este item." {
+		t.Errorf("panel text = %q", got)
+	}
+	if got := cstr(expect(t, c, protocol.MsgMessageChat)); got != "Gold insuficiente para comprar este item." {
+		t.Errorf("chat text = %q", got)
+	}
+}

@@ -135,6 +135,11 @@ func mountMagicScore(raw int32) int32 {
 // equipment-derived resist (CMob.cpp:640-643, min(value, 100)).
 const resistCap = 100
 
+// criticalCap is the maximum partial-critical chance accepted by the gameplay
+// rules. The wire field is a byte, but values above 102 would make item/skill
+// combinations exceed the configured balance ceiling.
+const criticalCap = 102
+
 // clampResist caps an equipment-derived resistance at the legacy ceiling.
 func clampResist(v int16) int16 {
 	if v > resistCap {

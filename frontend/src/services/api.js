@@ -24,6 +24,12 @@ export const api = {
   adminMob: (template) => request(`/admin/mobs/${encodeURIComponent(template)}`),
   saveAdminMob: (template, stat) => request(`/admin/mobs/${encodeURIComponent(template)}`, { method: 'PUT', body: JSON.stringify(stat) }),
   adminDrops: (query = '') => request(`/admin/drops?q=${encodeURIComponent(query)}`),
+  adminNpcs: () => request('/admin/npcs'),
+  adminNpc: (npcId) => request(`/admin/npcs/${npcId}`),
+  saveAdminNpcShop: (npcId, items) => request(`/admin/npcs/${npcId}/shop`, { method: 'PUT', body: JSON.stringify({ items }) }),
+  saveAdminItemPrice: (itemIndex, price) => request(`/admin/item-prices/${itemIndex}`, { method: 'PUT', body: JSON.stringify({ price }) }),
+  adminItemPrices: () => request('/admin/item-prices'),
+  adminItemCatalog: () => request('/admin/item-catalog'),
   adminAccounts: (query = '') => request(`/admin/accounts?q=${encodeURIComponent(query)}`),
   adminAccountAction: (accountId, action) => request(`/admin/accounts/${accountId}/moderation`, { method: 'POST', body: JSON.stringify({ action }) }),
 }

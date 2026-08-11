@@ -18,6 +18,17 @@ const (
 	wandererBagDuration = 30 * 24 * time.Hour
 )
 
+var universalWandererBagExpiry = time.Date(2300, time.January, 1, 0, 0, 0, 0, time.UTC).Unix()
+
+// grantUniversalWandererBags reserves both marker slots for the server-wide
+// inventory policy. They are metadata slots, never normal player inventory
+// space, and unlock all 60 usable Carry positions through 1 January 2300.
+func grantUniversalWandererBags(carry *[world.MaxCarry]world.Item) {
+	for _, slot := range [...]int{wandererBagSlot1, wandererBagSlot2} {
+		carry[slot] = world.Item{Index: itemWandererBag, ExpiresAt: universalWandererBagExpiry}
+	}
+}
+
 func activeCarryLimit(e *world.Entity) int {
 	if e == nil {
 		return 0

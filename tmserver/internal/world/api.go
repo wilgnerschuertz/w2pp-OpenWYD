@@ -97,7 +97,9 @@ func (w *World) SpawnMobAt(sp MobSpawn) int {
 	template, x, y := sp.Template, sp.X, sp.Y
 	b := protocol.ParseMobBasics(template)
 	if w.cfg.DisableMonsters && b.Merchant == 0 && !nonCombatNPC(b.Merchant, b.Clan, x, y) {
-		return -1
+		if _, allowed := w.cfg.AllowedMonsterTemplates[sp.TemplateName]; !allowed {
+			return -1
+		}
 	}
 	id := -1
 	for i := MaxUser; i < MaxMob; i++ {

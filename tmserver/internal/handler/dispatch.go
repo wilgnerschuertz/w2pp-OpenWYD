@@ -175,6 +175,7 @@ type Dispatcher struct {
 	liveRulePolling bool
 	heights         *content.Grid    // baked walkability grid (mob pathfinding)
 	now             func() time.Time // wall clock for calendar-gated guild ops
+	coveiroClosedAt time.Time        // wall-clock minute most recently closed (loop-only)
 	tickCount       int              // loop-only tick counter (affect sweep phase)
 	pulseCount      int              // every visual-AI pulse
 	ticksPerSecond  int

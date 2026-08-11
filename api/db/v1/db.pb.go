@@ -5692,6 +5692,7 @@ type MobDropRule struct {
 	Effv3         int32                  `protobuf:"varint,9,opt,name=effv3,proto3" json:"effv3,omitempty"`
 	RateDivisor   int32                  `protobuf:"varint,10,opt,name=rate_divisor,json=rateDivisor,proto3" json:"rate_divisor,omitempty"`
 	Enabled       bool                   `protobuf:"varint,11,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	ChanceBps     int32                  `protobuf:"varint,12,opt,name=chance_bps,json=chanceBps,proto3" json:"chance_bps,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -5801,6 +5802,13 @@ func (x *MobDropRule) GetEnabled() bool {
 		return x.Enabled
 	}
 	return false
+}
+
+func (x *MobDropRule) GetChanceBps() int32 {
+	if x != nil {
+		return x.ChanceBps
+	}
+	return 0
 }
 
 type ListMobBehaviorRulesRequest struct {
@@ -7837,7 +7845,7 @@ const file_api_db_v1_db_proto_rawDesc = "" +
 	"\x04name\x18\x15 \x01(\tR\x04name\"\x19\n" +
 	"\x17ListMobDropRulesRequest\"D\n" +
 	"\x18ListMobDropRulesResponse\x12(\n" +
-	"\x05rules\x18\x01 \x03(\v2\x12.db.v1.MobDropRuleR\x05rules\"\xa0\x02\n" +
+	"\x05rules\x18\x01 \x03(\v2\x12.db.v1.MobDropRuleR\x05rules\"\xbf\x02\n" +
 	"\vMobDropRule\x12#\n" +
 	"\rtemplate_name\x18\x01 \x01(\tR\ftemplateName\x12\x12\n" +
 	"\x04slot\x18\x02 \x01(\x05R\x04slot\x12\x1d\n" +
@@ -7851,7 +7859,9 @@ const file_api_db_v1_db_proto_rawDesc = "" +
 	"\x05effv3\x18\t \x01(\x05R\x05effv3\x12!\n" +
 	"\frate_divisor\x18\n" +
 	" \x01(\x05R\vrateDivisor\x12\x18\n" +
-	"\aenabled\x18\v \x01(\bR\aenabled\"\x1d\n" +
+	"\aenabled\x18\v \x01(\bR\aenabled\x12\x1d\n" +
+	"\n" +
+	"chance_bps\x18\f \x01(\x05R\tchanceBps\"\x1d\n" +
 	"\x1bListMobBehaviorRulesRequest\"L\n" +
 	"\x1cListMobBehaviorRulesResponse\x12,\n" +
 	"\x05rules\x18\x01 \x03(\v2\x16.db.v1.MobBehaviorRuleR\x05rules\"\xea\x01\n" +

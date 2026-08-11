@@ -45,10 +45,10 @@ func (c *MobDropSource) Fetch(ctx context.Context) (map[string][]world.DropRule,
 	}
 	out := make(map[string][]world.DropRule)
 	for _, r := range resp.GetRules() {
-		if !r.GetEnabled() || r.GetRateDivisor() <= 0 || r.GetItemIndex() <= 0 {
+		if !r.GetEnabled() || r.GetChanceBps() <= 0 || r.GetItemIndex() <= 0 {
 			continue
 		}
-		out[r.GetTemplateName()] = append(out[r.GetTemplateName()], world.DropRule{RateDivisor: r.GetRateDivisor(), Item: world.Item{Index: int16(r.GetItemIndex()), Effects: [3]world.Effect{{Effect: uint8(r.GetEff1()), Value: uint8(r.GetEffv1())}, {Effect: uint8(r.GetEff2()), Value: uint8(r.GetEffv2())}, {Effect: uint8(r.GetEff3()), Value: uint8(r.GetEffv3())}}}})
+		out[r.GetTemplateName()] = append(out[r.GetTemplateName()], world.DropRule{RateDivisor: r.GetRateDivisor(), ChanceBPS: r.GetChanceBps(), Item: world.Item{Index: int16(r.GetItemIndex()), Effects: [3]world.Effect{{Effect: uint8(r.GetEff1()), Value: uint8(r.GetEffv1())}, {Effect: uint8(r.GetEff2()), Value: uint8(r.GetEffv2())}, {Effect: uint8(r.GetEff3()), Value: uint8(r.GetEffv3())}}}})
 	}
 	return out, nil
 }

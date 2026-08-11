@@ -172,6 +172,61 @@ app.get('/api/admin/drops', requireAdmin, async (req, res) => {
   catch { res.status(502).json({ error: 'Não foi possível consultar os drops.' }) }
 })
 
+app.get('/api/admin/npcs', requireAdmin, async (req, res) => {
+  try {
+    const reply = await rpc(npcAdminClient, 'listNpcs', { moderatorId: req.session.accountId })
+    if (reply.result !== 'ADMIN_RESULT_OK') { res.status(400).json({ error: 'Consulta recusada pelo servidor.' }); return }
+    res.json({ npcs: reply.npcs || [] })
+  } catch { res.status(502).json({ error: 'Não foi possível listar os NPCs.' }) }
+})
+
+app.get('/api/admin/npcs/:npcId', requireAdmin, async (req, res) => {
+  const npcId = Number(req.params.npcId)
+  if (!Number.isSafeInteger(npcId) || npcId <= 0) { res.status(400).json({ error: 'NPC inválido.' }); return }
+  try {
+    const reply = await rpc(npcAdminClient, 'getNpc', { moderatorId: req.session.accountId, npcId })
+    if (reply.result !== 'ADMIN_RESULT_OK') { res.status(400).json({ error: 'NPC não encontrado.' }); return }
+    res.json({ npc: reply.npc })
+  } catch { res.status(502).json({ error: 'Não foi possível carregar a loja.' }) }
+})
+
+app.put('/api/admin/npcs/:npcId/shop', requireAdmin, async (req, res) => {
+  const npcId = Number(req.params.npcId)
+  if (!Number.isSafeInteger(npcId) || npcId <= 0 || !Array.isArray(req.body.items)) { res.status(400).json({ error: 'Loja inválida.' }); return }
+  try {
+    const reply = await rpc(npcAdminClient, 'setNpcShop', { moderatorId: req.session.accountId, npcId, items: req.body.items })
+    if (reply.result !== 'ADMIN_RESULT_OK') { res.status(400).json({ error: 'Alteração recusada pelo servidor.' }); return }
+    res.json({ result: reply.result })
+  } catch { res.status(502).json({ error: 'Não foi possível publicar a loja.' }) }
+})
+
+app.put('/api/admin/item-prices/:itemIndex', requireAdmin, async (req, res) => {
+  const itemIndex = Number(req.params.itemIndex)
+  const price = Number(req.body.price)
+  if (!Number.isSafeInteger(itemIndex) || itemIndex <= 0 || !Number.isSafeInteger(price) || price < 0) { res.status(400).json({ error: 'Item ou preço inválido.' }); return }
+  try {
+    const reply = await rpc(npcAdminClient, 'setItemPrice', { moderatorId: req.session.accountId, itemIndex, price })
+    if (reply.result !== 'ADMIN_RESULT_OK') { res.status(400).json({ error: 'Preço recusado pelo servidor.' }); return }
+    res.json({ result: reply.result })
+  } catch { res.status(502).json({ error: 'Não foi possível atualizar o preço.' }) }
+})
+
+app.get('/api/admin/item-prices', requireAdmin, async (req, res) => {
+  try {
+    const reply = await rpc(npcAdminClient, 'listItemPrices', { moderatorId: req.session.accountId })
+    if (reply.result !== 'ADMIN_RESULT_OK') { res.status(400).json({ error: 'Consulta recusada pelo servidor.' }); return }
+    res.json({ prices: reply.prices || [] })
+  } catch { res.status(502).json({ error: 'Não foi possível carregar os preços.' }) }
+})
+
+app.get('/api/admin/item-catalog', requireAdmin, async (req, res) => {
+  try {
+    const reply = await rpc(npcAdminClient, 'listItemCatalog', { moderatorId: req.session.accountId })
+    if (reply.result !== 'ADMIN_RESULT_OK') { res.status(400).json({ error: 'Consulta recusada pelo servidor.' }); return }
+    res.json({ items: reply.items || [] })
+  } catch { res.status(502).json({ error: 'Não foi possível carregar o catálogo de itens.' }) }
+})
+
 app.get('/api/admin/accounts', requireAdmin, async (req, res) => {
   try {
     const reply = await rpc(moderationClient, 'listModerationAccounts', { moderatorId: req.session.accountId, query: req.query.q || '' })
@@ -193,7 +248,7 @@ app.post('/api/admin/accounts/:accountId/moderation', requireAdmin, async (req, 
   } catch { res.status(502).json({ error: 'NÃ£o foi possÃ­vel atualizar o bloqueio da conta.' }) }
 })
 
-app.use(express.static(staticDir))
+app.use(express.static(staticDir, { setHeaders(res, file) { if (file.endsWith('index.html')) res.setHeader('Cache-Control', 'no-store') } }))
 app.get(/.*/, (_req, res) => res.sendFile(path.join(staticDir, 'index.html')))
 
 app.listen(port, host, () => {

@@ -114,6 +114,9 @@ type Config struct {
 	// DisableMonsters keeps non-combat NPCs available but rejects combat-monster
 	// spawns. It is a reversible runtime gate for staged balance rollouts.
 	DisableMonsters bool
+	// AllowedMonsterTemplates is the optional exception list for DisableMonsters.
+	// It supports focused content tests without opening every combat generator.
+	AllowedMonsterTemplates map[string]struct{}
 
 	// StatusFile is the path to the channel-status page (serv00.htm) the client
 	// fetches over HTTP before opening the CPSock game connection. When set, the

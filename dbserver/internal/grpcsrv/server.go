@@ -445,7 +445,7 @@ func (s *Server) CreateCharacter(ctx context.Context, req *dbv1.CreateCharacterR
 			starterRefinedItem(starterPantsSlot, itemAcolchoadoLegs),
 			starterRefinedItem(starterGlovesSlot, itemAcolchoadoGloves),
 			starterRefinedItem(starterBootsSlot, itemAcolchoadoBoots),
-			{Slot: starterWeaponSlot, Index: itemArcoCaveira, Eff1: efSanc, EffV1: 9, Eff2: efDamage, EffV2: 30},
+			{Slot: starterWeaponSlot, Index: itemArcoCaveira, Eff1: efSanc, EffV1: 9},
 		}
 	}
 	id, err := s.store.CreateCharacter(ctx, req.GetAccountId(), ch)

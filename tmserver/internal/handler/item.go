@@ -164,13 +164,20 @@ func (d *Dispatcher) deleteItem(w *world.World, s *world.Session, _ protocol.Hea
 // 2390..2419 range (dusts Vol 4/5 — the hot case, feeds refino, issue #103).
 func isSplittable(index int16) bool {
 	switch index {
-	case 412, 413, 414, 416, 419, 420:
+	case 412, 413, 414, 416, 419, 420, itemWisdomBox:
 		return true
 	}
 	return index >= 2390 && index <= 2419
 }
 
 const maxStackAmount = 120
+
+func stackLimit(index int16) int {
+	if index == itemWisdomBox {
+		return wisdomBoxStackLimit
+	}
+	return maxStackAmount
+}
 
 // setItemAmount writes n into the item's EF_AMOUNT effect slot (mirrors
 // BASE_SetItemAmount): reuse an existing EF_AMOUNT effect, else claim the first
@@ -200,14 +207,15 @@ func tryMergeItemStacks(src, dst *world.Item) bool {
 	if srcAmount <= 0 || dstAmount <= 0 {
 		return true
 	}
-	if dstAmount >= maxStackAmount {
+	limit := stackLimit(dst.Index)
+	if dstAmount >= limit {
 		return true
 	}
 	if !canWriteItemAmount(*dst) {
 		return true
 	}
 	move := srcAmount
-	if space := maxStackAmount - dstAmount; move > space {
+	if space := limit - dstAmount; move > space {
 		move = space
 	}
 	if move < srcAmount && !canWriteItemAmount(*src) {
@@ -284,7 +292,7 @@ func (d *Dispatcher) splitItem(w *world.World, s *world.Session, _ protocol.Head
 	if !carrySlotAccessible(e, slot) {
 		return
 	}
-	if num <= 0 || num >= maxStackAmount {
+	if num <= 0 || num >= stackLimit(e.Carry[slot].Index) {
 		return
 	}
 	src := &e.Carry[slot]
@@ -563,6 +571,7 @@ func (d *Dispatcher) useQuest256Ticket(w *world.World, s *world.Session, e *worl
 	}
 	if e.Level < step.minLevel || e.Level >= step.maxLevel {
 		d.notify(w, s, NoticeReqNotMet)
+		d.sendPlayerText(w, s, "Seu nivel nao permite entrar nesta quest.")
 		w.Send(s, protocol.MsgSendItem, protocol.EncodeSendItemBody(protocol.ItemPlaceCarry, src, itemToSel(e.Carry[src])))
 		return true
 	}
@@ -1645,6 +1654,7 @@ const (
 	efItemLevel  = 87
 	efMobType    = 112
 	efRunSpeed   = 29 // EF_RUNSPEED: boots' bonus to the move-speed (low) nibble of AttackRun
+	efAttSpeed   = 30 // EF_ATTSPEED: equipment attack-speed percentage bonus
 
 	// baseAttackRun is the class templates' base speed byte (run<<4 | move) = 82
 	// (run 5, move 2). UNVERIFIED: per-state speed curves are not reproduced.
@@ -1782,8 +1792,16 @@ func (d *Dispatcher) itemResist(it world.Item, i int) int32 {
 // a SEPARATE field from CurrentScore.Damage, added at hit/display time, so it is
 // not in e.Damage.
 func (d *Dispatcher) weaponDamage(e *world.Entity) int32 {
-	w1 := d.itemBaseDamage(e.Equip[weaponSlotR]) + itemInstanceDamage(e.Equip[weaponSlotR])
-	w2 := d.itemBaseDamage(e.Equip[weaponSlotL]) + itemInstanceDamage(e.Equip[weaponSlotL])
+	weapon := func(it world.Item) int32 {
+		base := d.itemBaseDamage(it)
+		if base != 0 {
+			// EF_DAMAGE from ItemList is the unrefined value; +9 is x1.9.
+			base = base * int32(itemSanc(it)+10) / 10
+		}
+		return base + itemInstanceDamage(it)
+	}
+	w1 := weapon(e.Equip[weaponSlotR])
+	w2 := weapon(e.Equip[weaponSlotL])
 	if w1 < w2 {
 		w1, w2 = w2, w1
 	}
@@ -1795,14 +1813,6 @@ func (d *Dispatcher) weaponDamage(e *world.Entity) int32 {
 		offhandDivisor = 1 // HT Pericia do Cacador: off-hand contributes at full EF_DAMAGE.
 	}
 	dmg := w1 + w2/offhandDivisor
-	for _, slot := range [2]int{weaponSlotR, weaponSlotL} {
-		it := e.Equip[slot]
-		if !it.Empty() && itemInstanceDamage(it) == 0 && itemSanc(it) >= refineThreshold {
-			if pos := d.itemPos[int(it.Index)]; pos == nPosWeapon1 || pos == nPosWeapon2 {
-				dmg += 40
-			}
-		}
-	}
 	return dmg
 }
 
@@ -1825,12 +1835,12 @@ func itemInstanceDamage(it world.Item) int32 {
 // EF_HPADD/EF_MPADD are accumulated separately (hpAddPct/mpAddPct) and applied at READ
 // time, never baked here — so the stored score stays flat (captura §E).
 type equipBonus struct {
-	str, intel, dex, con int16
-	special              [4]int16
-	ac, damage           int32
-	maxHP, maxMP         int32
-	hpAddPct, mpAddPct   int32
-	runSpeed             int32
+	str, intel, dex, con  int16
+	special               [4]int16
+	ac, damage            int32
+	maxHP, maxMP          int32
+	hpAddPct, mpAddPct    int32
+	runSpeed, attackSpeed int32
 	// criticalRaw is the pre-/4 EF_CRITICAL sum over the equipment
 	// (BASE_GetMobAbility(EF_CRITICAL), Basedef.cpp:3209) — see itemCritical.
 	criticalRaw int32
@@ -1902,6 +1912,8 @@ func (d *Dispatcher) equipBonus(e *world.Entity) equipBonus {
 			b.mpAddPct += val
 		case efRunSpeed:
 			b.runSpeed += val
+		case efAttSpeed:
+			b.attackSpeed += val
 		}
 	}
 	for slot := range e.Equip {
@@ -1933,7 +1945,14 @@ func (d *Dispatcher) equipBonus(e *world.Entity) equipBonus {
 		nUnique := d.itemUnique[int(it.Index)]
 		dmgJewel := nUnique >= 41 && nUnique <= 50
 		for _, be := range d.itemEffects[int(it.Index)] { // catalog base effects
-			add(be.Eff, int32(be.Val), weaponSlot, dmgJewel, offHand)
+			value := int32(be.Val)
+			if be.Eff == efAttSpeed {
+				// ItemList encodes the weapon's base attack-speed percent in
+				// tenths (1 means 10%). Like weapon EF_DAMAGE, its catalog
+				// value scales by the refine level: +1 = 11%, +9 = 19%.
+				value = value * 10 * int32(itemSanc(it)+10) / 10
+			}
+			add(be.Eff, value, weaponSlot, dmgJewel, offHand)
 		}
 		for _, ef := range it.Effects { // per-item instance refines/divines
 			add(ef.Effect, int32(ef.Value), weaponSlot, dmgJewel, offHand)
@@ -2018,6 +2037,7 @@ func (d *Dispatcher) refreshScore(e *world.Entity) {
 	e.HpAddPct = b.hpAddPct
 	e.MpAddPct = b.mpAddPct
 	e.RunSpeedBonus = b.runSpeed
+	e.AttackSpeedBonus = b.attackSpeed
 	// Critical is derived ENTIRELY from equipment on every refresh — there is no
 	// BaseCritical to add, and no subtraction in deriveBaseScore, because the legacy has
 	// no base term either (Basedef.cpp:3209). The /4 divides the SUM, not each item. Mobs
@@ -2026,7 +2046,7 @@ func (d *Dispatcher) refreshScore(e *world.Entity) {
 	// guard. The clamp is re-applied in effectiveCritical after the skill/affect terms.
 	// (The low clamp is belt-and-braces: no catalog row carries negative crit, but a
 	// bare uint8 conversion would wrap one into a near-guaranteed crit.)
-	e.Critical = uint8(min(max(b.criticalRaw/4, 0), 255))
+	e.Critical = uint8(min(max(b.criticalRaw/4, 0), criticalCap))
 	// Magic gets the (sum+1)/4 scaling over mount + ordinary-equipment magic combined
 	// (equipBonus.magicRaw) and keeps a BaseMagic term since it IS persisted. Parry
 	// (evasion) and each Resist are derived ENTIRELY from equipment on every refresh,
@@ -2132,7 +2152,7 @@ func (d *Dispatcher) computeScore(e *world.Entity) protocol.ScoreData {
 		})
 	}
 	for i := range sc.Resist {
-		sc.Resist[i] = int8(e.Resist[i] + e.AffResist[i])
+		sc.Resist[i] = int8(effectiveResist(e, i))
 	}
 	return sc
 }
@@ -2177,7 +2197,14 @@ func attackRunOf(e *world.Entity) uint8 {
 // this separate from AttackRun: the wire field has a four-bit attack component
 // and can only display up to 150%, while combat rules can use higher values.
 func effectiveAttackSpeed(e *world.Entity) int32 {
-	return int32(baseAttackRun>>4)*10 + e.AffAttackSpeed
+	// The client display includes the same DEX/16 term: Devvvv's live score
+	// (DEX 590, equipment 151) renders as 237 = 50 + 151 + floor(590/16).
+	// Keep the combat threshold on this displayed/effective value as well.
+	dexBonus := int32(0)
+	if world.IsPlayer(e.ID) {
+		dexBonus = int32(effectiveDex(e)) / 16
+	}
+	return int32(baseAttackRun>>4)*10 + dexBonus + e.AttackSpeedBonus + e.AffAttackSpeed
 }
 
 // sendScore publishes the recomputed CurrentScore (_MSG_UpdateScore) to the player

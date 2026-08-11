@@ -1033,6 +1033,13 @@ func TestQuest256TicketInvalidLevelDoesNotConsume(t *testing.T) {
 	if code := noticeCode(t, expect(t, c, protocol.MsgMessageBoxOk)); code != NoticeReqNotMet {
 		t.Fatalf("invalid-level notice = %d, want NoticeReqNotMet", code)
 	}
+	panel := expect(t, c, protocol.MsgMessagePanel)
+	if got := string(panel[:len("Seu nivel nao permite entrar nesta quest.")]); got != "Seu nivel nao permite entrar nesta quest." {
+		t.Fatalf("invalid-level panel = %q", got)
+	}
+	if got := cstr(expect(t, c, protocol.MsgMessageChat)); got != "Seu nivel nao permite entrar nesta quest." {
+		t.Fatalf("invalid-level chat = %q", got)
+	}
 	item := expect(t, c, protocol.MsgSendItem)
 	if slot, idx := le16(item[2:4]), le16(item[4:6]); slot != 0 || idx != 4038 {
 		t.Fatalf("invalid-level item slot=%d idx=%d, want ticket kept", slot, idx)
@@ -1064,6 +1071,7 @@ func TestQuest256TicketSecondUseOnEmptySlotIsNoop(t *testing.T) {
 		t.Fatalf("first consume idx=%d, want slot cleared", idx)
 	}
 	expectAction(t, c)
+	expect(t, c, protocol.MsgStartTime)
 
 	send(t, c, protocol.MsgUseItem, body.Encode())
 	if ty, _, ok := readMaybe(t, c); ok {

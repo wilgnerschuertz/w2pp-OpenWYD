@@ -339,6 +339,7 @@ type MobDropRule struct {
 	Eff2, EffV2  uint8
 	Eff3, EffV3  uint8
 	RateDivisor  int32
+	ChanceBPS    int32
 	Enabled      bool
 }
 

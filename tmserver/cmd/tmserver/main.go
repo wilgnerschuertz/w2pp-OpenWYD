@@ -119,6 +119,7 @@ func run(logger *slog.Logger) error {
 	npcEditing := flag.Bool("npc-editing", envBool("W2PP_NPC_EDITING", false), "enable the moderator NPC-editing overlay (npc-editing-plan.md); needs -dbserver and -content. OFF by default: turn it on only after `dbserver import-npcs` has seeded npc_definition, else DB-managed merchant NPCs would be skipped from NPCGener.txt with nothing to replace them")
 	mobStatEditing := flag.Bool("mob-stat-editing", envBool("W2PP_MOB_STAT_EDITING", true), "load mob/NPC base attributes from PostgreSQL; needs -dbserver and -content. Applied once at boot, so publishing a change requires a tmServer restart")
 	monstersEnabled := flag.Bool("monsters-enabled", envBool("W2PP_MONSTERS_ENABLED", true), "spawn combat monsters (false keeps NPCs and disables monster spawns for staged balancing)")
+	monsterAllowlist := flag.String("monster-allowlist", os.Getenv("W2PP_MONSTER_ALLOWLIST"), "comma-separated combat template names allowed while monsters are disabled")
 	autoSaveSeconds := flag.Int("autosave-seconds", envInt("W2PP_AUTOSAVE_SECONDS", 30), "persist each in-play character to PostgreSQL at this interval (seconds; 0 uses 30)")
 	mobTick := flag.Duration("mob-tick", envDuration("W2PP_MOB_TICK", world.DefaultMobTick), "mob AI simulation cadence (must divide one second exactly; e.g. 200ms)")
 	defStatusAddr := os.Getenv("W2PP_STATUS_ADDR")
@@ -493,13 +494,14 @@ func run(logger *slog.Logger) error {
 		EventRNGSeed:    eventSeed,
 	})
 	w := world.New(world.Config{
-		RejectChecksum:  *rejectChecksum,
-		MaxMsgPerSec:    *maxMsgPerSec,
-		MsgBurst:        *msgBurst,
-		StatusFile:      statusFile,
-		ItemRanges:      itemRanges,
-		LogSends:        *logSends,
-		DisableMonsters: !*monstersEnabled,
+		RejectChecksum:          *rejectChecksum,
+		MaxMsgPerSec:            *maxMsgPerSec,
+		MsgBurst:                *msgBurst,
+		StatusFile:              statusFile,
+		ItemRanges:              itemRanges,
+		LogSends:                *logSends,
+		DisableMonsters:         !*monstersEnabled,
+		AllowedMonsterTemplates: templateSet(*monsterAllowlist),
 	}, logger, persist, dispatch.Handle)
 	// Mob-AI pulse: monsters acquire/chase/melee nearby players each tick (mobai.go).
 	w.SetTickHandler(*mobTick, dispatch.Tick)
@@ -560,6 +562,19 @@ func run(logger *slog.Logger) error {
 	logger.Info("tmserver listening", "addr", *addr, "mtls", *tlsCert != "")
 
 	return w.Serve(ctx, ln)
+}
+
+func templateSet(raw string) map[string]struct{} {
+	if raw == "" {
+		return nil
+	}
+	set := make(map[string]struct{})
+	for _, name := range strings.Split(raw, ",") {
+		if name = strings.TrimSpace(name); name != "" {
+			set[name] = struct{}{}
+		}
+	}
+	return set
 }
 
 // spawnNPCs parses NPCGener.txt, registers every block as a world.Generator

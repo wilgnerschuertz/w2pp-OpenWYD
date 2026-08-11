@@ -379,8 +379,8 @@ func TestCreateCharacterHTStarterPackage(t *testing.T) {
 		}
 	}
 	weapon := ch.Equip[len(ch.Equip)-1]
-	if weapon.Eff2 != efDamage || weapon.EffV2 != 30 {
-		t.Fatalf("HT starter weapon = %+v, want +30 EF_DAMAGE bonus", weapon)
+	if weapon.Eff2 != 0 || weapon.EffV2 != 0 {
+		t.Fatalf("HT starter weapon = %+v, want no synthetic EF_DAMAGE bonus", weapon)
 	}
 }
 

@@ -314,6 +314,9 @@ type Entity struct {
 	// refreshScore and applied at read time by handler.attackRunOf to the move-speed
 	// (low) nibble of AttackRun.
 	RunSpeedBonus int32
+	// AttackSpeedBonus is the summed EF_ATTSPEED from equipped gear. It is kept
+	// separate from temporary affects because affect recalculation resets AffAttackSpeed.
+	AttackSpeedBonus int32
 
 	// Affect holds the active buffs/debuffs (STRUCT_AFFECT[32]). DivineEnd is the
 	// wall-clock (Unix seconds) deadline of the Divine buff — the source of truth for
@@ -381,6 +384,7 @@ type Entity struct {
 type DropRule struct {
 	Item        Item
 	RateDivisor int32
+	ChanceBPS   int32
 }
 
 // BehaviorRule is the immutable per-instance AI tuning captured at spawn.

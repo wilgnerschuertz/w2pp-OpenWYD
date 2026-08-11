@@ -223,6 +223,12 @@ func (d *Dispatcher) quest256NPC(w *world.World, s *world.Session, e, npc *world
 	if stepIndex < 0 || stepIndex >= len(quest256Steps) {
 		return
 	}
+	step := quest256Steps[stepIndex]
+	if e.Level < step.minLevel || e.Level >= step.maxLevel {
+		d.notify(w, s, NoticeReqNotMet)
+		d.sendNPCText(w, s, npc, "Seu nivel nao permite entrar nesta quest.")
+		return
+	}
 	wantTicket := int16(4038 + stepIndex)
 	for slot := 0; slot < len(e.Carry); slot++ {
 		if !carrySlotAccessible(e, slot) || e.Carry[slot].Index != wantTicket {
@@ -735,6 +741,9 @@ func (d *Dispatcher) masterGriff(w *world.World, s *world.Session, _ protocol.He
 func (d *Dispatcher) teleportQuest256Step(w *world.World, s *world.Session, e *world.Entity, step quest256Step) {
 	e.QuestFlag = step.flag
 	d.doTeleport(w, s, step.x+int16(w.Rand().Intn(5)-3), step.y+int16(w.Rand().Intn(5)-3))
+	if step.flag == quest256Steps[coveiroQuestStep].flag {
+		d.startCoveiroTimer(w, s)
+	}
 }
 
 func quest256StepForLevel(level int32) (quest256Step, bool) {

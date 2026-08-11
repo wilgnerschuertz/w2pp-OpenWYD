@@ -48,7 +48,7 @@ func (s *MobRuleConfigServer) ListMobDropRules(ctx context.Context, _ *dbv1.List
 	}
 	out := make([]*dbv1.MobDropRule, 0, len(rules))
 	for _, r := range rules {
-		out = append(out, &dbv1.MobDropRule{TemplateName: r.TemplateName, Slot: int32(r.Slot), ItemIndex: r.ItemIndex, Eff1: int32(r.Eff1), Effv1: int32(r.EffV1), Eff2: int32(r.Eff2), Effv2: int32(r.EffV2), Eff3: int32(r.Eff3), Effv3: int32(r.EffV3), RateDivisor: r.RateDivisor, Enabled: r.Enabled})
+		out = append(out, &dbv1.MobDropRule{TemplateName: r.TemplateName, Slot: int32(r.Slot), ItemIndex: r.ItemIndex, Eff1: int32(r.Eff1), Effv1: int32(r.EffV1), Eff2: int32(r.Eff2), Effv2: int32(r.EffV2), Eff3: int32(r.Eff3), Effv3: int32(r.EffV3), RateDivisor: r.RateDivisor, ChanceBps: r.ChanceBPS, Enabled: r.Enabled})
 	}
 	return &dbv1.ListMobDropRulesResponse{Rules: out}, nil
 }

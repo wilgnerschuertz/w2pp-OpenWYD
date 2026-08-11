@@ -7,51 +7,63 @@ import (
 	"github.com/jeanluca/w2pp-openwyd/tmserver/internal/world"
 )
 
-func TestHasDoubleMeleeHit(t *testing.T) {
+func TestAttackHitCount(t *testing.T) {
 	tests := []struct {
-		name string
-		id   int
-		aff  int32
-		want bool
+		name  string
+		id    int
+		aff   int32
+		equip int32
+		want  int
 	}{
-		{"198 percent does not split", 1, 148, false},
-		{"exactly 199 percent splits", 1, 149, true},
-		{"npc speed does not split", world.MaxUser, 500, false},
+		{"199 percent remains one hit", 1, 149, 0, 1},
+		{"200 percent sends two hits", 1, 150, 0, 2},
+		{"500 percent sends three hits", 1, 450, 0, 3},
+		{"2000 percent sends four hits", 1, 1950, 0, 4},
+		{"equipment speed counts", 1, 0, 150, 2},
+		{"npc speed remains one hit", world.MaxUser, 5000, 0, 1},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			e := &world.Entity{ID: tt.id, AffAttackSpeed: tt.aff}
-			if got := hasDoubleMeleeHit(e); got != tt.want {
-				t.Fatalf("hasDoubleMeleeHit() = %v, want %v", got, tt.want)
+			e := &world.Entity{ID: tt.id, AffAttackSpeed: tt.aff, AttackSpeedBonus: tt.equip}
+			if got := attackHitCount(e); got != tt.want {
+				t.Fatalf("attackHitCount() = %d, want %d", got, tt.want)
 			}
 		})
 	}
 }
 
-func TestSplitDamage(t *testing.T) {
-	tests := []struct {
-		damage        int
-		first, second int
-	}{
-		{0, 0, 0},
-		{1, 1, 0},
-		{1000, 500, 500},
-		{1001, 500, 501},
+func TestEffectiveAttackSpeedIncludesDexDisplayTerm(t *testing.T) {
+	e := &world.Entity{ID: 1, Dex: 590, AttackSpeedBonus: 151}
+	if got := effectiveAttackSpeed(e); got != 237 {
+		t.Fatalf("effectiveAttackSpeed() = %d, want 237", got)
 	}
+}
 
+func TestSplitDamageByAttackSpeedTier(t *testing.T) {
+	tests := []struct {
+		damage, count int
+		want          []int
+	}{
+		{100, 2, []int{50, 50}},
+		{100, 3, []int{34, 33, 33}},
+		{100, 4, []int{25, 25, 25, 25}},
+	}
 	for _, tt := range tests {
-		first, second := splitDamage(tt.damage)
-		if first != tt.first || second != tt.second {
-			t.Errorf("splitDamage(%d) = (%d, %d), want (%d, %d)", tt.damage, first, second, tt.first, tt.second)
+		got := splitDamage(tt.damage, tt.count)
+		if len(got) != len(tt.want) {
+			t.Fatalf("splitDamage(%d, %d) = %v, want %v", tt.damage, tt.count, got, tt.want)
 		}
-		if first+second != tt.damage {
-			t.Errorf("splitDamage(%d) total = %d, want %d", tt.damage, first+second, tt.damage)
+		for i := range got {
+			if got[i] != tt.want[i] {
+				t.Errorf("splitDamage(%d, %d) = %v, want %v", tt.damage, tt.count, got, tt.want)
+				break
+			}
 		}
 	}
 }
 
-func TestMeleeAt199AttackSpeedSendsTwoHalfDamageHits(t *testing.T) {
+func TestMeleeAt200AttackSpeedSendsTwoHalfDamageHits(t *testing.T) {
 	addr, stop, w := startServerSkillsMob(t, skillCombatDB(0))
 	defer stop()
 
@@ -59,8 +71,8 @@ func TestMeleeAt199AttackSpeedSendsTwoHalfDamageHits(t *testing.T) {
 	defer attacker.Close()
 
 	runInLoop(t, w, func() {
-		// Base speed is 50%, so the +149 bonus puts this character at 199%.
-		w.Entity(1).AffAttackSpeed = 149
+		// Base speed is 50%, so the +150 bonus puts this character at 200%.
+		w.Entity(1).AffAttackSpeed = 150
 	})
 
 	attackFrame(t, attacker, serverTime, world.MaxUser, 0)
@@ -85,7 +97,7 @@ func TestMeleeAt199AttackSpeedSendsTwoHalfDamageHits(t *testing.T) {
 		t.Fatalf("split hits = %v, want two positive damage values", hits)
 	}
 	if hits[0] > hits[1]+1 || hits[1] > hits[0]+1 {
-		t.Errorf("split hits = %v, want equal halves (at most one point apart)", hits)
+		t.Errorf("split hits = %v, want two equal halves (at most one point apart)", hits)
 	}
 	runInLoop(t, w, func() {
 		if got, want := w.Entity(world.MaxUser).HP, int32(50000)-hits[0]-hits[1]; got != want {

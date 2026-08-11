@@ -83,6 +83,9 @@ func (d *Dispatcher) buy(w *world.World, s *world.Session, _ protocol.Header, pa
 	price, ok := d.itemPrices[int(item.Index)]
 	if !ok || price < 0 || price > e.Coin {
 		d.log.Info("buy denied", "conn", s.Conn, "item", item.Index, "price", price, "gold", e.Coin)
+		if ok && price >= 0 && price > e.Coin {
+			d.sendPlayerText(w, s, "Gold insuficiente para comprar este item.")
+		}
 		return
 	}
 	e.Coin -= price

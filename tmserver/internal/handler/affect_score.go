@@ -308,10 +308,18 @@ func effectiveCritical(e *world.Entity) uint8 {
 	if v < 0 {
 		return 0
 	}
-	if v > 255 {
-		return 255
+	if v > criticalCap {
+		return criticalCap
 	}
 	return uint8(v)
+}
+
+// effectiveResist is the resistance used by both the score sent to the client
+// and skill mitigation. Equipment is capped during score refresh, but affects
+// are layered afterwards; cap the final value as well so no buff can bypass the
+// 100-point gameplay ceiling.
+func effectiveResist(e *world.Entity, kind int) int16 {
+	return clampResist(e.Resist[kind] + e.AffResist[kind])
 }
 
 // skillCriticalBonus is the class-skill crit bonus. The legacy grants the SAME formula to

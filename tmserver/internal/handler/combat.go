@@ -11,21 +11,15 @@ import (
 	"github.com/jeanluca/w2pp-openwyd/tmserver/internal/world"
 )
 
-// attackCadence is the minimum ms between attacks (handlers/_MSG_Attack.md §4):
-// ClientTick < LastAttackTick + 800 ⇒ AddCrackError(1,107).
-const attackCadence = 800
+// baseAttackCadence is the one-attack-per-second baseline. Faster attack-speed
+// tiers divide it so 200/500/2000% accept 2/3/4 attack packets per second.
+const baseAttackCadence = 1000
 
 // Per-target Dam sentinel values (_MSG_Attack.cpp:355): the client marks each
 // entry melee or skill; any other non-zero claimed damage is a crack.
 const (
 	damMelee = -2
 	damSkill = -1
-
-	// doubleHitAttackSpeed is the internal attack-speed percentage at which a
-	// normal attack is rendered as two equal hits. AttackRun cannot represent
-	// values above 150 because its high nibble is only four bits, so this rule
-	// must use the uncapped score value instead of the byte sent to the client.
-	doubleHitAttackSpeed = 199
 )
 
 // attack handles _MSG_Attack / _MSG_AttackOne / _MSG_AttackTwo (0x0367/039D/039E),
@@ -62,7 +56,7 @@ func (d *Dispatcher) attack(w *world.World, s *world.Session, h protocol.Header,
 	tick := h.ClientTick
 	if tick != protocol.SkipCheckTick {
 		last := int64(s.LastAttackTick)
-		if int64(tick) < last+attackCadence {
+		if int64(tick) < last+attackCadenceFor(e) {
 			w.AddCrackError(s, 1, 107) // too fast
 			return
 		}
@@ -137,9 +131,34 @@ func (d *Dispatcher) attack(w *world.World, s *world.Session, h protocol.Header,
 	// Server-authoritative attack power = CurrentScore.Damage + the equipped weapon's
 	// damage, with the Divine buff's +20% folded in (effectiveDamage).
 	atkDamage := int(d.effectiveDamage(e))
-	splitMeleeDamage := hasDoubleMeleeHit(e)
-	secondHitDamage := make([]int32, len(body.Dam))
-	hasSecondHit := false
+	hitCount := attackHitCount(e)
+	// A cast remains a single event. Only a plain physical attack is fanned out.
+	if skillIntent {
+		hitCount = 1
+	}
+	if e.Class == 3 {
+		claims := make([]int32, 0, len(body.Dam))
+		for _, entry := range body.Dam {
+			claims = append(claims, entry.Damage)
+		}
+		d.log.Info("huntress attack trace",
+			"conn", s.Conn,
+			"type", h.Type,
+			"skill_index", skillnum,
+			"motion", body.Motion,
+			"claims", claims,
+			"attack_speed", effectiveAttackSpeed(e),
+			"equipment_speed", e.AttackSpeedBonus,
+			"affect_speed", e.AffAttackSpeed,
+			"hit_count", hitCount,
+			"skill_intent", skillIntent,
+		)
+	}
+	hitDamages := make([][]int32, hitCount)
+	for hit := range hitDamages {
+		hitDamages[hit] = make([]int32, len(body.Dam))
+	}
+	hasExtraHits := false
 	doubleCritical := uint8(0)
 	doubleCriticalReady := false
 	var healExp int64
@@ -158,6 +177,13 @@ func (d *Dispatcher) attack(w *world.World, s *world.Session, h protocol.Header,
 		// instead of zeroing, or unknown encodings silently disable all player
 		// damage again (B12).
 		claim := body.Dam[i].Damage
+		// A zero Dam entry is an unused target slot. The 7662 client keeps the
+		// full 13-slot AttackOne buffer and fills only the active targets; treating
+		// those zeros as melee repeats the same target's damage several times.
+		if claim == 0 {
+			writeDamage(payload, i, 0)
+			continue
+		}
 		if claim != damMelee && claim != damSkill && claim != 0 {
 			d.log.Debug("attack: unexpected Dam claim (resolving as melee)",
 				"conn", s.Conn, "claim", claim, "skill", skillnum)
@@ -314,11 +340,12 @@ func (d *Dispatcher) attack(w *world.World, s *world.Session, h protocol.Header,
 			// or EXP (same exclusion as the Guilty-set gate above).
 			d.pvpKilled(w, e, target)
 		}
-		if splitMeleeDamage && !skillHit && dmg >= 2 {
-			first, second := splitDamage(dmg)
-			writeDamage(payload, i, int32(first))
-			secondHitDamage[i] = int32(second)
-			hasSecondHit = true
+		if hitCount > 1 && !skillHit && dmg > 0 {
+			for hit, part := range splitDamage(dmg, hitCount) {
+				hitDamages[hit][i] = int32(part)
+			}
+			hasExtraHits = true
+			writeDamage(payload, i, hitDamages[0][i])
 			continue
 		}
 		writeDamage(payload, i, int32(dmg))
@@ -349,23 +376,33 @@ func (d *Dispatcher) attack(w *world.World, s *world.Session, h protocol.Header,
 	// field/scene event. With HEADER.ID = the attacker conn the exp bar never moved.
 	// The original GridMulticast (around the target) includes the attacker, so we both
 	// echo to the attacker and send to the in-view players.
-	hdr := protocol.Header{Type: protocol.MsgAttack, ID: protocol.IDScene}
+	responseType := protocol.MsgAttack
+	if h.Type == protocol.MsgAttackOne && len(body.Dam) > 0 {
+		// The Huntress client emits AttackOne even though it reuses a 13-slot
+		// buffer on C→S. Echoing that padded buffer as MSG_Attack makes the client
+		// render its stale slots as extra hits. The S→C AttackOne format is one
+		// STRUCT_DAM only, so preserve the variant and trim to its wire size.
+		responseType = protocol.MsgAttackOne
+		payload = payload[:protocol.MsgAttackDamOffset+protocol.MsgAttackDamStride]
+	}
+	hdr := protocol.Header{Type: responseType, ID: protocol.IDScene}
 	w.SendTo(s, hdr, payload)
 	w.ForEachInView(s.Conn, func(vs *world.Session, _ *world.Entity) {
 		w.SendTo(vs, hdr, payload)
 	})
-	if hasSecondHit {
-		// The first packet already carries the first half. Send a distinct second
-		// frame so the legacy client displays a second damage number, while the
-		// authoritative state transition above remains a single resolved hit.
-		secondPayload := append([]byte(nil), payload...)
-		for i, dmg := range secondHitDamage {
-			writeDamage(secondPayload, i, dmg)
+	if hasExtraHits {
+		// AttackOne now carries exactly one target, so the client renders each
+		// reduced slice correctly without a delayed follow-up attack.
+		for hit := 1; hit < hitCount; hit++ {
+			hitPayload := append([]byte(nil), payload...)
+			for i, dmg := range hitDamages[hit] {
+				writeDamage(hitPayload, i, dmg)
+			}
+			w.SendTo(s, hdr, hitPayload)
+			w.ForEachInView(s.Conn, func(vs *world.Session, _ *world.Entity) {
+				w.SendTo(vs, hdr, hitPayload)
+			})
 		}
-		w.SendTo(s, hdr, secondPayload)
-		w.ForEachInView(s.Conn, func(vs *world.Session, _ *world.Entity) {
-			w.SendTo(vs, hdr, secondPayload)
-		})
 	}
 	for _, tid := range hpSyncTargets {
 		ts := w.Session(tid)
@@ -376,20 +413,43 @@ func (d *Dispatcher) attack(w *world.World, s *world.Session, h protocol.Header,
 	}
 }
 
-// hasDoubleMeleeHit reports whether a player reaches the 199% attack-speed
-// threshold. NPC speed stays governed by its template and never gets this rule.
-func hasDoubleMeleeHit(e *world.Entity) bool {
-	return world.IsPlayer(e.ID) && effectiveAttackSpeed(e) >= doubleHitAttackSpeed
+// attackHitCount returns the physical multi-hit tier. NPCs and normal-speed
+// players remain at one hit; the reduced slices preserve the original total.
+func attackHitCount(e *world.Entity) int {
+	if !world.IsPlayer(e.ID) {
+		return 1
+	}
+	switch speed := effectiveAttackSpeed(e); {
+	case speed >= 2000:
+		return 4
+	case speed >= 500:
+		return 3
+	case speed >= 200:
+		return 2
+	default:
+		return 1
+	}
 }
 
-// splitDamage divides one resolved damage value into two displayed hits while
-// preserving its total. Values below two cannot produce two positive hits.
-func splitDamage(damage int) (first, second int) {
-	if damage < 2 {
-		return damage, 0
+func attackCadenceFor(e *world.Entity) int64 {
+	return baseAttackCadence / int64(attackHitCount(e))
+}
+
+// splitDamage divides damage into count integer parts. The first parts receive
+// the remainder, so the displayed values add up exactly to the real damage.
+func splitDamage(damage, count int) []int {
+	parts := make([]int, count)
+	if count <= 0 {
+		return parts
 	}
-	first = damage / 2
-	return first, damage - first
+	base, remainder := damage/count, damage%count
+	for i := range parts {
+		parts[i] = base
+		if i < remainder {
+			parts[i]++
+		}
+	}
+	return parts
 }
 
 // castInfo is the resolved skill context for one attack packet.
@@ -656,7 +716,7 @@ func (d *Dispatcher) resolveSkillHit(w *world.World, e, target *world.Entity, ti
 		dmg := combat.SkillDamage(w.Rand(), raw, def, cast.master)
 		var resist [4]int16
 		for k := range resist {
-			resist[k] = target.Resist[k] + target.AffResist[k]
+			resist[k] = effectiveResist(target, k)
 		}
 		return combat.SkillResistScale(dmg, sp.InstanceType, resist, world.IsPlayer(tid))
 	case sp.InstanceType == 6:
