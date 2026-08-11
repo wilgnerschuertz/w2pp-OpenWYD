@@ -358,8 +358,8 @@ func TestCreateCharacterHTStarterPackage(t *testing.T) {
 		t.Fatalf("CreateCharacter: %v", err)
 	}
 	ch := fs.createdChar
-	if ch.Coin != 1_000_000 || ch.Str != 150 || ch.Dex != 150 || ch.Int != 150 || ch.Con != 150 || ch.ScoreBonus != 5 {
-		t.Fatalf("HT starter stats = %+v, want 1kk coin and 150 in every attribute", ch)
+	if ch.Coin != 1_000_000 || ch.Str != 25 || ch.Dex != 25 || ch.Int != 25 || ch.Con != 25 || ch.ScoreBonus != 250 {
+		t.Fatalf("HT starter stats = %+v, want 1kk coin, 25 in every attribute, and 250 points", ch)
 	}
 	if len(ch.Equip) != 7 {
 		t.Fatalf("HT starter equip = %+v, want HT body, Acolchoadas (A), and weapon", ch.Equip)
@@ -371,7 +371,7 @@ func TestCreateCharacterHTStarterPackage(t *testing.T) {
 		{starterBodySlot, itemHTBody}, {starterHatSlot, itemAcolchoadoHat},
 		{starterArmorSlot, itemAcolchoadoVest}, {starterPantsSlot, itemAcolchoadoLegs},
 		{starterGlovesSlot, itemAcolchoadoGloves}, {starterBootsSlot, itemAcolchoadoBoots},
-		{starterWeaponSlot, itemArcoCaveira},
+		{starterWeaponSlot, itemBow},
 	}
 	for i, item := range ch.Equip {
 		if item.Slot != want[i].slot || item.Index != want[i].index || item.Eff1 != efSanc || item.EffV1 != 9 {

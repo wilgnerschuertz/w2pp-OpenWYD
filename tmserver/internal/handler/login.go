@@ -127,10 +127,9 @@ func (d *Dispatcher) cargoWire(st *world.CargoState) (int32, [128]protocol.SelIt
 // selCharsFrom maps the dbServer character summaries to protocol.SelChar rows for
 // the byte-exact STRUCT_SELCHAR (MSG_CNFAccountLogin / MSG_CNFNewCharacter). The
 // summary carries the real score (gold, HP/MP, attributes) so the selection
-// screen previews each slot's actual character, not placeholders. Level is the
-// one exception: this client renders SelChar.Score.Level as one-based, so the
-// wire preview stores level-1 while the in-world CharacterLogin snapshot keeps
-// the authoritative level unchanged.
+// screen previews each slot's actual character, not placeholders. The client
+// already renders the persisted level convention correctly; subtracting one
+// here made the level-400 cap appear as 399 on character selection.
 func (d *Dispatcher) selCharsFrom(chars []world.CharSummary) []protocol.SelChar {
 	out := make([]protocol.SelChar, 0, len(chars))
 	for _, c := range chars {
@@ -162,5 +161,5 @@ func selCharWireLevel(level int) int32 {
 	if level <= 0 {
 		return 0
 	}
-	return int32(level - 1)
+	return int32(level)
 }

@@ -62,6 +62,9 @@ type Server struct {
 const (
 	classMasterArch      = 1
 	classMasterMortal    = 2
+	classTK              = 0
+	classFM              = 1
+	classBM              = 2
 	classHT              = 3
 	maxClass             = 4
 	starterBodySlot      = 0
@@ -71,7 +74,28 @@ const (
 	starterGlovesSlot    = 4
 	starterBootsSlot     = 5
 	starterWeaponSlot    = 6
+	itemTKBody           = 1
+	itemFMBody           = 11
+	itemBMBody           = 21
 	itemHTBody           = 31
+	itemDagger           = 861
+	itemBow              = 816
+	itemStaff            = 891
+	itemLeatherHat       = 1101
+	itemLeatherVest      = 1113
+	itemLeatherPants     = 1125
+	itemLeatherGloves    = 1137
+	itemLeatherBoots     = 1149
+	itemClothHat         = 1251
+	itemClothVest        = 1263
+	itemClothPants       = 1275
+	itemClothGloves      = 1287
+	itemClothBoots       = 1299
+	itemAnimalHat        = 1401
+	itemAnimalVest       = 1404
+	itemAnimalPants      = 1407
+	itemAnimalGloves     = 1410
+	itemAnimalBoots      = 1413
 	itemAcolchoadoHat    = 1553
 	itemAcolchoadoVest   = 1556
 	itemAcolchoadoLegs   = 1559
@@ -425,28 +449,17 @@ func (s *Server) CreateCharacter(ctx context.Context, req *dbv1.CreateCharacterR
 		SkillClass:  uint8(req.GetClass()),
 		ClassMaster: classMasterMortal,
 		Level:       1,
-		Str:         12, Int: 12, Dex: 12, Con: 12,
+		Str:         25, Int: 25, Dex: 25, Con: 25,
 		MaxHp: 100, Hp: 100, MaxMp: 100, Mp: 100,
 		Coin:  1000000,           // starting gold (so the shop is usable)
 		SaveX: 2096, SaveY: 2096, // matches the BaseMob template spawn
-		PKPoint: pkPointNeutral, // Pontos Caos: a fresh character starts clean (issue #210)
+		PKPoint:    pkPointNeutral, // Pontos Caos: a fresh character starts clean (issue #210)
+		ScoreBonus: 250,
 	}
-	if ch.Class == classHT {
-		// The body item is what makes the legacy client render the HT model. Equip
-		// the complete package because persisted empty gear overwrites BaseMob on login.
-		ch.Str, ch.Int, ch.Dex, ch.Con = 150, 150, 150, 150
-		// The four starter attributes are HT base attributes, not spent points.
-		// Level 1 still grants its normal five distributable score points.
-		ch.ScoreBonus = 5
-		ch.Equip = []domain.Item{
-			starterRefinedItem(starterBodySlot, itemHTBody),
-			starterRefinedItem(starterHatSlot, itemAcolchoadoHat),
-			starterRefinedItem(starterArmorSlot, itemAcolchoadoVest),
-			starterRefinedItem(starterPantsSlot, itemAcolchoadoLegs),
-			starterRefinedItem(starterGlovesSlot, itemAcolchoadoGloves),
-			starterRefinedItem(starterBootsSlot, itemAcolchoadoBoots),
-			{Slot: starterWeaponSlot, Index: itemArcoCaveira, Eff1: efSanc, EffV1: 9},
-		}
+	if equip, ok := starterEquipment(ch.Class); ok {
+		ch.Equip = equip
+	} else {
+		return &dbv1.CreateCharacterResponse{Ok: false}, nil
 	}
 	id, err := s.store.CreateCharacter(ctx, req.GetAccountId(), ch)
 	if isUniqueViolation(err) {
@@ -456,6 +469,23 @@ func (s *Server) CreateCharacter(ctx context.Context, req *dbv1.CreateCharacterR
 		return nil, status.Errorf(codes.Internal, "create character: %v", err)
 	}
 	return &dbv1.CreateCharacterResponse{Ok: true, CharacterId: id}, nil
+}
+
+func starterEquipment(class uint8) ([]domain.Item, bool) {
+	var body, hat, vest, pants, gloves, boots, weapon int16
+	switch class {
+	case classTK:
+		body, hat, vest, pants, gloves, boots, weapon = itemTKBody, itemLeatherHat, itemLeatherVest, itemLeatherPants, itemLeatherGloves, itemLeatherBoots, itemDagger
+	case classFM:
+		body, hat, vest, pants, gloves, boots, weapon = itemFMBody, itemClothHat, itemClothVest, itemClothPants, itemClothGloves, itemClothBoots, itemStaff
+	case classBM:
+		body, hat, vest, pants, gloves, boots, weapon = itemBMBody, itemAnimalHat, itemAnimalVest, itemAnimalPants, itemAnimalGloves, itemAnimalBoots, itemDagger
+	case classHT:
+		body, hat, vest, pants, gloves, boots, weapon = itemHTBody, itemAcolchoadoHat, itemAcolchoadoVest, itemAcolchoadoLegs, itemAcolchoadoGloves, itemAcolchoadoBoots, itemBow
+	default:
+		return nil, false
+	}
+	return []domain.Item{starterRefinedItem(starterBodySlot, body), starterRefinedItem(starterHatSlot, hat), starterRefinedItem(starterArmorSlot, vest), starterRefinedItem(starterPantsSlot, pants), starterRefinedItem(starterGlovesSlot, gloves), starterRefinedItem(starterBootsSlot, boots), starterRefinedItem(starterWeaponSlot, weapon)}, true
 }
 
 func starterRefinedItem(slot int, index int16) domain.Item {

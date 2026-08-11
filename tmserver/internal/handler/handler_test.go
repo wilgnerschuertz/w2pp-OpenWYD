@@ -619,8 +619,8 @@ func TestSelCharWireLevel(t *testing.T) {
 		want  int32
 	}{
 		{name: "zero", level: 0, want: 0},
-		{name: "one", level: 1, want: 0},
-		{name: "normal", level: 50, want: 49},
+		{name: "one", level: 1, want: 1},
+		{name: "normal", level: 50, want: 50},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

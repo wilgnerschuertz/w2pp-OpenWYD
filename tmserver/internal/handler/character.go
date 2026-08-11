@@ -357,7 +357,11 @@ func (d *Dispatcher) completeCharacterLogin(w *world.World, s *world.Session, st
 		// ScoreBonus is a derived value. Rebuilding it here corrects starter rows
 		// created before the HT 150/150/150/150 policy accounted for those values
 		// as class base rather than player-spent points.
-		e.ScoreBonus = uint16(level.ScoreBonus(e.Class, e.Level, e.BaseStr, e.BaseInt, e.BaseDex, e.BaseCon))
+		// The new-character package grants 250 distributable points at level 1.
+		// Keep that persisted grant instead of deriving it from legacy class bases.
+		if !(e.Level == 1 && st.ScoreBonus > 0 && e.BaseStr >= 25 && e.BaseInt >= 25 && e.BaseDex >= 25 && e.BaseCon >= 25) {
+			e.ScoreBonus = uint16(level.ScoreBonus(e.Class, e.Level, e.BaseStr, e.BaseInt, e.BaseDex, e.BaseCon))
+		}
 		// Re-apply a still-active Divine buff from the persisted deadline (the buff is
 		// read-time, so this doesn't affect the base just derived). Expired → dropped.
 		if st.DivineEnd > time.Now().Unix() {
