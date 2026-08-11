@@ -111,6 +111,10 @@ type Config struct {
 	// docs/migration/investigacao-freeze-cliente.md).
 	LogSends bool
 
+	// DisableMonsters keeps non-combat NPCs available but rejects combat-monster
+	// spawns. It is a reversible runtime gate for staged balance rollouts.
+	DisableMonsters bool
+
 	// StatusFile is the path to the channel-status page (serv00.htm) the client
 	// fetches over HTTP before opening the CPSock game connection. When set, the
 	// edge answers a "GET" probe with this file's contents; empty serves a

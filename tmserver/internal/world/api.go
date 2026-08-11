@@ -95,6 +95,10 @@ func (w *World) SpawnMob(template []byte, x, y int16) int {
 // via the tick).
 func (w *World) SpawnMobAt(sp MobSpawn) int {
 	template, x, y := sp.Template, sp.X, sp.Y
+	b := protocol.ParseMobBasics(template)
+	if w.cfg.DisableMonsters && b.Merchant == 0 && !nonCombatNPC(b.Merchant, b.Clan, x, y) {
+		return -1
+	}
 	id := -1
 	for i := MaxUser; i < MaxMob; i++ {
 		if w.entities[i] == nil {
@@ -105,7 +109,6 @@ func (w *World) SpawnMobAt(sp MobSpawn) int {
 	if id < 0 {
 		return -1
 	}
-	b := protocol.ParseMobBasics(template)
 	e := &Entity{
 		ID: id, Mode: MobIdle, Name: b.Name, Clan: b.Clan, Class: b.Class, Merchant: b.Merchant,
 		AttackRun: b.AttackRun,

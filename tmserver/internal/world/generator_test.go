@@ -23,6 +23,16 @@ func genMerchantTemplate(merchant uint8) []byte {
 	return b
 }
 
+func TestDisableMonstersRetainsNPCs(t *testing.T) {
+	w := New(Config{GridDim: 64, DisableMonsters: true}, slogDiscard(), nil, nil)
+	if id := w.SpawnMob(genMobTemplate(5), 100, 100); id != -1 {
+		t.Fatalf("combat monster id=%d, want disabled", id)
+	}
+	if id := w.SpawnMob(genMerchantTemplate(1), 100, 100); id < MaxUser {
+		t.Fatalf("merchant NPC id=%d, want a live NPC", id)
+	}
+}
+
 // TestGenerateMobGroup covers the GenerateMob port (Server.cpp:3442-3810):
 // group size, leader/follower linking, per-block population accounting
 // (including the leader-not-counted-in-the-clamp quirk) and the cap.

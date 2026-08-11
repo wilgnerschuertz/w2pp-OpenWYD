@@ -88,6 +88,8 @@ services:
       context: .
       args:
         SVC: tmserver
+    environment:
+      W2PP_MONSTERS_ENABLED: "false" # staged balancing: NPCs stay available; combat mobs are disabled
     command:
       - "-addr"
       - ":8281"
