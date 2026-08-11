@@ -943,11 +943,12 @@ func TestQuest256TicketNavigatesToNPC(t *testing.T) {
 
 			body := protocol.MsgUseItemBody{SourType: world.ItemPlaceCarry, SourPos: 0}
 			send(t, c, protocol.MsgUseItem, body.Encode())
+			expect(t, c, protocol.MsgSendItem)
 			action := expectAction(t, c)
 			if action.Effect != 1 {
 				t.Fatalf("ticket travel effect = %d, want 1", action.Effect)
 			}
-			if action.TargetX != tt.wantX || action.TargetY != tt.wantY {
+			if !inRange(action.TargetX, tt.wantX) || !inRange(action.TargetY, tt.wantY) {
 				t.Fatalf("ticket target = %d,%d, want NPC entrance %d,%d", action.TargetX, action.TargetY, tt.wantX, tt.wantY)
 			}
 		})
@@ -971,8 +972,9 @@ func TestQuest256TicketUsesDestinationCarryPacketForm(t *testing.T) {
 		DestType: world.ItemPlaceCarry, DestPos: 3,
 	}
 	send(t, c, protocol.MsgUseItem, body.Encode())
+	expect(t, c, protocol.MsgSendItem)
 	action := expectAction(t, c)
-	if action.TargetX != 2372 || action.TargetY != 2099 {
+	if !inRange(action.TargetX, 2372) || !inRange(action.TargetY, 2099) {
 		t.Fatalf("ticket target = %d,%d, want Coveiro entrance 2372,2099", action.TargetX, action.TargetY)
 	}
 }
@@ -984,6 +986,7 @@ func TestQuest256TicketDraggedToEquipActivatesTicket(t *testing.T) {
 	}{
 		{name: "carry to equip", srcPlace: world.ItemPlaceCarry, srcSlot: 0, dstPlace: world.ItemPlaceEquip, dstSlot: 0},
 		{name: "equip to carry client orientation", srcPlace: world.ItemPlaceEquip, srcSlot: 0, dstPlace: world.ItemPlaceCarry, dstSlot: 0},
+		{name: "carry to same carry client orientation", srcPlace: world.ItemPlaceCarry, srcSlot: 0, dstPlace: world.ItemPlaceCarry, dstSlot: 0},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			st := world.CharacterState{
@@ -997,15 +1000,16 @@ func TestQuest256TicketDraggedToEquipActivatesTicket(t *testing.T) {
 			defer c.Close()
 
 			tradeItemFrame(t, c, tt.srcPlace, tt.srcSlot, tt.dstPlace, tt.dstSlot, 0)
+			expect(t, c, protocol.MsgSendItem)
 			action := expectAction(t, c)
-			if action.TargetX != 2372 || action.TargetY != 2099 {
+			if !inRange(action.TargetX, 2372) || !inRange(action.TargetY, 2099) {
 				t.Fatalf("ticket target = %d,%d, want Coveiro entrance", action.TargetX, action.TargetY)
 			}
 		})
 	}
 }
 
-func TestQuest256TicketNavigatesRegardlessOfLevel(t *testing.T) {
+func TestQuest256TicketInvalidLevelDoesNotNavigate(t *testing.T) {
 	st := world.CharacterState{
 		Slot: 0, Name: "Hero", Level: 38, X: 2113, Y: 2079,
 		HP: 1000, MaxHP: 1000, LastCity: 0, ClassMaster: classMasterMortal,
@@ -1018,9 +1022,14 @@ func TestQuest256TicketNavigatesRegardlessOfLevel(t *testing.T) {
 
 	body := protocol.MsgUseItemBody{SourType: world.ItemPlaceCarry, SourPos: 0}
 	send(t, c, protocol.MsgUseItem, body.Encode())
-	action := expectAction(t, c)
-	if action.TargetX != 2372 || action.TargetY != 2099 {
-		t.Fatalf("ticket target = %d,%d, want Coveiro entrance", action.TargetX, action.TargetY)
+	if code := noticeCode(t, expect(t, c, protocol.MsgMessageBoxOk)); code != NoticeReqNotMet {
+		t.Fatalf("invalid-level notice = %d, want NoticeReqNotMet", code)
+	}
+	expect(t, c, protocol.MsgMessagePanel)
+	expect(t, c, protocol.MsgMessageChat)
+	item := expect(t, c, protocol.MsgSendItem)
+	if idx := le16(item[4:6]); idx != 4038 {
+		t.Fatalf("invalid-level ticket = %d, want 4038", idx)
 	}
 }
 
@@ -1041,8 +1050,10 @@ func TestQuest256TicketSecondUseNavigatesAgain(t *testing.T) {
 
 	body := protocol.MsgUseItemBody{SourType: world.ItemPlaceCarry, SourPos: 0}
 	send(t, c, protocol.MsgUseItem, body.Encode())
+	expect(t, c, protocol.MsgSendItem)
 	expectAction(t, c)
 
 	send(t, c, protocol.MsgUseItem, body.Encode())
+	expect(t, c, protocol.MsgSendItem)
 	expectAction(t, c)
 }

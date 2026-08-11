@@ -580,19 +580,33 @@ func (d *Dispatcher) useQuest256TicketFromUseItem(w *world.World, s *world.Sessi
 		if endpoint[0] != world.ItemPlaceCarry || !carrySlotAccessible(e, endpoint[1]) {
 			continue
 		}
-		if step, ok := quest256StepForTicket(e.Carry[endpoint[1]].Index); ok {
-			d.navigateQuest256Ticket(w, s, step)
+		if _, ok := quest256StepForTicket(e.Carry[endpoint[1]].Index); ok {
+			d.navigateQuest256Ticket(w, s, e, endpoint[1])
 			return true
 		}
 	}
 	return false
 }
 
-// navigateQuest256Ticket takes the player to the NPC associated with a Quest
-// 256 ticket without consuming it. The NPC interaction remains the only path
-// that starts the trial, validates the level, and sets QuestFlag.
-func (d *Dispatcher) navigateQuest256Ticket(w *world.World, s *world.Session, step quest256Step) {
-	d.doTeleport(w, s, step.entranceX, step.entranceY)
+// navigateQuest256Ticket follows the same response cycle as Entrada do
+// Territorio: validate the ticket's tier, re-send the unchanged slot, then
+// teleport. The NPC interaction remains the only path that consumes the ticket
+// and starts the trial.
+func (d *Dispatcher) navigateQuest256Ticket(w *world.World, s *world.Session, e *world.Entity, src int) {
+	step, ok := quest256StepForTicket(e.Carry[src].Index)
+	if !ok {
+		return
+	}
+	if e.ClassMaster != classMasterMortal && e.ClassMaster != classMasterArch || e.Level < step.minLevel || e.Level >= step.maxLevel {
+		d.notify(w, s, NoticeReqNotMet)
+		d.sendPlayerText(w, s, "Seu nivel nao permite entrar nesta quest.")
+		w.Send(s, protocol.MsgSendItem, protocol.EncodeSendItemBody(protocol.ItemPlaceCarry, src, itemToSel(e.Carry[src])))
+		return
+	}
+	w.Send(s, protocol.MsgSendItem, protocol.EncodeSendItemBody(protocol.ItemPlaceCarry, src, itemToSel(e.Carry[src])))
+	x := step.entranceX + int16(w.Rand().Intn(5)) - 3
+	y := step.entranceY + int16(w.Rand().Intn(5)) - 3
+	d.doTeleport(w, s, x, y)
 	d.log.Info("quest256 ticket navigation", "conn", s.Conn, "item", 4037+int(step.flag), "npc_x", step.entranceX, "npc_y", step.entranceY)
 }
 
@@ -2467,6 +2481,17 @@ func (d *Dispatcher) tradingItem(w *world.World, s *world.Session, _ protocol.He
 // builds describe this as carry→equip and others as equip←carry; neither is a
 // valid equipment action for a quest ticket, so both mean "activate".
 func (d *Dispatcher) activateQuestTicketEquipAttempt(w *world.World, s *world.Session, e *world.Entity, srcPlace, srcSlot, dstPlace, dstSlot int) bool {
+	// A second 7662 right-click form is reported as a carry-to-the-same-carry
+	// slot move. A real drag never has identical source and destination slots,
+	// so it is safe to reserve this otherwise-no-op shape for ticket navigation.
+	if srcPlace == world.ItemPlaceCarry && dstPlace == world.ItemPlaceCarry && srcSlot == dstSlot &&
+		carrySlotAccessible(e, srcSlot) && !e.Carry[srcSlot].Empty() {
+		if _, ok := quest256StepForTicket(e.Carry[srcSlot].Index); ok {
+			d.navigateQuest256Ticket(w, s, e, srcSlot)
+			return true
+		}
+	}
+
 	candidates := [...]struct {
 		carryPlace, carrySlot, equipPlace int
 	}{
@@ -2478,8 +2503,8 @@ func (d *Dispatcher) activateQuestTicketEquipAttempt(w *world.World, s *world.Se
 			!carrySlotAccessible(e, candidate.carrySlot) || e.Carry[candidate.carrySlot].Empty() {
 			continue
 		}
-		if step, ok := quest256StepForTicket(e.Carry[candidate.carrySlot].Index); ok {
-			d.navigateQuest256Ticket(w, s, step)
+		if _, ok := quest256StepForTicket(e.Carry[candidate.carrySlot].Index); ok {
+			d.navigateQuest256Ticket(w, s, e, candidate.carrySlot)
 			return true
 		}
 	}
