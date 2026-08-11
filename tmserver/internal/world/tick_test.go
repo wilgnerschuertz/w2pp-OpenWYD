@@ -1,6 +1,7 @@
 package world
 
 import (
+	"slices"
 	"testing"
 	"time"
 )
@@ -20,6 +21,28 @@ func TestTickHandlerPlumbing(t *testing.T) {
 	// A nil handler is a safe no-op (e.g. transport-only tests).
 	w2 := New(Config{GridDim: 16}, slogDiscard(), nil, nil)
 	tickEvent{}.apply(w2) // must not panic
+}
+
+func TestForEachPlayerRoundRobinSpreadsPlayers(t *testing.T) {
+	w := New(Config{GridDim: 16}, slogDiscard(), nil, nil)
+	for _, conn := range []int{2, 5, 9} {
+		w.sessions[conn] = &Session{Conn: conn, Mode: UserPlay}
+		w.entities[conn] = &Entity{ID: conn, Mode: MobUser, HP: 100}
+	}
+	var got []int
+	next := w.ForEachPlayerRoundRobin(0, 2, func(s *Session, _ *Entity) {
+		got = append(got, s.Conn)
+	})
+	if want := []int{2, 5}; !slices.Equal(got, want) || next != 6 {
+		t.Fatalf("first round got=%v next=%d, want %v next=6", got, next, want)
+	}
+	got = got[:0]
+	next = w.ForEachPlayerRoundRobin(next, 2, func(s *Session, _ *Entity) {
+		got = append(got, s.Conn)
+	})
+	if want := []int{9, 2}; !slices.Equal(got, want) || next != 3 {
+		t.Fatalf("second round got=%v next=%d, want %v next=3", got, next, want)
+	}
 }
 
 // TestMobAISeams covers the helpers the AI tick relies on: FindEnemyFromView

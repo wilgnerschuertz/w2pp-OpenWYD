@@ -120,14 +120,21 @@ func (d *Dispatcher) Tick(w *world.World) {
 	d.pollWorldEventConfig(w)
 }
 
-// autoSavePlayers snapshots every in-play character at a bounded cadence. The
-// database call itself is asynchronous; only the snapshot is taken in the game
-// loop, preserving the single-owner world-state invariant.
+// autoSavePlayers spreads snapshots across the configured interval. The legacy
+// DB queues account writes in a bounded batch; doing the equivalent here avoids
+// dispatching every connected player to PostgreSQL in the same one-second pulse.
+// The database call itself stays asynchronous, preserving the single-owner
+// world-state invariant.
 func (d *Dispatcher) autoSavePlayers(w *world.World) {
-	if d.autoSaveSeconds <= 0 || d.tickCount%d.autoSaveSeconds != 0 {
+	if d.autoSaveSeconds <= 0 || len(d.playersX) == 0 {
 		return
 	}
-	w.ForEachPlayer(func(s *world.Session, _ *world.Entity) {
+	batchSize := (len(d.playersX) + d.autoSaveSeconds - 1) / d.autoSaveSeconds
+	d.autoSaveCursor = w.ForEachPlayerRoundRobin(d.autoSaveCursor, batchSize, func(s *world.Session, _ *world.Entity) {
+		if d.tickCount-s.LastAutoSaveTick < d.autoSaveSeconds {
+			return
+		}
+		s.LastAutoSaveTick = d.tickCount
 		w.SaveCharacterAsync(s)
 	})
 }

@@ -70,6 +70,36 @@ func (w *World) ForEachPlayer(fn func(s *Session, e *Entity)) {
 	}
 }
 
+// ForEachPlayerRoundRobin visits up to limit in-play players starting from the
+// supplied session index and returns the index for the next pass.  It lets
+// periodic work such as autosave be spread across seconds instead of creating a
+// database-write burst for every connected player at once. Loop-only.
+func (w *World) ForEachPlayerRoundRobin(start, limit int, fn func(s *Session, e *Entity)) int {
+	if limit <= 0 {
+		return start
+	}
+	if start < 0 || start >= MaxUser {
+		start = 0
+	}
+	visited := 0
+	next := start
+	for offset := 0; offset < MaxUser && visited < limit; offset++ {
+		idx := (start + offset) % MaxUser
+		s := w.sessions[idx]
+		if s == nil || s.Mode != UserPlay {
+			continue
+		}
+		e := w.entities[s.Conn]
+		if e == nil {
+			continue
+		}
+		fn(s, e)
+		visited++
+		next = (idx + 1) % MaxUser
+	}
+	return next
+}
+
 // FindEnemyFromView returns the id of the first living entity around (x,y) that
 // clan treats as hostile (g_pClanTable), or 0 if none. It ports
 // GetEnemyFromView (CMob.cpp:1308-1358) exactly:

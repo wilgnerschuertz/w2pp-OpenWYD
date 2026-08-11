@@ -179,6 +179,7 @@ type Dispatcher struct {
 	pulseCount      int              // every visual-AI pulse
 	ticksPerSecond  int
 	autoSaveSeconds int
+	autoSaveCursor  int
 	serverIndex     int                    // legacy guild id high bits
 	guildZones      [5]world.GuildZone     // loop-owned city/guild-zone cache
 	taxChangedAt    [5]time.Time           // day each zone's guildtax last changed (one change/day, lote2-chat.md)

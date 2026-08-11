@@ -80,6 +80,7 @@ type Session struct {
 	LoginSpawnY       int16
 	LoginTick         uint32
 	LoggedFirstAction bool // first post-login _MSG_Action diagnostic was emitted
+	LastAutoSaveTick  int  // dispatcher second counter of the most recent periodic PostgreSQL save
 
 	// DuelTarget is CUser.RankingTarget: the conn I've most recently invited to a
 	// 1v1 duel (0 = none). DuelTargetExpiry is the wall-clock deadline (Unix
