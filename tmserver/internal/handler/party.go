@@ -163,6 +163,44 @@ func (d *Dispatcher) syncAcceptedParty(w *world.World, leaderConn, newMember, ne
 	}
 }
 
+// syncPartyRoster rebuilds the party window for every active participant. A
+// character swap keeps its transport connection (and therefore the temporary
+// party membership), but the Entity's name changes. Re-sending the full roster
+// replaces the old character name in the leader's client and initializes the
+// newly selected character's party UI with the same live group.
+func (d *Dispatcher) syncPartyRoster(w *world.World, participant *world.Entity) {
+	if participant == nil {
+		return
+	}
+	leader := participant
+	if participant.Leader != 0 {
+		if candidate := w.Entity(participant.Leader); candidate != nil {
+			leader = candidate
+		}
+	}
+	members := partyMembers(leader)
+	if len(members) == 0 {
+		return
+	}
+	roster := make([]int, 0, len(members)+1)
+	roster = append(roster, leader.ID)
+	roster = append(roster, members...)
+	for _, recipient := range roster {
+		session := w.Session(recipient)
+		if session == nil || session.Mode != world.UserPlay {
+			continue
+		}
+		// The legacy client keeps a party-row cache keyed by connection ID. A
+		// character swap reuses that ID, so AddParty alone leaves the old nick
+		// intact. Clear the window first (the same sequence as leader promotion),
+		// then rebuild every row with the newly loaded character name.
+		d.sendRemoveParty(w, recipient, 0)
+		for position, entry := range roster {
+			d.sendAddParty(w, recipient, entry, position)
+		}
+	}
+}
+
 func (d *Dispatcher) leaveParty(w *world.World, conn int) {
 	e := w.Entity(conn)
 	if e == nil {

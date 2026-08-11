@@ -34,12 +34,14 @@ func TestParseAccess(t *testing.T) {
 // (5,5) so they share a view. Passwords are "secret" (enterWorldAs default).
 func gmDB() *fakeDB {
 	db := &fakeDB{accounts: map[string]*fakeAccount{
+		"admin":  {id: 19, pass: "secret", role: "admin", chars: []world.CharSummary{{Slot: 0, Name: "Admin"}}},
 		"mod":    {id: 20, pass: "secret", role: "moderator", chars: []world.CharSummary{{Slot: 0, Name: "Mod"}}},
 		"mod2":   {id: 21, pass: "secret", role: "moderator", chars: []world.CharSummary{{Slot: 0, Name: "Mod2"}}},
 		"player": {id: 22, pass: "secret", role: "player", chars: []world.CharSummary{{Slot: 0, Name: "Player"}}},
 		"victim": {id: 23, pass: "secret", role: "player", chars: []world.CharSummary{{Slot: 0, Name: "Victim"}}},
 	}}
 	db.loads = map[int64]world.CharacterState{
+		19: {Slot: 0, Name: "Admin", Class: 0, Level: 10, X: 5, Y: 5, HP: 1000, MaxHP: 1000},
 		20: {Slot: 0, Name: "Mod", Class: 0, Level: 10, X: 5, Y: 5, HP: 1000, MaxHP: 1000},
 		21: {Slot: 0, Name: "Mod2", Class: 0, Level: 10, X: 5, Y: 5, HP: 1000, MaxHP: 1000},
 		22: {Slot: 0, Name: "Player", Class: 0, Level: 10, X: 5, Y: 5, HP: 1000, MaxHP: 1000},
@@ -53,6 +55,11 @@ func gmDB() *fakeDB {
 func gmFrame(t *testing.T, c net.Conn, line string) {
 	t.Helper()
 	whisperFrame(t, c, "gm", line)
+}
+
+func adminFrame(t *testing.T, c net.Conn, line string) {
+	t.Helper()
+	whisperFrame(t, c, "admin", line)
 }
 
 // TestGMGateDeniesPlayer verifies a plain player is silently refused the bus.
@@ -124,6 +131,30 @@ func TestGMGoto(t *testing.T) {
 	gmFrame(t, mod, "goto Victim")
 	if ty, _, ok := readMaybe(t, mod); !ok || ty != protocol.MsgAction {
 		t.Errorf("got %#x ok=%v, want MsgAction (teleport to player)", ty, ok)
+	}
+}
+
+func TestAdminTeleport(t *testing.T) {
+	addr, stop, _ := startServerClock(t, gmDB())
+	defer stop()
+	admin := enterWorldAs(t, addr, "admin")
+	defer admin.Close()
+
+	adminFrame(t, admin, "teleport 10,10")
+	if ty, _, ok := readMaybe(t, admin); !ok || ty != protocol.MsgAction {
+		t.Errorf("got %#x ok=%v, want MsgAction", ty, ok)
+	}
+}
+
+func TestAdminTeleportDeniesModerator(t *testing.T) {
+	addr, stop, _ := startServerClock(t, gmDB())
+	defer stop()
+	mod := enterWorldAs(t, addr, "mod")
+	defer mod.Close()
+
+	adminFrame(t, mod, "teleport 10,10")
+	if ty, _, ok := readMaybe(t, mod); ok {
+		t.Errorf("moderator got %#x, want admin command denial", ty)
 	}
 }
 

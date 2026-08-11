@@ -75,6 +75,31 @@ func (d *Dispatcher) runGMCommand(w *world.World, s *world.Session, args []byte)
 	}
 }
 
+// runAdminCommand contains operations reserved for account.role=admin. It is
+// separate from /gm so moderators never acquire administrative movement tools.
+func (d *Dispatcher) runAdminCommand(w *world.World, s *world.Session, args []byte) {
+	if s.Mode != world.UserPlay || s.AccessLevel != world.AccessAdmin {
+		d.log.Warn("admin command denied", "conn", s.Conn, "account", s.AccountName, "role", s.AccessLevel)
+		return
+	}
+	line := strings.TrimSpace(cstr(args))
+	if strings.ToLower(firstToken(line)) != "teleport" {
+		return
+	}
+	coords := strings.TrimSpace(strings.TrimPrefix(line, firstToken(line)))
+	parts := strings.Split(coords, ",")
+	if len(parts) != 2 {
+		return
+	}
+	x, xerr := strconv.Atoi(strings.TrimSpace(parts[0]))
+	y, yerr := strconv.Atoi(strings.TrimSpace(parts[1]))
+	if xerr != nil || yerr != nil || x < 0 || y < 0 || x >= w.GridDim() || y >= w.GridDim() {
+		return
+	}
+	d.doTeleport(w, s, int16(x), int16(y))
+	d.log.Info("admin teleport", "account", s.AccountName, "x", x, "y", y)
+}
+
 // gmKick disconnects an online player by character name. Mirrors the legacy guard
 // (imple.cpp:1824): a moderator cannot kick another moderator/admin of equal or
 // higher tier.

@@ -472,6 +472,7 @@ func (d *Dispatcher) completeCharacterLogin(w *world.World, s *world.Session, st
 	w.SendTo(s, protocol.Header{Type: protocol.MsgCNFCharacterLogin, ID: protocol.IDScene}, body)
 	d.enterWorldView(w, s)
 	if e := w.Entity(s.Conn); e != nil {
+		d.syncPartyRoster(w, e)
 		d.refreshBabyMountSummon(w, s, e)
 	}
 	d.sendLoginAffects(w, s)

@@ -51,6 +51,7 @@ func (d *Dispatcher) applyEnvDamage(w *world.World, s *world.Session, e *world.E
 	}
 	e.HP -= dmg
 	damageReqHp(s, e, dmg)
+	d.tryNyerdesRevive(w, e)
 	setReqMp(s, e)
 	body := protocol.EncodeSetHpDam(e.HP, -dmg)
 	hdr := protocol.Header{Type: protocol.MsgSetHpDam, ID: uint16(s.Conn)}

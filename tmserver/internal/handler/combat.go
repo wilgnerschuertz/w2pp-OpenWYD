@@ -285,6 +285,7 @@ func (d *Dispatcher) attack(w *world.World, s *world.Session, h protocol.Header,
 			// Drop the victim's heal target by the damage, or the regen tick heals
 			// it straight back (_MSG_Attack.cpp:1638-1642).
 			damageReqHp(ts, target, int32(dmg))
+			d.tryNyerdesRevive(w, target)
 			if ts != nil && target.HP != hpBefore {
 				seen := false
 				for _, syncID := range hpSyncTargets {

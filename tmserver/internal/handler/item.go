@@ -15,6 +15,59 @@ import (
 // UNVERIFIED: MAX_ITEMLIST (g_pItemList size) is not documented; placeholder.
 const maxItemList = 30000
 
+// itemNyerdes is the fairy equipped in slot 13. Each refine level provides one
+// additional death prevention; an unrefined copy still provides the final use.
+const itemNyerdes int16 = 769
+
+// tryNyerdesRevive converts a lethal hit into a full heal when the player has
+// Nyerdes equipped. The item's refine is reduced after each rescue; +0 is the
+// final rescue and consumes the fairy. It returns true only when death was
+// prevented, allowing every damage source to keep its normal death logic.
+func (d *Dispatcher) tryNyerdesRevive(w *world.World, target *world.Entity) bool {
+	if target == nil || !world.IsPlayer(target.ID) || target.HP > 0 {
+		return false
+	}
+	s := w.Session(target.ID)
+	if s == nil || s.Mode != world.UserPlay {
+		return false
+	}
+	fairy := &target.Equip[fairyEquipSlot]
+	level, consumed, ok := consumeNyerdesLife(fairy)
+	if !ok {
+		return false
+	}
+	target.HP = effectiveMaxHP(target)
+	s.ReqHp = target.HP
+	setReqMp(s, target)
+	d.sendSlot(w, s, world.ItemPlaceEquip, fairyEquipSlot, *fairy)
+	if consumed {
+		d.refreshEquip(w, s, target)
+	} else {
+		d.sendScore(w, s, target)
+	}
+	d.sendSetHpMp(w, s, target)
+	w.SaveCharacterAsync(s)
+	d.log.Info("Nyerdes prevented death", "conn", s.Conn, "level_before", level, "consumed", consumed)
+	return true
+}
+
+// consumeNyerdesLife removes exactly one of Nyerdes' remaining lives. A +N
+// fairy becomes +(N-1); the +0 life removes the equipped item.
+func consumeNyerdesLife(fairy *world.Item) (level int, consumed, ok bool) {
+	if fairy == nil || fairy.Index != itemNyerdes {
+		return 0, false, false
+	}
+	level = refine.Level(*fairy)
+	if level == 0 {
+		*fairy = world.Item{}
+		return level, true, true
+	}
+	if !refine.Set(fairy, level-1, 0) {
+		return level, false, false
+	}
+	return level, false, true
+}
+
 // dropBlacklist holds the sIndex values that may not be dropped (quest/bound
 // items), exactly as in _MSG_DropItem.cpp:110-111 (handlers/_MSG_DropItem.md).
 var dropBlacklist = func() map[int16]bool {
@@ -164,17 +217,17 @@ func (d *Dispatcher) deleteItem(w *world.World, s *world.Session, _ protocol.Hea
 // 2390..2419 range (dusts Vol 4/5 — the hot case, feeds refino, issue #103).
 func isSplittable(index int16) bool {
 	switch index {
-	case 412, 413, 414, 416, 419, 420, itemWisdomBox:
+	case 412, 413, 414, 416, 419, 420:
 		return true
 	}
-	return index >= 2390 && index <= 2419
+	return isQuestExpItem(index) || (index >= 2390 && index <= 2419)
 }
 
 const maxStackAmount = 120
 
 func stackLimit(index int16) int {
-	if index == itemWisdomBox {
-		return wisdomBoxStackLimit
+	if isQuestExpItem(index) {
+		return questExpStackLimit
 	}
 	return maxStackAmount
 }
@@ -341,6 +394,7 @@ const (
 	volMagicBean         = 186
 	volPaint             = volMagicBean
 	volEntradaTerritorio = 188 // Entrada do Território (LAN) ticket (_MSG_UseItem.cpp:4202)
+	volQuestExp          = 191 // quest reward chests: fixed EXP to the active party
 	volExpChest          = 198
 	volBuffKappa20h      = 200
 	volBuffCombat20h     = 201
@@ -414,8 +468,8 @@ func (d *Dispatcher) useItem(w *world.World, s *world.Session, _ protocol.Header
 	// Some 7662 client builds send a volatile "territory entry" item with
 	// the carry position in DestType/DestPos.  The normal right-click form
 	// uses SourType/SourPos, but both forms identify the same owned slot.  Do
-	// this before the general source validation so a Vela do Coveiro behaves
-	// exactly like clicking the Coveiro NPC with either client packet form.
+	// this before the general source validation so a Vela do Coveiro can
+	// navigate to the Coveiro NPC with either client packet form.
 	if d.useQuest256TicketFromUseItem(w, s, e, body) {
 		return
 	}
@@ -471,6 +525,8 @@ func (d *Dispatcher) useItem(w *world.World, s *world.Session, _ protocol.Header
 		d.useLegacyBuffConsumable(w, s, e, src, vol)
 	case vol == volExpChest:
 		d.useExpChest(w, s, e, src)
+	case vol == volQuestExp:
+		d.useQuestExpItem(w, s, e, src)
 	case vol >= volDivine7 && vol <= volDivine30:
 		d.useDivine(w, s, e, src, vol)
 	case vol == volVigor:
@@ -524,11 +580,20 @@ func (d *Dispatcher) useQuest256TicketFromUseItem(w *world.World, s *world.Sessi
 		if endpoint[0] != world.ItemPlaceCarry || !carrySlotAccessible(e, endpoint[1]) {
 			continue
 		}
-		if _, ok := quest256StepForTicket(e.Carry[endpoint[1]].Index); ok {
-			return d.useQuest256Ticket(w, s, e, endpoint[1])
+		if step, ok := quest256StepForTicket(e.Carry[endpoint[1]].Index); ok {
+			d.navigateQuest256Ticket(w, s, step)
+			return true
 		}
 	}
 	return false
+}
+
+// navigateQuest256Ticket takes the player to the NPC associated with a Quest
+// 256 ticket without consuming it. The NPC interaction remains the only path
+// that starts the trial, validates the level, and sets QuestFlag.
+func (d *Dispatcher) navigateQuest256Ticket(w *world.World, s *world.Session, step quest256Step) {
+	d.doTeleport(w, s, step.entranceX, step.entranceY)
+	d.log.Info("quest256 ticket navigation", "conn", s.Conn, "item", 4037+int(step.flag), "npc_x", step.entranceX, "npc_y", step.entranceY)
 }
 
 func isLegacyBuffConsumableVol(vol int) bool {
@@ -792,6 +857,62 @@ func (d *Dispatcher) useExpChest(w *world.World, s *world.Session, e *world.Enti
 	w.Send(s, protocol.MsgSendItem, protocol.EncodeSendItemBody(protocol.ItemPlaceCarry, src, itemToSel(e.Carry[src])))
 	d.sendScore(w, s, e)
 	d.sendAffect(w, s, e)
+}
+
+// useQuestExpItem consumes one quest reward and grants its fixed EXP value to
+// the user and every active member of that user's party. The reward is not a
+// monster kill: every recipient receives the configured raw value, without a
+// level-ratio reduction, then follows the normal level-up path.
+func (d *Dispatcher) useQuestExpItem(w *world.World, s *world.Session, e *world.Entity, src int) {
+	item := e.Carry[src]
+	exp, ok := questExpReward[item.Index]
+	if !ok {
+		d.rejectUnimplementedConsumable(w, s, e, src)
+		return
+	}
+	consumeOneItem(&e.Carry[src])
+	d.sendSlot(w, s, world.ItemPlaceCarry, src, e.Carry[src])
+	d.grantQuestExpParty(w, e, exp)
+	d.log.Info("quest EXP item used", "conn", s.Conn, "item", item.Index, "exp", exp)
+}
+
+func (d *Dispatcher) grantQuestExpParty(w *world.World, user *world.Entity, exp int64) {
+	if user == nil || exp <= 0 {
+		return
+	}
+	leader := user
+	if user.Leader > 0 {
+		if candidate := w.Entity(user.Leader); candidate != nil {
+			leader = candidate
+		}
+	}
+	recipients := map[int]struct{}{user.ID: {}}
+	if w.Session(leader.ID) != nil {
+		recipients[leader.ID] = struct{}{}
+	}
+	for _, memberID := range partyMembers(leader) {
+		recipients[memberID] = struct{}{}
+	}
+	for id := range recipients {
+		member := w.Entity(id)
+		session := w.Session(id)
+		if member != nil && session != nil && session.Mode == world.UserPlay {
+			d.grantQuestExp(w, session, member, exp)
+		}
+	}
+}
+
+func (d *Dispatcher) grantQuestExp(w *world.World, s *world.Session, e *world.Entity, exp int64) {
+	if e == nil || exp <= 0 {
+		return
+	}
+	e.Exp = min(e.Exp+exp, level.MaxExp)
+	if !d.applyLevelUps(w, s, e) && s != nil {
+		d.sendEtc(w, s, e)
+	}
+	if s != nil {
+		w.SaveCharacterAsync(s)
+	}
 }
 
 // useFairyDust consumes Poeira de Fada (EF_VOLATILE 7). The legacy handler sets
@@ -1654,7 +1775,7 @@ const (
 	efItemLevel  = 87
 	efMobType    = 112
 	efRunSpeed   = 29 // EF_RUNSPEED: boots' bonus to the move-speed (low) nibble of AttackRun
-	efAttSpeed   = 30 // EF_ATTSPEED: equipment attack-speed percentage bonus
+	efAttSpeed   = 26 // EF_ATTSPEED: equipment attack-speed percentage bonus
 
 	// baseAttackRun is the class templates' base speed byte (run<<4 | move) = 82
 	// (run 5, move 2). UNVERIFIED: per-state speed curves are not reproduced.
@@ -2357,8 +2478,8 @@ func (d *Dispatcher) activateQuestTicketEquipAttempt(w *world.World, s *world.Se
 			!carrySlotAccessible(e, candidate.carrySlot) || e.Carry[candidate.carrySlot].Empty() {
 			continue
 		}
-		if _, ok := quest256StepForTicket(e.Carry[candidate.carrySlot].Index); ok {
-			d.useQuest256Ticket(w, s, e, candidate.carrySlot)
+		if step, ok := quest256StepForTicket(e.Carry[candidate.carrySlot].Index); ok {
+			d.navigateQuest256Ticket(w, s, step)
 			return true
 		}
 	}

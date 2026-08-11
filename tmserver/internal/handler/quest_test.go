@@ -915,7 +915,7 @@ func TestMasterGriffWarpIDZeroDefaultsToFirstDestination(t *testing.T) {
 	}
 }
 
-func TestQuest256TicketTravelsImmediately(t *testing.T) {
+func TestQuest256TicketNavigatesToNPC(t *testing.T) {
 	tests := []struct {
 		name  string
 		item  int16
@@ -923,11 +923,11 @@ func TestQuest256TicketTravelsImmediately(t *testing.T) {
 		wantX int16
 		wantY int16
 	}{
-		{name: "coveiro", item: 4038, level: 50, wantX: 2398, wantY: 2105},
-		{name: "jardineiro", item: 4039, level: 120, wantX: 2234, wantY: 1714},
-		{name: "kaizen", item: 4040, level: 200, wantX: 464, wantY: 3902},
-		{name: "hidra", item: 4041, level: 270, wantX: 668, wantY: 3756},
-		{name: "elfos", item: 4042, level: 330, wantX: 1322, wantY: 4041},
+		{name: "coveiro", item: 4038, level: 50, wantX: 2372, wantY: 2099},
+		{name: "jardineiro", item: 4039, level: 120, wantX: 2220, wantY: 1714},
+		{name: "kaizen", item: 4040, level: 200, wantX: 452, wantY: 3908},
+		{name: "hidra", item: 4041, level: 270, wantX: 666, wantY: 3766},
+		{name: "elfos", item: 4042, level: 330, wantX: 1301, wantY: 4034},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -943,16 +943,12 @@ func TestQuest256TicketTravelsImmediately(t *testing.T) {
 
 			body := protocol.MsgUseItemBody{SourType: world.ItemPlaceCarry, SourPos: 0}
 			send(t, c, protocol.MsgUseItem, body.Encode())
-			consumed := expect(t, c, protocol.MsgSendItem)
-			if slot, idx := le16(consumed[2:4]), le16(consumed[4:6]); slot != 0 || idx != 0 {
-				t.Fatalf("ticket consume slot=%d idx=%d, want slot 0 cleared", slot, idx)
-			}
 			action := expectAction(t, c)
 			if action.Effect != 1 {
 				t.Fatalf("ticket travel effect = %d, want 1", action.Effect)
 			}
-			if !inRange(action.TargetX, tt.wantX) || !inRange(action.TargetY, tt.wantY) {
-				t.Fatalf("ticket target = %d,%d, want around %d,%d", action.TargetX, action.TargetY, tt.wantX, tt.wantY)
+			if action.TargetX != tt.wantX || action.TargetY != tt.wantY {
+				t.Fatalf("ticket target = %d,%d, want NPC entrance %d,%d", action.TargetX, action.TargetY, tt.wantX, tt.wantY)
 			}
 		})
 	}
@@ -975,13 +971,9 @@ func TestQuest256TicketUsesDestinationCarryPacketForm(t *testing.T) {
 		DestType: world.ItemPlaceCarry, DestPos: 3,
 	}
 	send(t, c, protocol.MsgUseItem, body.Encode())
-	consumed := expect(t, c, protocol.MsgSendItem)
-	if slot, idx := le16(consumed[2:4]), le16(consumed[4:6]); slot != 3 || idx != 0 {
-		t.Fatalf("ticket consume slot=%d idx=%d, want slot 3 cleared", slot, idx)
-	}
 	action := expectAction(t, c)
-	if !inRange(action.TargetX, 2398) || !inRange(action.TargetY, 2105) {
-		t.Fatalf("ticket target = %d,%d, want around Coveiro", action.TargetX, action.TargetY)
+	if action.TargetX != 2372 || action.TargetY != 2099 {
+		t.Fatalf("ticket target = %d,%d, want Coveiro entrance 2372,2099", action.TargetX, action.TargetY)
 	}
 }
 
@@ -1005,19 +997,15 @@ func TestQuest256TicketDraggedToEquipActivatesTicket(t *testing.T) {
 			defer c.Close()
 
 			tradeItemFrame(t, c, tt.srcPlace, tt.srcSlot, tt.dstPlace, tt.dstSlot, 0)
-			consumed := expect(t, c, protocol.MsgSendItem)
-			if slot, idx := le16(consumed[2:4]), le16(consumed[4:6]); slot != 0 || idx != 0 {
-				t.Fatalf("ticket consume slot=%d idx=%d, want slot 0 cleared", slot, idx)
-			}
 			action := expectAction(t, c)
-			if !inRange(action.TargetX, 2398) || !inRange(action.TargetY, 2105) {
-				t.Fatalf("ticket target = %d,%d, want around Coveiro", action.TargetX, action.TargetY)
+			if action.TargetX != 2372 || action.TargetY != 2099 {
+				t.Fatalf("ticket target = %d,%d, want Coveiro entrance", action.TargetX, action.TargetY)
 			}
 		})
 	}
 }
 
-func TestQuest256TicketInvalidLevelDoesNotConsume(t *testing.T) {
+func TestQuest256TicketNavigatesRegardlessOfLevel(t *testing.T) {
 	st := world.CharacterState{
 		Slot: 0, Name: "Hero", Level: 38, X: 2113, Y: 2079,
 		HP: 1000, MaxHP: 1000, LastCity: 0, ClassMaster: classMasterMortal,
@@ -1030,22 +1018,9 @@ func TestQuest256TicketInvalidLevelDoesNotConsume(t *testing.T) {
 
 	body := protocol.MsgUseItemBody{SourType: world.ItemPlaceCarry, SourPos: 0}
 	send(t, c, protocol.MsgUseItem, body.Encode())
-	if code := noticeCode(t, expect(t, c, protocol.MsgMessageBoxOk)); code != NoticeReqNotMet {
-		t.Fatalf("invalid-level notice = %d, want NoticeReqNotMet", code)
-	}
-	panel := expect(t, c, protocol.MsgMessagePanel)
-	if got := string(panel[:len("Seu nivel nao permite entrar nesta quest.")]); got != "Seu nivel nao permite entrar nesta quest." {
-		t.Fatalf("invalid-level panel = %q", got)
-	}
-	if got := cstr(expect(t, c, protocol.MsgMessageChat)); got != "Seu nivel nao permite entrar nesta quest." {
-		t.Fatalf("invalid-level chat = %q", got)
-	}
-	item := expect(t, c, protocol.MsgSendItem)
-	if slot, idx := le16(item[2:4]), le16(item[4:6]); slot != 0 || idx != 4038 {
-		t.Fatalf("invalid-level item slot=%d idx=%d, want ticket kept", slot, idx)
-	}
-	if ty, _, ok := readMaybe(t, c); ok && ty == protocol.MsgAction {
-		t.Fatalf("invalid-level ticket still teleported with %#x", ty)
+	action := expectAction(t, c)
+	if action.TargetX != 2372 || action.TargetY != 2099 {
+		t.Fatalf("ticket target = %d,%d, want Coveiro entrance", action.TargetX, action.TargetY)
 	}
 }
 
@@ -1053,7 +1028,7 @@ func TestQuest256TicketInvalidLevelDoesNotConsume(t *testing.T) {
 // synchronously (no more pending-delay window), a second right-click lands on
 // an already-empty slot. useItem's top-of-function Empty() guard makes that a
 // clean no-op — no second consume, no second teleport.
-func TestQuest256TicketSecondUseOnEmptySlotIsNoop(t *testing.T) {
+func TestQuest256TicketSecondUseNavigatesAgain(t *testing.T) {
 	st := world.CharacterState{
 		Slot: 0, Name: "Hero", Level: 50, X: 2113, Y: 2079,
 		HP: 1000, MaxHP: 1000, LastCity: 0, ClassMaster: classMasterMortal,
@@ -1066,15 +1041,8 @@ func TestQuest256TicketSecondUseOnEmptySlotIsNoop(t *testing.T) {
 
 	body := protocol.MsgUseItemBody{SourType: world.ItemPlaceCarry, SourPos: 0}
 	send(t, c, protocol.MsgUseItem, body.Encode())
-	first := expect(t, c, protocol.MsgSendItem)
-	if idx := le16(first[4:6]); idx != 0 {
-		t.Fatalf("first consume idx=%d, want slot cleared", idx)
-	}
 	expectAction(t, c)
-	expect(t, c, protocol.MsgStartTime)
 
 	send(t, c, protocol.MsgUseItem, body.Encode())
-	if ty, _, ok := readMaybe(t, c); ok {
-		t.Fatalf("second use on empty slot produced %#x; want no-op", ty)
-	}
+	expectAction(t, c)
 }

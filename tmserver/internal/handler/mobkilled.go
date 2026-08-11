@@ -11,9 +11,26 @@ import (
 const coinCap = 2_000_000_000
 
 const (
-	itemWisdomBox       int16 = 4117
-	wisdomBoxStackLimit       = 255
+	itemWisdomBox      int16 = 4117
+	itemAngelTear      int16 = 4118
+	itemKaizenHeart    int16 = 4119
+	itemBloodyEye      int16 = 4120
+	itemElfSoulStone   int16 = 4121
+	questExpStackLimit       = 255
 )
+
+var questExpReward = map[int16]int64{
+	itemWisdomBox:    7_500,
+	itemAngelTear:    15_000,
+	itemKaizenHeart:  75_000,
+	itemBloodyEye:    150_000,
+	itemElfSoulStone: 300_000,
+}
+
+func isQuestExpItem(index int16) bool {
+	_, ok := questExpReward[index]
+	return ok
+}
 
 // Level-up effect (captura-wyd-levelup.md §7): MSG_Motion with these values is the
 // client-side level-up animation/sound.
@@ -29,9 +46,10 @@ const (
 )
 
 // mobKilled runs the death rewards for a mob slain by a player or a player's
-// summon (game-rules.md §1-2, MobKilled.cpp). This batch implements the exact
-// drop rolls (gold §2.1 and per-slot item §2.2 using the real g_pDropRate table).
-// The mob's Carry is its loot table.
+// summon (game-rules.md §1-2, MobKilled.cpp). Item drops are explicitly
+// published in PostgreSQL; a legacy template's Carry must never become an
+// implicit loot table, otherwise a newly spawned monster can bypass the
+// administrator-approved configuration.
 func (d *Dispatcher) mobKilled(w *world.World, killer, mob *world.Entity) {
 	d.kingdomKingKilled(w, mob)
 	reward := killer
@@ -74,29 +92,12 @@ func (d *Dispatcher) mobKilled(w *world.World, killer, mob *world.Entity) {
 
 	d.tryWorldEventDrop(w, reward)
 
-	// Published database rules take precedence; an empty rule set retains legacy
-	// Carry[] compatibility for templates not yet migrated.
-	if len(mob.DropRules) > 0 {
-		for _, rule := range mob.DropRules {
-			if rule.ChanceBPS > 0 && w.Rand().Intn(10_000) < int(rule.ChanceBPS) {
-				d.deliverMobDrop(w, ks, reward, rule.Item, mob.Name)
-			}
-		}
-	} else {
-		// Item drop: each occupied loot slot rolls against its g_pDropRate odds.
-		for slot := range mob.Carry {
-			it := mob.Carry[slot]
-			if it.Empty() {
-				continue
-			}
-			// UNVERIFIED: killer.DropBonus (item/event bonus) → 0 placeholder.
-			rate := loot.EffectiveDropRate(slot, 0, int(mob.Level))
-			if loot.Drops(w.Rand(), rate) {
-				if d.castleKeyDrop(w, reward, it) {
-					continue
-				}
-				d.deliverMobDrop(w, ks, reward, it, mob.Name)
-			}
+	// Each published rule is an independent server-authoritative roll. An empty
+	// rule list deliberately means no item drop until an administrator registers
+	// one in mob_drop_rule.
+	for _, rule := range mob.DropRules {
+		if rule.ChanceBPS > 0 && w.Rand().Intn(10_000) < int(rule.ChanceBPS) {
+			d.deliverMobDrop(w, ks, reward, rule.Item, mob.Name)
 		}
 	}
 
@@ -136,18 +137,16 @@ func (d *Dispatcher) deliverMobDrop(w *world.World, s *world.Session, reward *wo
 	return true
 }
 
-// tryStackMobDrop merges one drop into an eligible stack and returns the changed
-// carry slot. Caixa da Sabedoria is intentionally handled here rather than by
-// the generic split whitelist: it is auto-loot only and can reach the protocol
-// byte limit of 255 even though normal player stack operations keep their own
-// legacy caps.
+// tryStackMobDrop merges quest EXP drops into an eligible stack and returns the
+// changed carry slot. These rewards use the protocol byte limit of 255 instead
+// of the normal player stack cap.
 func tryStackMobDrop(reward *world.Entity, item world.Item) (int, bool) {
-	if item.Index != itemWisdomBox {
+	if !isQuestExpItem(item.Index) {
 		return -1, false
 	}
 	for slot := 0; slot < activeCarryLimit(reward); slot++ {
 		stack := &reward.Carry[slot]
-		if !sameMobDropStack(*stack, item) || itemAmount(*stack) >= wisdomBoxStackLimit || !canWriteItemAmount(*stack) {
+		if !sameMobDropStack(*stack, item) || itemAmount(*stack) >= questExpStackLimit || !canWriteItemAmount(*stack) {
 			continue
 		}
 		setItemAmount(stack, itemAmount(*stack)+1)

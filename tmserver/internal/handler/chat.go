@@ -172,6 +172,10 @@ func (d *Dispatcher) runCommand(w *world.World, s *world.Session, name string, a
 		d.runGMCommand(w, s, args)
 		return true
 	}
+	if cmd == "admin" {
+		d.runAdminCommand(w, s, args)
+		return true
+	}
 	if cmd == "nick" {
 		d.showNick(w, s, cstr(args))
 		return true

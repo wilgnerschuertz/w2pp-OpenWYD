@@ -691,6 +691,7 @@ func (d *Dispatcher) mobAttack(w *world.World, id int, e, target *world.Entity) 
 		// Drop the victim's heal target by the damage, or regenPlayers heals it
 		// straight back next tick (ProcessSecMinTimer.cpp:2389-2397).
 		damageReqHp(w.Session(target.ID), target, int32(dmg))
+		d.tryNyerdesRevive(w, target)
 	}
 
 	body := protocol.MsgAttackBody{

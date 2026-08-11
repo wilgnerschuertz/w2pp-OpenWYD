@@ -230,7 +230,7 @@ func TestTradingItemSameSlotNoop(t *testing.T) {
 }
 
 func TestIsSplittable(t *testing.T) {
-	for _, idx := range []int16{412, 413, 414, 416, 419, 420, itemWisdomBox, 2390, 2400, 2419} {
+	for _, idx := range []int16{412, 413, 414, 416, 419, 420, itemWisdomBox, itemAngelTear, itemKaizenHeart, itemBloodyEye, itemElfSoulStone, 2390, 2400, 2419} {
 		if !isSplittable(idx) {
 			t.Errorf("isSplittable(%d) = false, want true", idx)
 		}
@@ -248,8 +248,8 @@ func TestWisdomBoxManualMergeStacksTo255(t *testing.T) {
 	if !tryMergeItemStacks(&src, &dst) {
 		t.Fatal("tryMergeItemStacks returned false for Caixa da Sabedoria")
 	}
-	if got := itemAmount(dst); got != wisdomBoxStackLimit {
-		t.Errorf("destination amount = %d, want %d", got, wisdomBoxStackLimit)
+	if got := itemAmount(dst); got != questExpStackLimit {
+		t.Errorf("destination amount = %d, want %d", got, questExpStackLimit)
 	}
 	if got := itemAmount(src); got != 45 {
 		t.Errorf("source amount = %d, want 45 after capped merge", got)

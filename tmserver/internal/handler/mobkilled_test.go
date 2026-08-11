@@ -172,6 +172,19 @@ func TestMobKilledClan4GrantsExp(t *testing.T) {
 	}
 }
 
+func TestMobKilledIgnoresLegacyCarryLootWithoutPublishedRule(t *testing.T) {
+	d, w, killer := mobKilledWorld(t)
+	mobID := w.SpawnMob(expMobTemplate(1, 1000, 0), 6, 5)
+	mob := w.Entity(mobID)
+	mob.Carry[0] = world.Item{Index: 4117}
+
+	d.mobKilled(w, killer, mob)
+
+	if got := killer.Carry[0]; !got.Empty() {
+		t.Fatalf("legacy Carry loot was delivered: %+v", got)
+	}
+}
+
 func TestMobKilledOverleveledStillGrantsExp(t *testing.T) {
 	d, w, killer := mobKilledWorld(t)
 	killer.Level = 399

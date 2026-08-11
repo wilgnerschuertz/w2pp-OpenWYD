@@ -351,6 +351,18 @@ func TestBaseEffectsMagic(t *testing.T) {
 	}
 }
 
+func TestBaseEffectsAttackSpeedUsesClientEffectID(t *testing.T) {
+	items, err := parseItemList(strings.NewReader("943,Arco_de_Caveira,13.0,0.0.0.0.0,42,10000,64,0,0,EF_ATTSPEED,1\n"))
+	if err != nil {
+		t.Fatalf("parseItemList: %v", err)
+	}
+
+	effects := items.BaseEffects()[943]
+	if len(effects) != 1 || effects[0].Eff != 26 || effects[0].Val != 1 {
+		t.Fatalf("EF_ATTSPEED parsed as %+v, want effect 26 value 1", effects)
+	}
+}
+
 // TestBaseEffectsNoSanc: quest/trophy stones (Almas, Pedras, Sephirot) are
 // equippable but carry no EF_VOLATILE, so nothing stopped the dust-refine
 // handler from planting an EF_SANC pair into them (issue #133). ItemList.csv

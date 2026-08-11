@@ -168,6 +168,7 @@ func (d *Dispatcher) applyThunderTick(w *world.World, s *world.Session, e *world
 			if target.HP < 0 {
 				target.HP = 0
 			}
+			d.tryNyerdesRevive(w, target)
 			if !world.IsPlayer(target.ID) {
 				if target.HP == 0 {
 					d.mobKilled(w, e, target)
@@ -234,6 +235,7 @@ func (d *Dispatcher) applyBeastAuraTick(w *world.World, s *world.Session, e *wor
 			if target.HP < 0 {
 				target.HP = 0
 			}
+			d.tryNyerdesRevive(w, target)
 			if !world.IsPlayer(target.ID) {
 				if target.HP == 0 {
 					d.mobKilled(w, e, target)

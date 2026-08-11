@@ -663,19 +663,21 @@ func (d *Dispatcher) compSephi(w *world.World, s *world.Session, e, npc *world.E
 }
 
 type quest256Step struct {
-	flag     uint8
-	minLevel int32
-	maxLevel int32
-	x, y     int16
-	area     questArea
+	flag                 uint8
+	minLevel             int32
+	maxLevel             int32
+	x, y                 int16
+	entranceX, entranceY int16
+	area                 questArea
 }
 
 var quest256Steps = []quest256Step{
-	{flag: 1, minLevel: 39, maxLevel: 115, x: 2398, y: 2105, area: questArea{x1: 2379, y1: 2076, x2: 2426, y2: 2133}},
-	{flag: 2, minLevel: 115, maxLevel: 190, x: 2234, y: 1714, area: questArea{x1: 2228, y1: 1700, x2: 2257, y2: 1728}},
-	{flag: 3, minLevel: 190, maxLevel: 265, x: 464, y: 3902, area: questArea{x1: 459, y1: 3887, x2: 497, y2: 3916}},
-	{flag: 4, minLevel: 265, maxLevel: 320, x: 668, y: 3756, area: questArea{x1: 658, y1: 3728, x2: 703, y2: 3762}},
-	{flag: 5, minLevel: 320, maxLevel: 350, x: 1322, y: 4041, area: questArea{x1: 1312, y1: 4027, x2: 1348, y2: 4055}},
+	// entrance is immediately in front of the corresponding NPC in NPCGener.
+	{flag: 1, minLevel: 39, maxLevel: 115, x: 2398, y: 2105, entranceX: 2372, entranceY: 2099, area: questArea{x1: 2379, y1: 2076, x2: 2426, y2: 2133}},
+	{flag: 2, minLevel: 115, maxLevel: 190, x: 2234, y: 1714, entranceX: 2220, entranceY: 1714, area: questArea{x1: 2228, y1: 1700, x2: 2257, y2: 1728}},
+	{flag: 3, minLevel: 190, maxLevel: 265, x: 464, y: 3902, entranceX: 452, entranceY: 3908, area: questArea{x1: 459, y1: 3887, x2: 497, y2: 3916}},
+	{flag: 4, minLevel: 265, maxLevel: 320, x: 668, y: 3756, entranceX: 666, entranceY: 3766, area: questArea{x1: 658, y1: 3728, x2: 703, y2: 3762}},
+	{flag: 5, minLevel: 320, maxLevel: 350, x: 1322, y: 4041, entranceX: 1301, entranceY: 4034, area: questArea{x1: 1312, y1: 4027, x2: 1348, y2: 4055}},
 }
 
 var masterGriffTravelDelay = 9500 * time.Millisecond
