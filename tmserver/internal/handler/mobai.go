@@ -440,7 +440,7 @@ func (d *Dispatcher) revealSpawned(w *world.World, ids []int) {
 		if mob == nil {
 			continue
 		}
-		body := protocol.EncodeCreateMobBody(createMobFrom(mob, 0))
+		body := protocol.EncodeCreateMobBody(d.createMobFrom(mob, 0))
 		w.ForEachInView(id, func(vs *world.Session, _ *world.Entity) {
 			if w.MarkSeen(vs, id) {
 				w.SendTo(vs, protocol.Header{Type: protocol.MsgCreateMob, ID: protocol.IDScene}, body)
@@ -690,6 +690,7 @@ func (d *Dispatcher) mobAttack(w *world.World, id int, e, target *world.Entity) 
 		if target.HP < 0 {
 			target.HP = 0
 		}
+		d.syncRiddenMountDamage(w, target, int32(dmg))
 		if !world.IsPlayer(target.ID) && target.Summoner != 0 {
 			d.syncBabyMountHP(w, target)
 		}
@@ -1027,7 +1028,9 @@ func mobMayMove(d *Dispatcher, w *world.World, e *world.Entity) bool {
 	}
 	interval := e.Behavior.MoveIntervalMS
 	if interval <= 0 && d.ticksPerSecond > 1 {
-		interval = 500
+		// The visual pulse is faster than the legacy mob movement cadence.
+		// Keep one route step per second unless content explicitly overrides it.
+		interval = 1000
 	}
 	if interval <= 0 {
 		return true

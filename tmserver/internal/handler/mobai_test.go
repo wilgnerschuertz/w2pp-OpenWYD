@@ -29,6 +29,25 @@ func TestChebyshevAndStep(t *testing.T) {
 	}
 }
 
+func TestMobMayMoveUsesLegacyOneSecondFallback(t *testing.T) {
+	clock := uint32(10000)
+	d := &Dispatcher{ticksPerSecond: 5}
+	w := world.New(world.Config{GridDim: 16, Now: func() uint32 { return clock }}, slog.Default(), nil, nil)
+	e := &world.Entity{LastMoveTick: clock}
+
+	if mobMayMove(d, w, e) {
+		t.Fatal("mob moved before the one-second fallback interval")
+	}
+	clock += 999
+	if mobMayMove(d, w, e) {
+		t.Fatal("mob moved before one second elapsed")
+	}
+	clock++
+	if !mobMayMove(d, w, e) {
+		t.Fatal("mob did not move after the one-second fallback interval")
+	}
+}
+
 // aggressiveMob builds an 816-byte STRUCT_MOB template for a monster that always
 // acts (high Int → no hesitation) and hits hard (high Damage). Merchant=0 so the
 // AI treats it as a combatant, not a shopkeeper; Clan=5 so g_pClanTable marks it
