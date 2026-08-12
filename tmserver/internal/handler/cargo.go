@@ -83,13 +83,10 @@ func (d *Dispatcher) moveCargoGold(w *world.World, s *world.Session, amount int6
 	if amount <= 0 {
 		return
 	}
-	// Legacy 32-bit cargo packets retain the original 2G ceiling. The
-	// maintained client uses MsgExtendedCargoGold and is allowed to use the
-	// authoritative 999B balance.
-	limit := int64(maxCoin)
-	if echo == protocol.MsgExtendedCargoGold {
-		limit = maxExtendedGold
-	}
+	// Gold is authoritative as int64 for every path. Legacy packets can still
+	// carry only a 32-bit amount, but they must not reintroduce the old 2G
+	// balance ceiling; the saturated Coin field is only a compatibility mirror.
+	limit := maxExtendedGold
 	if depositing {
 		if amount > e.Gold || cargo.Gold+amount > limit {
 			if cargo.Gold+amount > limit {
