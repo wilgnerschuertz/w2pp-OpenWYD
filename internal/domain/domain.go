@@ -25,6 +25,7 @@ type Account struct {
 	SSN2          int32
 	DonateBalance int32
 	CargoCoin     int32
+	CargoGold     int64
 	IsBlocked     bool
 	Year          int32 // legacy "once per day" controls, kept raw
 	YearDay       int32
@@ -55,6 +56,7 @@ type Character struct {
 	Level           int32
 	Exp             int64
 	Coin            int32
+	Gold            int64
 	AC              int32
 	Damage          int32
 	Str             int16

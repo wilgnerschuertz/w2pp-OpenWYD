@@ -1,0 +1,2 @@
+ALTER TABLE character DROP COLUMN IF EXISTS gold;
+ALTER TABLE account DROP COLUMN IF EXISTS cargo_gold;

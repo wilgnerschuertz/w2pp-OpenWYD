@@ -33,11 +33,11 @@ func (s *Store) SaveAccount(ctx context.Context, acc domain.Account) (int64, err
 	if err := tx.QueryRow(ctx, `
 		INSERT INTO account
 			(name, pass_hash, pin_hash, block_pass_hash, real_name, email, telephone,
-			 address, ssn1, ssn2, donate_balance, cargo_coin, is_blocked, year, year_day)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
+			 address, ssn1, ssn2, donate_balance, cargo_coin, cargo_gold, is_blocked, year, year_day)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
 		RETURNING id`,
 		acc.Name, acc.PassHash, acc.PinHash, acc.BlockPassHash, acc.RealName, acc.Email,
-		acc.Telephone, acc.Address, acc.SSN1, acc.SSN2, acc.DonateBalance, acc.CargoCoin,
+		acc.Telephone, acc.Address, acc.SSN1, acc.SSN2, acc.DonateBalance, acc.CargoCoin, goldOrLegacy(acc.CargoGold, acc.CargoCoin),
 		acc.IsBlocked, acc.Year, acc.YearDay,
 	).Scan(&accountID); err != nil {
 		return 0, fmt.Errorf("store: insert account %q: %w", acc.Name, err)
@@ -90,18 +90,18 @@ func insertCharacter(ctx context.Context, tx pgx.Tx, accountID int64, ch domain.
 	}
 	if err := tx.QueryRow(ctx, `
 		INSERT INTO character
-			(account_id, slot, name, class, skill_class, clan, guild_id, guild_level, level, exp, coin, ac, damage,
+			(account_id, slot, name, class, skill_class, clan, guild_id, guild_level, level, exp, coin, gold, ac, damage,
 			 str, int, dex, con, score_bonus, special_bonus, skill_bonus,
 			 max_hp, max_mp, hp, mp, critical, regen_hp, regen_mp,
 			 resist_fire, resist_ice, resist_thunder, resist_magic,
 			 learned_skill, sec_learned_skill, magic, save_x, save_y, citizen, class_master, soul, fame,
 			 celestial_lv40, celestial_lv90, celestial_circle, terra_mistica, skill_bar, short_skill,
 			 pk_point, guilty, cur_kill, tot_kill)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,
-			 $24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34,$35,$36,$37,$38,$39,$40,$41,$42,$43,$44,$45,$46,
-			 $47,$48,$49,$50)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,
+			 $25,$26,$27,$28,$29,$30,$31,$32,$33,$34,$35,$36,$37,$38,$39,$40,$41,$42,$43,$44,$45,$46,$47,
+			 $48,$49,$50,$51)
 		RETURNING id`,
-		accountID, ch.Slot, ch.Name, ch.Class, ch.SkillClass, ch.Clan, ch.GuildID, ch.GuildLevel, ch.Level, ch.Exp, ch.Coin, ch.AC, ch.Damage,
+		accountID, ch.Slot, ch.Name, ch.Class, ch.SkillClass, ch.Clan, ch.GuildID, ch.GuildLevel, ch.Level, ch.Exp, ch.Coin, goldOrLegacy(ch.Gold, ch.Coin), ch.AC, ch.Damage,
 		ch.Str, ch.Int, ch.Dex, ch.Con, ch.ScoreBonus, ch.SpecialBonus, ch.SkillBonus,
 		ch.MaxHp, ch.MaxMp, ch.Hp, ch.Mp, ch.Critical, ch.RegenHP, ch.RegenMP,
 		ch.ResistFire, ch.ResistIce, ch.ResistThunder, ch.ResistMagic,

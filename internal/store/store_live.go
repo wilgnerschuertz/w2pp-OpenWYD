@@ -209,7 +209,7 @@ func (s *Store) SetModerationBan(ctx context.Context, accountID int64, permanent
 // score preview and equipped gear) for an account, ordered by slot.
 func (s *Store) ListCharacters(ctx context.Context, accountID int64) ([]domain.Character, error) {
 	rows, err := s.pool.Query(ctx,
-		`SELECT id, slot, name, class, skill_class, guild_id, level, exp, coin,
+		`SELECT id, slot, name, class, skill_class, guild_id, level, exp, coin, gold,
 		        max_hp, hp, max_mp, mp, str, int, dex, con
 		   FROM character WHERE account_id = $1 ORDER BY slot`, accountID)
 	if err != nil {
@@ -222,7 +222,7 @@ func (s *Store) ListCharacters(ctx context.Context, accountID int64) ([]domain.C
 	for rows.Next() {
 		var charID int64
 		var ch domain.Character
-		if err := rows.Scan(&charID, &ch.Slot, &ch.Name, &ch.Class, &ch.SkillClass, &ch.GuildID, &ch.Level, &ch.Exp, &ch.Coin,
+		if err := rows.Scan(&charID, &ch.Slot, &ch.Name, &ch.Class, &ch.SkillClass, &ch.GuildID, &ch.Level, &ch.Exp, &ch.Coin, &ch.Gold,
 			&ch.MaxHp, &ch.Hp, &ch.MaxMp, &ch.Mp, &ch.Str, &ch.Int, &ch.Dex, &ch.Con); err != nil {
 			return nil, fmt.Errorf("store: scan character summary: %w", err)
 		}
@@ -251,7 +251,7 @@ func (s *Store) LoadCharacter(ctx context.Context, accountID int64, slot int) (d
 	var charID int64
 	var skillBar, shortSkill, special []int16
 	err := s.pool.QueryRow(ctx, `
-		SELECT id, slot, name, class, skill_class, clan, guild_id, guild_level, level, exp, coin, ac, damage,
+		SELECT id, slot, name, class, skill_class, clan, guild_id, guild_level, level, exp, coin, gold, ac, damage,
 		       str, int, dex, con, score_bonus, special_bonus, skill_bonus,
 		       max_hp, max_mp, hp, mp, critical, regen_hp, regen_mp,
 		       resist_fire, resist_ice, resist_thunder, resist_magic,
@@ -260,7 +260,7 @@ func (s *Store) LoadCharacter(ctx context.Context, accountID int64, slot int) (d
 		       skill_bar, short_skill, special, pk_point, guilty, cur_kill, tot_kill
 		  FROM character WHERE account_id = $1 AND slot = $2`, accountID, slot).
 		Scan(&charID, &ch.Slot, &ch.Name, &ch.Class, &ch.SkillClass, &ch.Clan, &ch.GuildID, &ch.GuildLevel,
-			&ch.Level, &ch.Exp, &ch.Coin, &ch.AC, &ch.Damage, &ch.Str, &ch.Int, &ch.Dex, &ch.Con,
+			&ch.Level, &ch.Exp, &ch.Coin, &ch.Gold, &ch.AC, &ch.Damage, &ch.Str, &ch.Int, &ch.Dex, &ch.Con,
 			&ch.ScoreBonus, &ch.SpecialBonus, &ch.SkillBonus, &ch.MaxHp, &ch.MaxMp, &ch.Hp, &ch.Mp,
 			&ch.Critical, &ch.RegenHP, &ch.RegenMP, &ch.ResistFire, &ch.ResistIce, &ch.ResistThunder,
 			&ch.ResistMagic, &ch.LearnedSkill, &ch.SecLearnedSkill, &ch.Magic, &ch.SaveX, &ch.SaveY, &ch.LastCity, &ch.Citizen,
@@ -473,16 +473,16 @@ func (s *Store) SaveCharacter(ctx context.Context, accountID int64, ch domain.Ch
 	var charID int64
 	err = tx.QueryRow(ctx, `
 		UPDATE character SET
-			clan=$3, guild_id=$4, guild_level=$5, level=$6, coin=$7, ac=$8, damage=$9,
-			str=$10, int=$11, dex=$12, con=$13, hp=$14, max_hp=$15, last_city=$16, exp=$17,
-			mp=$18, max_mp=$19, critical=$20, resist_fire=$21, resist_ice=$22, resist_thunder=$23, resist_magic=$24,
-			score_bonus=$25, special_bonus=$26, learned_skill=$27, sec_learned_skill=$28, soul=$29, fame=$30,
-			special=$31, skill_bar=$32, short_skill=$33, save_x=$34, save_y=$35,
-			class_master=$36, celestial_lv40=$37, celestial_lv90=$38, celestial_circle=$39, terra_mistica=$40,
-			pk_point=$41, guilty=$42, cur_kill=$43, tot_kill=$44
+			clan=$3, guild_id=$4, guild_level=$5, level=$6, coin=$7, gold=$8, ac=$9, damage=$10,
+			str=$11, int=$12, dex=$13, con=$14, hp=$15, max_hp=$16, last_city=$17, exp=$18,
+			mp=$19, max_mp=$20, critical=$21, resist_fire=$22, resist_ice=$23, resist_thunder=$24, resist_magic=$25,
+			score_bonus=$26, special_bonus=$27, learned_skill=$28, sec_learned_skill=$29, soul=$30, fame=$31,
+			special=$32, skill_bar=$33, short_skill=$34, save_x=$35, save_y=$36,
+			class_master=$37, celestial_lv40=$38, celestial_lv90=$39, celestial_circle=$40, terra_mistica=$41,
+			pk_point=$42, guilty=$43, cur_kill=$44, tot_kill=$45
 		WHERE account_id=$1 AND slot=$2
 		RETURNING id`,
-		accountID, ch.Slot, ch.Clan, ch.GuildID, ch.GuildLevel, ch.Level, ch.Coin, ch.AC, ch.Damage,
+		accountID, ch.Slot, ch.Clan, ch.GuildID, ch.GuildLevel, ch.Level, ch.Coin, goldOrLegacy(ch.Gold, ch.Coin), ch.AC, ch.Damage,
 		ch.Str, ch.Int, ch.Dex, ch.Con, ch.Hp, ch.MaxHp, ch.LastCity, ch.Exp,
 		ch.Mp, ch.MaxMp, ch.Critical, ch.ResistFire, ch.ResistIce, ch.ResistThunder, ch.ResistMagic,
 		ch.ScoreBonus, ch.SpecialBonus, ch.LearnedSkill, ch.SecLearnedSkill, ch.Soul,
@@ -550,6 +550,15 @@ func (s *Store) LoadCargo(ctx context.Context, accountID int64) (int32, []domain
 		return 0, nil, err
 	}
 	return coin, items, nil
+}
+
+// goldOrLegacy supplies a valid extended value for callers that have not yet
+// been migrated off the legacy int32 balance.
+func goldOrLegacy(gold int64, legacy int32) int64 {
+	if gold == 0 && legacy > 0 {
+		return int64(legacy)
+	}
+	return gold
 }
 
 // loadAccountItems mirrors loadItems but keys on account_id (cargo is account-,
