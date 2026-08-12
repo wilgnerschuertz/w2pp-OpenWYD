@@ -182,7 +182,7 @@ func (d *Dispatcher) guildZoneMovementRestriction(e *world.Entity, x, y int16) (
 			continue
 		}
 		owner := d.guildZones[area.zone].ChargeGuild
-		if owner == 0 || owner == e.Guild {
+		if owner != 0 && owner == e.Guild {
 			return 0, 0, false
 		}
 		rx, ry := world.CitySpawn(area.returnCity)

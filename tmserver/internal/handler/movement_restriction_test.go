@@ -41,7 +41,8 @@ func TestAzranGuildAreaRestrictsNonOwner(t *testing.T) {
 		t.Fatal("Azran owner was blocked from guild area")
 	}
 	unguilded := New(Config{})
-	if _, _, blocked := unguilded.guildZoneMovementRestriction(outsider, area.x1, area.y1); blocked {
-		t.Fatal("area without owner incorrectly restricted entry")
+	x, y, blocked = unguilded.guildZoneMovementRestriction(outsider, area.x1, area.y1)
+	if !blocked || world.Village(x, y) != 1 {
+		t.Fatal("area without owner must reject every entry")
 	}
 }
