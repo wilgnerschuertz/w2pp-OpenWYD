@@ -85,11 +85,6 @@ func main() {
 			logger.Error("import-mob-templates failed", "err", err)
 			os.Exit(1)
 		}
-	case "import-mob-drops":
-		if err := runImportMobDrops(os.Args[2:], logger); err != nil {
-			logger.Error("import-mob-drops failed", "err", err)
-			os.Exit(1)
-		}
 	case "import-prime-savebuff":
 		if err := runImportPrimeSaveBuff(os.Args[2:], logger); err != nil {
 			logger.Error("import-prime-savebuff failed", "err", err)
@@ -129,7 +124,6 @@ func usage() {
 	fmt.Fprintln(os.Stderr, "  dbserver import-npcs -content <Release/> [-dsn <postgres-url>]")
 	fmt.Fprintln(os.Stderr, "  dbserver import-mob-stats -content <Release/> -dsn <postgres-url>")
 	fmt.Fprintln(os.Stderr, "  dbserver import-mob-templates -content <Release/> -dsn <postgres-url>")
-	fmt.Fprintln(os.Stderr, "  dbserver import-mob-drops -content <Release/> -dsn <postgres-url>")
 	fmt.Fprintln(os.Stderr, "  dbserver import-prime-savebuff -dir <TMSrv/run/SaveBuff> -dsn <postgres-url>")
 	fmt.Fprintln(os.Stderr, "  dbserver import-mob-generators -file <TMSrv/run/NPCGener.txt> -dsn <postgres-url>")
 	fmt.Fprintln(os.Stderr, "  dbserver import-item-catalog -file <Common/ItemList.csv> -dsn <postgres-url>")
@@ -547,81 +541,6 @@ func parsePrimeNPCGenerators(path string) ([]primeNPCGenerator, error) {
 		return nil, fmt.Errorf("scan NPCGener: %w", err)
 	}
 	return out, nil
-}
-
-func runImportMobDrops(args []string, logger *slog.Logger) error {
-	fs := flag.NewFlagSet("import-mob-drops", flag.ExitOnError)
-	contentDir := fs.String("content", "", "path to the Release/ content tree")
-	dsn := fs.String("dsn", envOr("W2PP_DB_DSN", ""), "PostgreSQL DSN")
-	if err := fs.Parse(args); err != nil {
-		return err
-	}
-	if *contentDir == "" || *dsn == "" {
-		return fmt.Errorf("-content and -dsn are required")
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
-	defer cancel()
-	pool, err := pgxpool.New(ctx, *dsn)
-	if err != nil {
-		return fmt.Errorf("connect: %w", err)
-	}
-	defer pool.Close()
-	if err := store.Migrate(ctx, pool); err != nil {
-		return err
-	}
-	entries, err := os.ReadDir(filepath.Join(*contentDir, "TMsrv", "run", "npc"))
-	if err != nil {
-		return err
-	}
-	var rules []domain.MobDropRule
-	for _, entry := range entries {
-		if entry.IsDir() {
-			continue
-		}
-		blob, readErr := os.ReadFile(filepath.Join(*contentDir, "TMsrv", "run", "npc", entry.Name()))
-		if readErr != nil {
-			return readErr
-		}
-		mob, decodeErr := savefmt.DecodeMob(blob)
-		if decodeErr != nil {
-			continue
-		}
-		for slot, item := range mob.Carry {
-			if item.Index <= 0 {
-				continue
-			}
-			rules = append(rules, domain.MobDropRule{TemplateName: entry.Name(), Slot: int16(slot), ItemIndex: int32(item.Index), Eff1: item.Effects[0].Effect, EffV1: item.Effects[0].Value, Eff2: item.Effects[1].Effect, EffV2: item.Effects[1].Value, Eff3: item.Effects[2].Effect, EffV3: item.Effects[2].Value, RateDivisor: legacyDropRate(slot), Enabled: true})
-		}
-	}
-	inserted, err := store.New(pool).SeedMobDropRules(ctx, rules)
-	if err != nil {
-		return err
-	}
-	logger.Info("mob drop catalog imported", "inserted", inserted, "scanned", len(rules))
-	return nil
-}
-
-func legacyDropRate(slot int) int32 {
-	switch {
-	case slot <= 7:
-		return 900
-	case slot <= 11:
-		return 4
-	case slot <= 15:
-		return 900
-	case slot <= 23:
-		return 20000
-	case slot <= 47:
-		return 2000
-	case slot <= 55:
-		return 3000
-	case slot == 56:
-		return 1
-	}
-	if slot >= 57 && slot <= 63 {
-		return []int32{35, 500, 2500, 5000, 5000, 10000, 20000}[slot-57]
-	}
-	return 1
 }
 
 // runImportMobStats imports the currently shipped STRUCT_MOB values as the

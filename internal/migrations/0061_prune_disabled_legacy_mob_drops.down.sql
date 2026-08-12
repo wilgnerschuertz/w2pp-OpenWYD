@@ -1,0 +1,3 @@
+-- Intentional no-op. The removed rows were a one-time import from legacy
+-- Carry[] data; restoring them would resurrect unpublished loot. Source
+-- history retains the old importer for forensic recovery if ever required.
