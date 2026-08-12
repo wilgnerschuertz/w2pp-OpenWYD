@@ -2,6 +2,7 @@ package handler
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/jeanluca/w2pp-openwyd/tmserver/internal/protocol"
@@ -191,11 +192,38 @@ func (d *Dispatcher) runCommand(w *world.World, s *world.Session, name string, a
 		d.runAdminCommand(w, s, []byte("teleport "+strings.TrimSpace(cstr(args))))
 		return true
 	}
+	if cmd == "item" {
+		d.adminGiveItem(w, s, args)
+		return true
+	}
 	if cmd == "nick" {
 		d.showNick(w, s, cstr(args))
 		return true
 	}
 	return false
+}
+
+// adminGiveItem creates one unit of a catalog item in the administrator's first
+// accessible carry slot. It is deliberately server-side and admin-only so test
+// items cannot be granted by ordinary chat or by a forged client packet.
+func (d *Dispatcher) adminGiveItem(w *world.World, s *world.Session, args []byte) {
+	if s.Mode != world.UserPlay || s.AccessLevel != world.AccessAdmin {
+		return
+	}
+	index, err := strconv.Atoi(strings.TrimSpace(cstr(args)))
+	if err != nil || index <= 0 || index >= maxItemList {
+		return
+	}
+	if _, ok := d.itemPrices[index]; !ok {
+		return
+	}
+	e := w.Entity(s.Conn)
+	if e == nil {
+		return
+	}
+	d.grantCarry(w, s, e, int16(index))
+	d.log.Info("admin item", "account", s.AccountName, "index", index)
+	w.SaveCharacterThen(s, func(*world.World, *world.Session) {})
 }
 
 // teleportReino handles the /reino command: it routes the player by the kingdom their
