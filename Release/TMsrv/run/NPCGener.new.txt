@@ -45735,8 +45735,8 @@
 	MaxNumMob:	1
 	MinGroup:	0
 	MaxGroup:	0
-	Leader:		Porco
-	Follower:	Porco
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2127
@@ -45760,8 +45760,8 @@
 	MaxNumMob:	1
 	MinGroup:	0
 	MaxGroup:	0
-	Leader:		Porco
-	Follower:	Porco
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2127
@@ -45785,8 +45785,8 @@
 	MaxNumMob:	1
 	MinGroup:	0
 	MaxGroup:	0
-	Leader:		Porco
-	Follower:	Porco
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2113
@@ -45810,8 +45810,8 @@
 	MaxNumMob:	1
 	MinGroup:	0
 	MaxGroup:	0
-	Leader:		Porco
-	Follower:	Porco
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2113
@@ -45835,8 +45835,8 @@
 	MaxNumMob:	1
 	MinGroup:	0
 	MaxGroup:	0
-	Leader:		Porco
-	Follower:	Porco
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2110
@@ -45860,8 +45860,8 @@
 	MaxNumMob:	1
 	MinGroup:	0
 	MaxGroup:	0
-	Leader:		Porco
-	Follower:	Porco
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2110
@@ -45885,8 +45885,8 @@
 	MaxNumMob:	1
 	MinGroup:	0
 	MaxGroup:	0
-	Leader:		Porco
-	Follower:	Porco
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2110
@@ -45910,8 +45910,8 @@
 	MaxNumMob:	1
 	MinGroup:	0
 	MaxGroup:	0
-	Leader:		Porco
-	Follower:	Porco
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2110
@@ -45935,8 +45935,8 @@
 	MaxNumMob:	1
 	MinGroup:	0
 	MaxGroup:	0
-	Leader:		Porco
-	Follower:	Porco
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2092
@@ -45960,8 +45960,8 @@
 	MaxNumMob:	1
 	MinGroup:	0
 	MaxGroup:	0
-	Leader:		Porco
-	Follower:	Porco
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2092
@@ -45985,8 +45985,8 @@
 	MaxNumMob:	1
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Aguia
-	Follower:	Porco
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2147
@@ -46014,8 +46014,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Aguia
-	Follower:	Porco
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2147
@@ -46043,8 +46043,8 @@
 	MaxNumMob:	1
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Aguia
-	Follower:	Porco
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2137
@@ -46072,8 +46072,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Aguia
-	Follower:	Porco
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2137
@@ -46101,8 +46101,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Aguia
-	Follower:	Porco
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2139
@@ -46130,8 +46130,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Aguia
-	Follower:	Porco
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2139
@@ -46159,8 +46159,8 @@
 	MaxNumMob:	1
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Aguia
-	Follower:	Porco
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2124
@@ -46188,8 +46188,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Aguia
-	Follower:	Porco
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2124
@@ -46217,8 +46217,8 @@
 	MaxNumMob:	1
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Aguia
-	Follower:	Porco
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2130
@@ -46246,8 +46246,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Aguia
-	Follower:	Porco
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2130
@@ -46275,8 +46275,8 @@
 	MaxNumMob:	1
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Aguia
-	Follower:	Porco
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2128
@@ -46304,8 +46304,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Aguia
-	Follower:	Porco
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2128
@@ -46333,8 +46333,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Aguia
-	Follower:	Porco
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2119
@@ -46362,8 +46362,8 @@
 	MaxNumMob:	1
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Aguia
-	Follower:	Porco
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2114
@@ -46391,8 +46391,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Aguia
-	Follower:	Porco
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2114
@@ -46420,8 +46420,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Aguia
-	Follower:	Porco
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2115
@@ -46449,8 +46449,8 @@
 	MaxNumMob:	1
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Aguia
-	Follower:	Porco
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2104
@@ -46478,8 +46478,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Aguia
-	Follower:	Porco
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2104
@@ -46507,8 +46507,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Aguia
-	Follower:	Porco
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2109
@@ -46536,8 +46536,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Krill
-	Follower:	Gremlin
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2103
@@ -46565,8 +46565,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Krill
-	Follower:	Gremlin
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2103
@@ -46594,8 +46594,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Krill
-	Follower:	Gremlin
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2102
@@ -46623,8 +46623,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Krill
-	Follower:	Gremlin
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2095
@@ -46652,8 +46652,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Krill
-	Follower:	Gremlin
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2095
@@ -46681,8 +46681,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Krill
-	Follower:	Gremlin
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2091
@@ -46710,8 +46710,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Krill
-	Follower:	Gremlin
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2090
@@ -46739,8 +46739,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Krill
-	Follower:	Gremlin
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2090
@@ -46768,8 +46768,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Krill_
-	Follower:	Gremlin_
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2081
@@ -46797,8 +46797,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Krill
-	Follower:	Gremlin
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2083
@@ -46826,8 +46826,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Krill
-	Follower:	Gremlin
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2083
@@ -46855,8 +46855,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Krill_
-	Follower:	Gremlin_
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2074
@@ -46884,8 +46884,8 @@
 	MaxNumMob:	1
 	MinGroup:	0
 	MaxGroup:	0
-	Leader:		Gremlin_Artif
-	Follower:	Gremlin_Artif
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2082
@@ -46905,8 +46905,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Krill_
-	Follower:	Gremlin_
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2075
@@ -46934,8 +46934,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Krill
-	Follower:	Gremlin
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2072
@@ -46963,8 +46963,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Krill_
-	Follower:	Gremlin_
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2078
@@ -46992,8 +46992,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Krill
-	Follower:	Gremlin
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2087
@@ -47021,8 +47021,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Krill
-	Follower:	Gremlin
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2083
@@ -47050,8 +47050,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Krill
-	Follower:	Gremlin
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2090
@@ -47079,8 +47079,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Krill_
-	Follower:	Gremlin_
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2097
@@ -47108,8 +47108,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Krill
-	Follower:	Gremlin
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2094
@@ -47137,8 +47137,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Krill
-	Follower:	Gremlin
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2103
@@ -47162,8 +47162,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Krill
-	Follower:	Gremlin
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2106
@@ -47191,8 +47191,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Rei_Gremlin
-	Follower:	Serpente
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2113
@@ -47220,8 +47220,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Rei_Gremlin
-	Follower:	Serpente
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2111
@@ -47249,8 +47249,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Rei_Gremlin
-	Follower:	Serpente
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2115
@@ -47278,8 +47278,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Rei_Gremlin
-	Follower:	Serpente
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2122
@@ -47307,8 +47307,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Rei_Gremlin
-	Follower:	Serpente
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2125
@@ -47336,8 +47336,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Rei_Gremlin
-	Follower:	Serpente
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2124
@@ -47365,8 +47365,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Rei_Gremlin
-	Follower:	Gremlin
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2140
@@ -47394,8 +47394,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Rei_Gremlin_
-	Follower:	Gremlin_
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2133
@@ -47415,8 +47415,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Rei_Gremlin
-	Follower:	Gremlin
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2138
@@ -47444,8 +47444,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Rei_Gremlin
-	Follower:	Gremlin
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2146
@@ -47473,8 +47473,8 @@
 	MaxNumMob:	1
 	MinGroup:	0
 	MaxGroup:	0
-	Leader:		Krill_Gigante
-	Follower:	Krill_Gigante
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2147
@@ -47494,8 +47494,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Rei_Gremlin_
-	Follower:	Krill_
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2139
@@ -47523,8 +47523,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Rei_Gremlin_
-	Follower:	Krill_
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2149
@@ -47548,8 +47548,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Rei_Gremlin_
-	Follower:	Krill_
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2137
@@ -47577,8 +47577,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Rei_Gremlin_
-	Follower:	Krill_
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2128
@@ -47606,8 +47606,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Rei_Gremlin_
-	Follower:	Krill_
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2123
@@ -47635,8 +47635,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Rei_Gremlin_
-	Follower:	Krill_
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2120
@@ -47664,8 +47664,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Rei_Gremlin_
-	Follower:	Krill_
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2112
@@ -47693,8 +47693,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Rei_Gremlin_
-	Follower:	Krill_
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2098
@@ -47718,8 +47718,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Rei_Gremlin_
-	Follower:	Krill_
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2098
@@ -47743,8 +47743,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Chefe_Krill
-	Follower:	Rei_Gremlin
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2085
@@ -47764,8 +47764,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Chefe_Krill
-	Follower:	Rei_Gremlin
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2086
@@ -47785,8 +47785,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Chefe_Krill
-	Follower:	Rei_Gremlin
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2078
@@ -47806,8 +47806,8 @@
 	MaxNumMob:	1
 	MinGroup:	0
 	MaxGroup:	0
-	Leader:		Orc_Sniper
-	Follower:	Orc_Sniper
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2079
@@ -47827,8 +47827,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Rei_Gremlin_
-	Follower:	Krill_
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2083
@@ -47856,8 +47856,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Rei_Gremlin_
-	Follower:	Krill_
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2083
@@ -47885,8 +47885,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Rei_Gremlin_
-	Follower:	Krill_
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2083
@@ -47914,8 +47914,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Chefe_Krill_
-	Follower:	Rei_Gremlin_
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2085
@@ -47943,8 +47943,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Rei_Gremlin_
-	Follower:	Krill_
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2096
@@ -47972,8 +47972,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Rei_Gremlin_
-	Follower:	Krill_
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2101
@@ -48001,8 +48001,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Chefe_Krill_
-	Follower:	Rei_Gremlin_
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2110
@@ -48030,8 +48030,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Chefe_Krill_
-	Follower:	Rei_Gremlin_
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2119
@@ -48051,8 +48051,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Rei_Gremlin_
-	Follower:	Krill_
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2117
@@ -48072,8 +48072,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Chefe_Krill_
-	Follower:	Rei_Gremlin_
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2130
@@ -48101,8 +48101,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Chefe_Krill_
-	Follower:	Rei_Gremlin_
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2128
@@ -48130,8 +48130,8 @@
 	MaxNumMob:	3
 	MinGroup:	1
 	MaxGroup:	1
-	Leader:		Chefe_Krill_
-	Follower:	Rei_Gremlin_
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2141
@@ -48159,8 +48159,8 @@
 	MaxNumMob:	1
 	MinGroup:	0
 	MaxGroup:	0
-	Leader:		Orc_Arqueiro_
-	Follower:	Orc_Arqueiro_
+	Leader:		Javali
+	Follower:	Javali
 	RouteType:	2
 	Formation:	0
 	StartX:		2138

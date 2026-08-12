@@ -1,0 +1,1 @@
+-- A restauração exata dos templates históricos é feita pelo reimport de NPCGener.txt.
