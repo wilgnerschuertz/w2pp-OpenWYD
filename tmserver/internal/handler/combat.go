@@ -281,6 +281,7 @@ func (d *Dispatcher) attack(w *world.World, s *world.Session, h protocol.Header,
 			if hitCount == 2 && !skillHit {
 				dmg = dmg * fastAttackDamagePercent / 100
 			}
+			dmg = applyGarnetDamageAbsorb(target, dmg)
 			dmg = applyHuntressForceDamage(e, target, tid, dmg)
 			dmg = d.applyManaControl(w, e, target, tid, dmg)
 			hpBefore := target.HP
@@ -454,6 +455,42 @@ func splitDamage(damage, count int) []int {
 		}
 	}
 	return parts
+}
+
+// garnetDamageAbsorb is the defensive value granted by the Garnet base gem on
+// +10..+15 equipment.  The legacy packed-gem byte already identifies Garnet;
+// no client-owned flag is needed.  Each refinement contributes 16 absorption
+// on defensive gear and twice that on a weapon, therefore a +15 item grants
+// 240 and a +15 weapon grants 480 respectively.
+func garnetDamageAbsorb(e *world.Entity) int {
+	if e == nil {
+		return 0
+	}
+	var total int
+	for slot, it := range e.Equip {
+		if itemGem(it) != 3 {
+			continue
+		}
+		value := itemSanc(it) * 16
+		if slot == weaponSlotR || slot == weaponSlotL {
+			value *= 2
+		}
+		total += value
+	}
+	return total
+}
+
+// applyGarnetDamageAbsorb preserves a landed hit: mitigation can reduce a hit
+// to its minimum of one but cannot turn it into a second parry/miss after the
+// combat resolver has accepted it.
+func applyGarnetDamageAbsorb(target *world.Entity, damage int) int {
+	if damage <= 0 {
+		return damage
+	}
+	if damage -= garnetDamageAbsorb(target); damage < 1 {
+		return 1
+	}
+	return damage
 }
 
 // castInfo is the resolved skill context for one attack packet.
