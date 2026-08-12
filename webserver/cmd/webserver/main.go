@@ -206,6 +206,7 @@ func serveGuildMarksHTTP(ctx context.Context, addr string, marks guildMarkStore,
 			// A white 16x12 BMP makes every newly created guild testable before an
 			// administrator uploads its own Base64 mark.
 			mark = whiteGuildMarkBMP()
+			err = nil
 		}
 		if err != nil {
 			logger.Error("load guild mark", "guild", id, "err", err)
