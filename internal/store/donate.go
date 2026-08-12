@@ -314,9 +314,9 @@ func (s *Store) PendingItemDeliveries(ctx context.Context, accountID int64) ([]d
 // commit leaves the rows 'pending' and the cargo unchanged, so the next login
 // re-drains cleanly with no duplication. Returns ErrNotFound if the account is
 // absent.
-func (s *Store) SaveCargoWithDeliveries(ctx context.Context, accountID int64, coin int32, items []domain.Item, deliveredIDs, lostIDs []int64) error {
+func (s *Store) SaveCargoWithDeliveries(ctx context.Context, accountID, gold int64, items []domain.Item, deliveredIDs, lostIDs []int64) error {
 	return s.inTx(ctx, func(tx pgx.Tx) error {
-		tag, err := tx.Exec(ctx, `UPDATE account SET cargo_coin = $2 WHERE id = $1`, accountID, coin)
+		tag, err := tx.Exec(ctx, `UPDATE account SET cargo_coin = LEAST($2, 2000000000), cargo_gold = $2 WHERE id = $1`, accountID, gold)
 		if err != nil {
 			return fmt.Errorf("store: drain: update cargo coin a=%d: %w", accountID, err)
 		}

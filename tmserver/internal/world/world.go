@@ -469,7 +469,7 @@ func (w *World) ApplyDeliveries(s *Session, pending []Delivery) {
 func (w *World) cargoSave(accountID int64) CargoSave {
 	cs := CargoSave{AccountID: accountID}
 	if c := w.cargo[accountID]; c != nil {
-		cs.Coin = c.Coin
+		cs.Coin, cs.Gold = c.Coin, c.Gold
 		cs.Items = savedItems(c.Items[:])
 	}
 	return cs

@@ -80,7 +80,8 @@ type LoginOutcome struct {
 // positional (Index==0 is an empty slot).
 type CargoState struct {
 	AccountID int64
-	Coin      int32
+	Coin      int32 // legacy 32-bit wire mirror of Gold
+	Gold      int64 // authoritative persisted balance
 	Items     [MaxCargo]Item
 }
 
@@ -88,7 +89,8 @@ type CargoState struct {
 // (mirrors CharacterSave). Empty slots are omitted from Items.
 type CargoSave struct {
 	AccountID int64
-	Coin      int32
+	Coin      int32 // legacy 32-bit wire mirror of Gold
+	Gold      int64
 	Items     []SavedItem
 }
 

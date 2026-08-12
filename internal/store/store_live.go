@@ -558,21 +558,21 @@ func (s *Store) SaveCharacter(ctx context.Context, accountID int64, ch domain.Ch
 // account — every character of the account shares the same vault — so it is read
 // once per session, independent of the character slot. A missing account returns
 // ErrNotFound; an account with no stored items returns (coin, nil).
-func (s *Store) LoadCargo(ctx context.Context, accountID int64) (int32, []domain.Item, error) {
-	var coin int32
+func (s *Store) LoadCargo(ctx context.Context, accountID int64) (int64, []domain.Item, error) {
+	var gold int64
 	err := s.pool.QueryRow(ctx,
-		`SELECT cargo_coin FROM account WHERE id = $1`, accountID).Scan(&coin)
+		`SELECT cargo_gold FROM account WHERE id = $1`, accountID).Scan(&gold)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return 0, nil, ErrNotFound
 	}
 	if err != nil {
-		return 0, nil, fmt.Errorf("store: load cargo coin a=%d: %w", accountID, err)
+		return 0, nil, fmt.Errorf("store: load cargo gold a=%d: %w", accountID, err)
 	}
 	items, err := s.loadAccountItems(ctx, accountID, "account_cargo")
 	if err != nil {
 		return 0, nil, err
 	}
-	return coin, items, nil
+	return gold, items, nil
 }
 
 // goldOrLegacy supplies a valid extended value for callers that have not yet
@@ -611,14 +611,14 @@ func (s *Store) loadAccountItems(ctx context.Context, accountID int64, kind stri
 // mirroring SaveCharacter's atomic item swap (anti-dup: the old set is deleted
 // and the new set re-inserted in one transaction). A missing account returns
 // ErrNotFound.
-func (s *Store) SaveCargo(ctx context.Context, accountID int64, coin int32, items []domain.Item) error {
+func (s *Store) SaveCargo(ctx context.Context, accountID, gold int64, items []domain.Item) error {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("store: begin save cargo: %w", err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	tag, err := tx.Exec(ctx, `UPDATE account SET cargo_coin = $2 WHERE id = $1`, accountID, coin)
+	tag, err := tx.Exec(ctx, `UPDATE account SET cargo_coin = LEAST($2, 2000000000), cargo_gold = $2 WHERE id = $1`, accountID, gold)
 	if err != nil {
 		return fmt.Errorf("store: update cargo coin a=%d: %w", accountID, err)
 	}

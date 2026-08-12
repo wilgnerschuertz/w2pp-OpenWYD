@@ -26,11 +26,11 @@ type fakeStore struct {
 	saveErr     error
 	savedChar   domain.Character
 
-	cargoCoin  map[int64]int32         // accountID -> stored gold
+	cargoCoin  map[int64]int64         // accountID -> stored gold
 	cargoItems map[int64][]domain.Item // accountID -> stored items
 	savedCargo struct {                // last SaveCargo args, for assertions
 		accountID int64
-		coin      int32
+		coin      int64
 		items     []domain.Item
 	}
 
@@ -132,7 +132,7 @@ func (f *fakeStore) SaveCharacter(_ context.Context, _ int64, ch domain.Characte
 
 // LoadCargo returns the account-shared cargo. An account absent from byName/byID
 // is treated as missing (ErrNotFound), mirroring the live store keying on account.
-func (f *fakeStore) LoadCargo(_ context.Context, accountID int64) (int32, []domain.Item, error) {
+func (f *fakeStore) LoadCargo(_ context.Context, accountID int64) (int64, []domain.Item, error) {
 	if _, ok := f.cargoCoin[accountID]; !ok {
 		if _, known := f.byID[accountID]; !known {
 			return 0, nil, store.ErrNotFound
@@ -141,7 +141,7 @@ func (f *fakeStore) LoadCargo(_ context.Context, accountID int64) (int32, []doma
 	return f.cargoCoin[accountID], f.cargoItems[accountID], nil
 }
 
-func (f *fakeStore) SaveCargo(_ context.Context, accountID int64, coin int32, items []domain.Item) error {
+func (f *fakeStore) SaveCargo(_ context.Context, accountID, coin int64, items []domain.Item) error {
 	f.savedCargo.accountID = accountID
 	f.savedCargo.coin = coin
 	f.savedCargo.items = items
@@ -176,7 +176,7 @@ func (f *fakeStore) RecordDuelResult(_ context.Context, winnerName, loserName st
 	return nil
 }
 
-func (f *fakeStore) SaveCargoWithDeliveries(_ context.Context, accountID int64, coin int32, items []domain.Item, deliveredIDs, lostIDs []int64) error {
+func (f *fakeStore) SaveCargoWithDeliveries(_ context.Context, accountID, coin int64, items []domain.Item, deliveredIDs, lostIDs []int64) error {
 	if f.saveCargoDeliveriesErr != nil {
 		return f.saveCargoDeliveriesErr
 	}

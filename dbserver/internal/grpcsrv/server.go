@@ -31,10 +31,10 @@ type Store interface {
 	PinHashByID(ctx context.Context, id int64) (string, error)
 	SetPinHash(ctx context.Context, id int64, hash string) error
 	SaveCharacter(ctx context.Context, accountID int64, ch domain.Character) error
-	LoadCargo(ctx context.Context, accountID int64) (int32, []domain.Item, error)
-	SaveCargo(ctx context.Context, accountID int64, coin int32, items []domain.Item) error
+	LoadCargo(ctx context.Context, accountID int64) (int64, []domain.Item, error)
+	SaveCargo(ctx context.Context, accountID, gold int64, items []domain.Item) error
 	PendingItemDeliveries(ctx context.Context, accountID int64) ([]domain.Delivery, error)
-	SaveCargoWithDeliveries(ctx context.Context, accountID int64, coin int32, items []domain.Item, deliveredIDs, lostIDs []int64) error
+	SaveCargoWithDeliveries(ctx context.Context, accountID, gold int64, items []domain.Item, deliveredIDs, lostIDs []int64) error
 	SetBlockedByName(ctx context.Context, name string, blocked bool) error
 	RecordDuelResult(ctx context.Context, winnerName, loserName string) error
 	CreateGuild(ctx context.Context, accountID int64, slot int, characterName, guildName string, clan, citizen uint8, serverIndex int, cost int32) (domain.Guild, error)
@@ -211,19 +211,19 @@ func (s *Server) SaveCharacter(ctx context.Context, req *dbv1.SaveCharacterReque
 // LoadCargo loads the account-shared cargo (gold + items). A missing account
 // returns NotFound.
 func (s *Server) LoadCargo(ctx context.Context, req *dbv1.LoadCargoRequest) (*dbv1.LoadCargoResponse, error) {
-	coin, items, err := s.store.LoadCargo(ctx, req.GetAccountId())
+	gold, items, err := s.store.LoadCargo(ctx, req.GetAccountId())
 	if errors.Is(err, store.ErrNotFound) {
 		return nil, status.Error(codes.NotFound, "account not found")
 	}
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "load cargo: %v", err)
 	}
-	return &dbv1.LoadCargoResponse{CargoCoin: coin, Items: itemsToProto(items)}, nil
+	return &dbv1.LoadCargoResponse{CargoCoin: legacyGold(gold), CargoGold: gold, Items: itemsToProto(items)}, nil
 }
 
 // SaveCargo persists the account-shared cargo gold + items (replace-all).
 func (s *Server) SaveCargo(ctx context.Context, req *dbv1.SaveCargoRequest) (*dbv1.SaveCargoResponse, error) {
-	err := s.store.SaveCargo(ctx, req.GetAccountId(), req.GetCargoCoin(), protoToItems(req.GetItems()))
+	err := s.store.SaveCargo(ctx, req.GetAccountId(), goldOrLegacy(req.GetCargoGold(), req.GetCargoCoin()), protoToItems(req.GetItems()))
 	if errors.Is(err, store.ErrNotFound) {
 		return &dbv1.SaveCargoResponse{Ok: false}, nil
 	}
@@ -251,7 +251,7 @@ func (s *Server) ListPendingDeliveries(ctx context.Context, req *dbv1.ListPendin
 // delivered/lost in one transaction (the anti-dup boundary for the drain). A
 // missing account returns ok=false.
 func (s *Server) SaveCargoWithDeliveries(ctx context.Context, req *dbv1.SaveCargoWithDeliveriesRequest) (*dbv1.SaveCargoResponse, error) {
-	err := s.store.SaveCargoWithDeliveries(ctx, req.GetAccountId(), req.GetCargoCoin(),
+	err := s.store.SaveCargoWithDeliveries(ctx, req.GetAccountId(), goldOrLegacy(req.GetCargoGold(), req.GetCargoCoin()),
 		protoToItems(req.GetItems()), req.GetDeliveredIds(), req.GetLostIds())
 	if errors.Is(err, store.ErrNotFound) {
 		return &dbv1.SaveCargoResponse{Ok: false}, nil

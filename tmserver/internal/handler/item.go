@@ -2414,7 +2414,7 @@ func (d *Dispatcher) sendEtc(w *world.World, s *world.Session, e *world.Entity) 
 	}))
 	cargoGold := int64(0)
 	if cargo := w.Cargo(s.AccountID); cargo != nil {
-		cargoGold = int64(cargo.Coin)
+		cargoGold = cargo.Gold
 	}
 	// Coin remains the 32-bit compatibility mirror. The HML client uses this
 	// private packet as the authoritative source for the inventory and cargo balances.

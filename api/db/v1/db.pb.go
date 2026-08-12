@@ -2037,9 +2037,11 @@ func (x *LoadCargoRequest) GetAccountId() int64 {
 }
 
 type LoadCargoResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	CargoCoin     int32                  `protobuf:"varint,1,opt,name=cargo_coin,json=cargoCoin,proto3" json:"cargo_coin,omitempty"`
-	Items         []*Item                `protobuf:"bytes,2,rep,name=items,proto3" json:"items,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// cargo_coin is the saturated 32-bit mirror used by legacy packets.
+	CargoCoin     int32   `protobuf:"varint,1,opt,name=cargo_coin,json=cargoCoin,proto3" json:"cargo_coin,omitempty"`
+	Items         []*Item `protobuf:"bytes,2,rep,name=items,proto3" json:"items,omitempty"`
+	CargoGold     int64   `protobuf:"varint,3,opt,name=cargo_gold,json=cargoGold,proto3" json:"cargo_gold,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2088,11 +2090,20 @@ func (x *LoadCargoResponse) GetItems() []*Item {
 	return nil
 }
 
+func (x *LoadCargoResponse) GetCargoGold() int64 {
+	if x != nil {
+		return x.CargoGold
+	}
+	return 0
+}
+
 type SaveCargoRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	AccountId     int64                  `protobuf:"varint,1,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
-	CargoCoin     int32                  `protobuf:"varint,2,opt,name=cargo_coin,json=cargoCoin,proto3" json:"cargo_coin,omitempty"`
-	Items         []*Item                `protobuf:"bytes,3,rep,name=items,proto3" json:"items,omitempty"`
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	AccountId int64                  `protobuf:"varint,1,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	// Compatibility mirror for old dbServer clients.
+	CargoCoin     int32   `protobuf:"varint,2,opt,name=cargo_coin,json=cargoCoin,proto3" json:"cargo_coin,omitempty"`
+	Items         []*Item `protobuf:"bytes,3,rep,name=items,proto3" json:"items,omitempty"`
+	CargoGold     int64   `protobuf:"varint,4,opt,name=cargo_gold,json=cargoGold,proto3" json:"cargo_gold,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2146,6 +2157,13 @@ func (x *SaveCargoRequest) GetItems() []*Item {
 		return x.Items
 	}
 	return nil
+}
+
+func (x *SaveCargoRequest) GetCargoGold() int64 {
+	if x != nil {
+		return x.CargoGold
+	}
+	return 0
 }
 
 type SaveCargoResponse struct {
@@ -2342,6 +2360,7 @@ type SaveCargoWithDeliveriesRequest struct {
 	Items         []*Item                `protobuf:"bytes,3,rep,name=items,proto3" json:"items,omitempty"`
 	DeliveredIds  []int64                `protobuf:"varint,4,rep,packed,name=delivered_ids,json=deliveredIds,proto3" json:"delivered_ids,omitempty"` // rows applied to the cargo
 	LostIds       []int64                `protobuf:"varint,5,rep,packed,name=lost_ids,json=lostIds,proto3" json:"lost_ids,omitempty"`                // rows dropped (cargo was full)
+	CargoGold     int64                  `protobuf:"varint,6,opt,name=cargo_gold,json=cargoGold,proto3" json:"cargo_gold,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2409,6 +2428,13 @@ func (x *SaveCargoWithDeliveriesRequest) GetLostIds() []int64 {
 		return x.LostIds
 	}
 	return nil
+}
+
+func (x *SaveCargoWithDeliveriesRequest) GetCargoGold() int64 {
+	if x != nil {
+		return x.CargoGold
+	}
+	return 0
 }
 
 type SetAccountBlockedRequest struct {
@@ -7622,17 +7648,21 @@ const file_api_db_v1_db_proto_rawDesc = "" +
 	"\x06result\x18\x01 \x01(\x0e2\x10.db.v1.PinResultR\x06result\"1\n" +
 	"\x10LoadCargoRequest\x12\x1d\n" +
 	"\n" +
-	"account_id\x18\x01 \x01(\x03R\taccountId\"U\n" +
+	"account_id\x18\x01 \x01(\x03R\taccountId\"t\n" +
 	"\x11LoadCargoResponse\x12\x1d\n" +
 	"\n" +
 	"cargo_coin\x18\x01 \x01(\x05R\tcargoCoin\x12!\n" +
-	"\x05items\x18\x02 \x03(\v2\v.db.v1.ItemR\x05items\"s\n" +
+	"\x05items\x18\x02 \x03(\v2\v.db.v1.ItemR\x05items\x12\x1d\n" +
+	"\n" +
+	"cargo_gold\x18\x03 \x01(\x03R\tcargoGold\"\x92\x01\n" +
 	"\x10SaveCargoRequest\x12\x1d\n" +
 	"\n" +
 	"account_id\x18\x01 \x01(\x03R\taccountId\x12\x1d\n" +
 	"\n" +
 	"cargo_coin\x18\x02 \x01(\x05R\tcargoCoin\x12!\n" +
-	"\x05items\x18\x03 \x03(\v2\v.db.v1.ItemR\x05items\"#\n" +
+	"\x05items\x18\x03 \x03(\v2\v.db.v1.ItemR\x05items\x12\x1d\n" +
+	"\n" +
+	"cargo_gold\x18\x04 \x01(\x03R\tcargoGold\"#\n" +
 	"\x11SaveCargoResponse\x12\x0e\n" +
 	"\x02ok\x18\x01 \x01(\bR\x02ok\";\n" +
 	"\bDelivery\x12\x0e\n" +
@@ -7644,7 +7674,7 @@ const file_api_db_v1_db_proto_rawDesc = "" +
 	"\x1dListPendingDeliveriesResponse\x12/\n" +
 	"\n" +
 	"deliveries\x18\x01 \x03(\v2\x0f.db.v1.DeliveryR\n" +
-	"deliveries\"\xc1\x01\n" +
+	"deliveries\"\xe0\x01\n" +
 	"\x1eSaveCargoWithDeliveriesRequest\x12\x1d\n" +
 	"\n" +
 	"account_id\x18\x01 \x01(\x03R\taccountId\x12\x1d\n" +
@@ -7652,7 +7682,9 @@ const file_api_db_v1_db_proto_rawDesc = "" +
 	"cargo_coin\x18\x02 \x01(\x05R\tcargoCoin\x12!\n" +
 	"\x05items\x18\x03 \x03(\v2\v.db.v1.ItemR\x05items\x12#\n" +
 	"\rdelivered_ids\x18\x04 \x03(\x03R\fdeliveredIds\x12\x19\n" +
-	"\blost_ids\x18\x05 \x03(\x03R\alostIds\"W\n" +
+	"\blost_ids\x18\x05 \x03(\x03R\alostIds\x12\x1d\n" +
+	"\n" +
+	"cargo_gold\x18\x06 \x01(\x03R\tcargoGold\"W\n" +
 	"\x18SetAccountBlockedRequest\x12!\n" +
 	"\faccount_name\x18\x01 \x01(\tR\vaccountName\x12\x18\n" +
 	"\ablocked\x18\x02 \x01(\bR\ablocked\"+\n" +

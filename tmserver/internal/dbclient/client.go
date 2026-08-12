@@ -211,7 +211,7 @@ func (c *Client) LoadCargo(ctx context.Context, accountID int64) (world.CargoSta
 	if err != nil {
 		return world.CargoState{}, fmt.Errorf("dbclient: load cargo: %w", err)
 	}
-	st := world.CargoState{AccountID: accountID, Coin: resp.GetCargoCoin()}
+	st := world.CargoState{AccountID: accountID, Coin: resp.GetCargoCoin(), Gold: goldOrLegacy(resp.GetCargoGold(), resp.GetCargoCoin())}
 	for _, it := range resp.GetItems() {
 		slot := int(it.GetSlot())
 		if slot < 0 || slot >= world.MaxCargo {
@@ -234,6 +234,7 @@ func (c *Client) SaveCargo(ctx context.Context, save world.CargoSave) error {
 	_, err := c.api.SaveCargo(ctx, &dbv1.SaveCargoRequest{
 		AccountId: save.AccountID,
 		CargoCoin: save.Coin,
+		CargoGold: save.Gold,
 		Items:     savedItemsToProto(save.Items),
 	})
 	if err != nil {
@@ -262,6 +263,7 @@ func (c *Client) SaveCargoWithDeliveries(ctx context.Context, save world.CargoSa
 	_, err := c.api.SaveCargoWithDeliveries(ctx, &dbv1.SaveCargoWithDeliveriesRequest{
 		AccountId:    save.AccountID,
 		CargoCoin:    save.Coin,
+		CargoGold:    save.Gold,
 		Items:        savedItemsToProto(save.Items),
 		DeliveredIds: deliveredIDs,
 		LostIds:      lostIDs,

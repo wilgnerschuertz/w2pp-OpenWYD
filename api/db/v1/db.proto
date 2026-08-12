@@ -295,13 +295,17 @@ message VerifyPinResponse { PinResult result = 1; }
 // deposit into and withdraw from the same vault. Empty item slots are omitted.
 message LoadCargoRequest { int64 account_id = 1; }
 message LoadCargoResponse {
+  // cargo_coin is the saturated 32-bit mirror used by legacy packets.
   int32 cargo_coin = 1;
   repeated Item items = 2;
+  int64 cargo_gold = 3;
 }
 message SaveCargoRequest {
   int64 account_id = 1;
+  // Compatibility mirror for old dbServer clients.
   int32 cargo_coin = 2;
   repeated Item items = 3;
+  int64 cargo_gold = 4;
 }
 message SaveCargoResponse { bool ok = 1; }
 
@@ -321,6 +325,7 @@ message SaveCargoWithDeliveriesRequest {
   repeated Item items = 3;
   repeated int64 delivered_ids = 4; // rows applied to the cargo
   repeated int64 lost_ids = 5;      // rows dropped (cargo was full)
+  int64 cargo_gold = 6;
 }
 
 message SetAccountBlockedRequest {

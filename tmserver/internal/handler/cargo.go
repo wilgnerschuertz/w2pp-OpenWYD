@@ -5,10 +5,15 @@ import (
 	"github.com/jeanluca/w2pp-openwyd/tmserver/internal/world"
 )
 
-// maxCoin is the 2-billion gold ceiling each vault enforces (handlers/
-// lote2-loja-banco.md): both the character's MOB.Coin and the account's cargo
-// coin are int32 and must never exceed this, or the client/server overflow.
+// maxCoin remains the compatibility cap of the legacy 32-bit packets.
 const maxCoin = 2_000_000_000
+
+func legacyGold(gold int64) int32 {
+	if gold > maxCoin {
+		return maxCoin
+	}
+	return int32(gold)
+}
 
 // openCargo shows the account warehouse to the client: the cargo gold plus every
 // occupied vault slot. Triggered by clicking the cargo-guard NPC (Merchant==2).
@@ -18,6 +23,7 @@ func (d *Dispatcher) openCargo(w *world.World, s *world.Session) {
 		return
 	}
 	w.Send(s, protocol.MsgUpdateCargoCoin, protocol.EncodeUpdateCargoCoin(cargo.Coin))
+	d.sendEtc(w, s, w.Entity(s.Conn))
 	for slot := range cargo.Items {
 		if cargo.Items[slot].Empty() {
 			continue
@@ -40,17 +46,25 @@ func (d *Dispatcher) deposit(w *world.World, s *world.Session, _ protocol.Header
 	if cargo == nil {
 		return // no vault loaded for this account
 	}
+	if e.Gold == 0 && e.Coin > 0 {
+		e.Gold = int64(e.Coin)
+	}
+	if cargo.Gold == 0 && cargo.Coin > 0 {
+		cargo.Gold = int64(cargo.Coin)
+	}
 	coin, ok := protocol.StandardParm(payload)
-	if !ok || coin <= 0 || coin > maxCoin || coin > e.Coin {
+	if !ok || coin <= 0 || int64(coin) > e.Gold {
 		return
 	}
-	if int64(cargo.Coin)+int64(coin) > maxCoin {
+	if cargo.Gold+int64(coin) > maxExtendedGold {
 		d.notify(w, s, NoticeCargoFull)
 		return
 	}
-	e.Coin -= coin
-	cargo.Coin += coin
-	d.log.Info("cargo deposit", "conn", s.Conn, "account", s.AccountID, "coin", coin, "cargo", cargo.Coin)
+	e.Gold -= int64(coin)
+	cargo.Gold += int64(coin)
+	e.Coin = legacyGold(e.Gold)
+	cargo.Coin = legacyGold(cargo.Gold)
+	d.log.Info("cargo deposit", "conn", s.Conn, "account", s.AccountID, "gold", coin, "cargo_gold", cargo.Gold)
 	d.echoCargoCoin(w, s, e, cargo.Coin, protocol.MsgDeposit, payload)
 }
 
@@ -66,17 +80,25 @@ func (d *Dispatcher) withdraw(w *world.World, s *world.Session, _ protocol.Heade
 	if cargo == nil {
 		return
 	}
+	if e.Gold == 0 && e.Coin > 0 {
+		e.Gold = int64(e.Coin)
+	}
+	if cargo.Gold == 0 && cargo.Coin > 0 {
+		cargo.Gold = int64(cargo.Coin)
+	}
 	coin, ok := protocol.StandardParm(payload)
-	if !ok || coin <= 0 || coin > maxCoin || coin > cargo.Coin {
+	if !ok || coin <= 0 || int64(coin) > cargo.Gold {
 		return
 	}
-	if int64(e.Coin)+int64(coin) > maxCoin {
+	if e.Gold+int64(coin) > maxExtendedGold {
 		d.notify(w, s, NoticeCargoFull)
 		return
 	}
-	e.Coin += coin
-	cargo.Coin -= coin
-	d.log.Info("cargo withdraw", "conn", s.Conn, "account", s.AccountID, "coin", coin, "cargo", cargo.Coin)
+	e.Gold += int64(coin)
+	cargo.Gold -= int64(coin)
+	e.Coin = legacyGold(e.Gold)
+	cargo.Coin = legacyGold(cargo.Gold)
+	d.log.Info("cargo withdraw", "conn", s.Conn, "account", s.AccountID, "gold", coin, "cargo_gold", cargo.Gold)
 	d.echoCargoCoin(w, s, e, cargo.Coin, protocol.MsgWithdraw, payload)
 }
 
