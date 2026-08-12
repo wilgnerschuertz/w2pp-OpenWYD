@@ -88,3 +88,31 @@ func applyLeCombatModifiers(attacker, target *world.Entity, damage int) int {
 	}
 	return damage
 }
+
+// emeraldPiercingPct is the passive penetration from Emerald base gems. It
+// follows the same two-percent-per-equipped-gem scale used by Coral and Diamond.
+func emeraldPiercingPct(e *world.Entity) int32 {
+	if e == nil {
+		return 0
+	}
+	var bonus int32
+	for _, it := range e.Equip {
+		if itemGem(it) == 1 {
+			bonus += 2
+		}
+	}
+	return bonus
+}
+
+func (d *Dispatcher) effectiveACAfterEmerald(attacker, target *world.Entity) int32 {
+	defense := effectiveAC(target)
+	piercing := emeraldPiercingPct(attacker)
+	if piercing <= 0 {
+		return defense
+	}
+	defense = defense * (100 - piercing) / 100
+	if defense < 0 {
+		return 0
+	}
+	return defense
+}

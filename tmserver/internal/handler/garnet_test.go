@@ -29,3 +29,14 @@ func TestGarnetDamageAbsorbKeepsMinimumHit(t *testing.T) {
 		t.Fatalf("absorbed damage = %d, want minimum 1", got)
 	}
 }
+
+func TestEmeraldPiercingReducesTargetDefense(t *testing.T) {
+	d := New(Config{})
+	attacker := &world.Entity{}
+	target := &world.Entity{AC: 1_000}
+	attacker.Equip[1] = world.Item{Index: 1, Effects: [3]world.Effect{{Effect: efSanc, Value: 231}}}
+	attacker.Equip[2] = world.Item{Index: 2, Effects: [3]world.Effect{{Effect: efSanc, Value: 235}}}
+	if got := d.effectiveACAfterEmerald(attacker, target); got != 960 {
+		t.Fatalf("emerald-adjusted AC = %d, want 960", got)
+	}
+}

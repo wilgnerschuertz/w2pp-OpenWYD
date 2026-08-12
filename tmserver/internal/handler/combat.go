@@ -264,7 +264,7 @@ func (d *Dispatcher) attack(w *world.World, s *world.Session, h protocol.Header,
 			}
 			dmg = combat.ResolveHit(w.Rand(), combat.HitInput{
 				AttackerDamage: atkDamage,
-				TargetAC:       int(effectiveAC(target)),
+				TargetAC:       int(d.effectiveACAfterEmerald(e, target)),
 				TargetIsPlayer: world.IsPlayer(tid),
 				DoubleCritical: doubleCritical,
 				Master:         e.Master,
@@ -737,7 +737,7 @@ func (d *Dispatcher) resolveSkillHit(w *world.World, e, target *world.Entity, ti
 	switch {
 	case sp.InstanceType >= 1 && sp.InstanceType <= 5:
 		if skillnum == 79 {
-			def := int(effectiveAC(target))
+			def := int(d.effectiveACAfterEmerald(e, target))
 			if world.IsPlayer(tid) {
 				def *= 3
 			}
@@ -747,7 +747,7 @@ func (d *Dispatcher) resolveSkillHit(w *world.World, e, target *world.Entity, ti
 			}
 			return dmg
 		}
-		def := int(effectiveAC(target))
+		def := int(d.effectiveACAfterEmerald(e, target))
 		if world.IsPlayer(tid) {
 			def *= 2
 		}
@@ -1271,7 +1271,7 @@ func (d *Dispatcher) applyAirBladeProc(w *world.World, attacker, target *world.E
 		return dmg
 	}
 	skillDam := effectiveSpecial(attacker, 3) + int(effectiveStr(attacker))
-	skillDam = combat.Damage(w.Rand(), skillDam, int(effectiveAC(target)), attacker.Master)
+	skillDam = combat.Damage(w.Rand(), skillDam, int(d.effectiveACAfterEmerald(attacker, target)), attacker.Master)
 	if skillDam > 0 {
 		skillDam /= 2
 	}
