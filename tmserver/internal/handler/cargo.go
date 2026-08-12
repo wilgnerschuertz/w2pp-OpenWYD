@@ -83,9 +83,16 @@ func (d *Dispatcher) moveCargoGold(w *world.World, s *world.Session, amount int6
 	if amount <= 0 {
 		return
 	}
+	// Legacy 32-bit cargo packets retain the original 2G ceiling. The
+	// maintained client uses MsgExtendedCargoGold and is allowed to use the
+	// authoritative 999B balance.
+	limit := int64(maxCoin)
+	if echo == protocol.MsgExtendedCargoGold {
+		limit = maxExtendedGold
+	}
 	if depositing {
-		if amount > e.Gold || cargo.Gold+amount > maxExtendedGold {
-			if cargo.Gold+amount > maxExtendedGold {
+		if amount > e.Gold || cargo.Gold+amount > limit {
+			if cargo.Gold+amount > limit {
 				d.notify(w, s, NoticeCargoFull)
 			}
 			return
@@ -93,8 +100,8 @@ func (d *Dispatcher) moveCargoGold(w *world.World, s *world.Session, amount int6
 		e.Gold -= amount
 		cargo.Gold += amount
 	} else {
-		if amount > cargo.Gold || e.Gold+amount > maxExtendedGold {
-			if e.Gold+amount > maxExtendedGold {
+		if amount > cargo.Gold || e.Gold+amount > limit {
+			if e.Gold+amount > limit {
 				d.notify(w, s, NoticeCargoFull)
 			}
 			return
