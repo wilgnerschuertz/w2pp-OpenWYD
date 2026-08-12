@@ -2412,6 +2412,9 @@ func (d *Dispatcher) sendEtc(w *world.World, s *world.Session, e *world.Entity) 
 		VIPActive:    boolToInt32(s.VIPActive),
 		VIPUntil:     vipUntilWire(s.VIPUntil),
 	}))
+	// Coin remains the 32-bit compatibility mirror. The HML client uses this
+	// private packet as the authoritative source for the extended balance.
+	w.Send(s, protocol.MsgExtendedGold, protocol.EncodeExtendedGold(protocol.ExtendedGoldData{Gold: e.Gold}))
 }
 
 func boolToInt32(v bool) int32 {

@@ -114,6 +114,7 @@ const (
 // actionable subset).
 const (
 	MsgMessagePanel       Type = 0x0101 // 257
+	MsgExtendedGold       Type = 0x0EDE // maintained-client authoritative 64-bit balances
 	MsgMessageBoxOk       Type = 0x0102 // 258
 	MsgCNFAccountLogin    Type = 0x010A // 266  → character selection
 	MsgCNFNewCharacter    Type = 0x0110 // 272
