@@ -28,7 +28,26 @@ type Catalog struct {
 	// Pos maps item index → nPos (equip-slot class), needed by MatchOdin's
 	// "+12+" recipe gate.
 	Pos map[int]int
+	// Odin rates are PostgreSQL-owned CompRate entries. Defaults preserve
+	// compatibility for installations that have not imported content yet.
+	OdinRates         [12]int
+	OdinRefineBonus   [11]int
+	OdinRefinePenalty [4]int
 }
+
+// OdinRate returns a recipe's persisted chance, falling back to the original
+// client values when no content row exists.
+func (c Catalog) OdinRate(recipe int) int {
+	if recipe < 0 || recipe >= len(c.OdinRates) {
+		return 0
+	}
+	if c.OdinRates[recipe] <= 0 {
+		return defaultOdinRates[recipe]
+	}
+	return c.OdinRates[recipe]
+}
+
+var defaultOdinRates = [12]int{100, 35, 100, 40, 100, 100, 100, 100, 100, 100, 100, 100}
 
 // MatchAnct is the GetMatchCombine port (GetFunc.cpp:76). It returns the recipe
 // success rate (0 = invalid). A valid base item plus jewel yields rate 1; optional

@@ -1,22 +1,55 @@
 package handler
 
 import (
+	"strconv"
+
 	"github.com/jeanluca/w2pp-openwyd/tmserver/internal/combine"
 	"github.com/jeanluca/w2pp-openwyd/tmserver/internal/content"
 	"github.com/jeanluca/w2pp-openwyd/tmserver/internal/protocol"
 	"github.com/jeanluca/w2pp-openwyd/tmserver/internal/world"
 )
 
+var (
+	defaultOdinRates         = [12]int{100, 35, 100, 40, 100, 100, 100, 100, 100, 100, 100, 100}
+	defaultOdinRefineBonus   = [11]int{1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 15}
+	defaultOdinRefinePenalty = [4]int{2, 3, 4, 5}
+)
+
 // NewCombineCatalog builds the item metadata the Anct matcher needs from the
 // loaded content tree (ItemList + CompRate Compositor bonuses).
 func NewCombineCatalog(items *content.ItemList, comp *content.CompRate) combine.Catalog {
-	return combine.Catalog{
-		Unique:     items.Uniques(),
-		Extra:      items.Extras(),
-		Effects:    items.BaseEffects(),
-		AnctChance: comp.AnctChance(),
-		Pos:        items.Positions(),
+	cat := combine.Catalog{
+		Unique:            items.Uniques(),
+		Extra:             items.Extras(),
+		Effects:           items.BaseEffects(),
+		Pos:               items.Positions(),
+		OdinRates:         defaultOdinRates,
+		OdinRefineBonus:   defaultOdinRefineBonus,
+		OdinRefinePenalty: defaultOdinRefinePenalty,
 	}
+	if comp == nil {
+		return cat
+	}
+	cat.AnctChance = comp.AnctChance()
+	for recipe, key := range [12]string{"", "Item_Celestial", "", "Pista", "Destrave_Lv40", "Pedra_da_Furia", "Secreta_Agua", "Secreta_Terra", "Secreta_Sol", "Secreta_Vento", "Semente_Cristal", "Capa_Celestial"} {
+		if key == "" {
+			continue
+		}
+		if rate, ok := comp.Rate("Odin", key); ok {
+			cat.OdinRates[recipe] = rate
+		}
+	}
+	for level := range cat.OdinRefineBonus {
+		if rate, ok := comp.Rate("Odin", "Item_12_Ref_"+strconv.Itoa(level)); ok {
+			cat.OdinRefineBonus[level] = rate
+		}
+	}
+	for level := range cat.OdinRefinePenalty {
+		if rate, ok := comp.Rate("Odin", "Item_12_Minus_"+strconv.Itoa(level+12)); ok {
+			cat.OdinRefinePenalty[level] = rate
+		}
+	}
+	return cat
 }
 
 // AnctCombineFamily wires the base _MSG_CombineItem (Anct) recipe from content.

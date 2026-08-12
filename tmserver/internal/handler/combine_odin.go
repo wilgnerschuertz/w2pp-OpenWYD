@@ -7,9 +7,6 @@ import (
 	"github.com/jeanluca/w2pp-openwyd/tmserver/internal/world"
 )
 
-// odinRate is g_pOdinRate[12] (Basedef.cpp:95-99), indexed by recipe id.
-var odinRate = [12]int{100, 35, 100, 40, 100, 100, 100, 100, 100, 100, 100, 100}
-
 // Odin recipe result item indices (_MSG_CombineItemOdin.cpp). The Capa
 // Celestial recipe targets the same cape slot as reinoCapeSlot (chat.go).
 const (
@@ -162,7 +159,7 @@ func odinSecretaUneven(items []world.Item) bool {
 // and its sanc reset to 0; on failure item[1] is restored unchanged. Either
 // way item[0] (the catalyst/selado) stays consumed.
 func (d *Dispatcher) odinComposicao(w *world.World, s *world.Session, e *world.Entity, catalyst, base world.Item, baseSlot int, id, roll int) {
-	rate := odinRate[id] + w.Rand().Intn(5)
+	rate := d.odinCatalog.OdinRate(id) + w.Rand().Intn(5)
 	if roll > rate {
 		e.Carry[baseSlot] = base
 		w.Send(s, protocol.MsgSendItem, slotPayload(baseSlot))
@@ -187,7 +184,7 @@ func (d *Dispatcher) odinComposicao(w *world.World, s *world.Session, e *world.E
 // does not gate the outcome. level is items[2]'s current refine level, already
 // computed by the caller's pre-gate.
 func (d *Dispatcher) odinPlus12(w *world.World, s *world.Session, e *world.Entity, items []world.Item, targetSlot, level int) {
-	rate, protect := combine.Plus12Rate(odinRate[combine.OdinPlus12], items)
+	rate, protect := combine.Plus12RateWithCatalog(d.odinCatalog, d.odinCatalog.OdinRate(combine.OdinPlus12), items)
 	newLevel, ok := combine.Plus12NewLevel(level)
 	if !ok {
 		newLevel = level
@@ -207,7 +204,7 @@ func (d *Dispatcher) odinPlus12(w *world.World, s *world.Session, e *world.Entit
 // — no prior effects/amount survive. On failure the slot is left empty; none
 // of these recipes restores anything (_MSG_CombineItemOdin.cpp:517-650).
 func (d *Dispatcher) odinFreshResult(w *world.World, s *world.Session, e *world.Entity, slot int, result int16, roll, id int) {
-	if roll > odinRate[id] {
+	if roll > d.odinCatalog.OdinRate(id) {
 		w.Send(s, protocol.MsgCombineComplete, parmPayload(combineFailed))
 		return
 	}
@@ -221,7 +218,7 @@ func (d *Dispatcher) odinFreshResult(w *world.World, s *world.Session, e *world.
 // already sets — the caller's pre-gate already confirmed Level==39,
 // CelLv40==0 and ClassMaster==Celestial.
 func (d *Dispatcher) odinDestraveLv40(w *world.World, s *world.Session, e *world.Entity, roll int) {
-	if roll > odinRate[combine.OdinDestraveLv40] {
+	if roll > d.odinCatalog.OdinRate(combine.OdinDestraveLv40) {
 		w.Send(s, protocol.MsgCombineComplete, parmPayload(combineFailed))
 		return
 	}
@@ -234,7 +231,7 @@ func (d *Dispatcher) odinDestraveLv40(w *world.World, s *world.Session, e *world
 // The caller's pre-gate already confirmed the class/cape-sanc requirements and
 // computed level, the cape's current refine level.
 func (d *Dispatcher) odinCapaCelestial(w *world.World, s *world.Session, e *world.Entity, roll, level int) {
-	if roll > odinRate[combine.OdinCapaCelestial] {
+	if roll > d.odinCatalog.OdinRate(combine.OdinCapaCelestial) {
 		w.Send(s, protocol.MsgCombineComplete, parmPayload(combineFailed))
 		return
 	}

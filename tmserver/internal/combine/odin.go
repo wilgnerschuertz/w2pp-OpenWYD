@@ -134,31 +134,38 @@ var (
 // finally a penalty from itemSancRate12Minus keyed by target's CURRENT level
 // (12/13/14/15 — 11 pays no penalty). items must be the same 8-slot input
 // MatchOdin saw; target is items[2], read before the level bump.
+// Plus12Rate preserves the historical rate defaults for callers without a
+// PostgreSQL catalog, principally protocol regression tests.
 func Plus12Rate(baseRate int, items []world.Item) (rate, protect int) {
+	return Plus12RateWithCatalog(Catalog{OdinRefineBonus: itemSancRate12, OdinRefinePenalty: itemSancRate12Minus}, baseRate, items)
+}
+
+// Plus12RateWithCatalog calculates the rate from the server-owned Odin rules.
+func Plus12RateWithCatalog(cat Catalog, baseRate int, items []world.Item) (rate, protect int) {
 	rate = baseRate
 	for _, it := range items {
 		idx := int(it.Index)
 		if idx >= 5334 && idx <= 5337 {
-			rate += itemSancRate12[0]
+			rate += cat.OdinRefineBonus[0]
 		}
 		if idx == 4043 {
 			protect++
 		}
 		if idx == 3338 {
 			if l := refine.Level(it); l >= 0 && l <= 9 {
-				rate += itemSancRate12[l+1]
+				rate += cat.OdinRefineBonus[l+1]
 			}
 		}
 	}
 	switch refine.Level(items[2]) {
 	case 12:
-		rate -= itemSancRate12Minus[0]
+		rate -= cat.OdinRefinePenalty[0]
 	case 13:
-		rate -= itemSancRate12Minus[1]
+		rate -= cat.OdinRefinePenalty[1]
 	case 14:
-		rate -= itemSancRate12Minus[2]
+		rate -= cat.OdinRefinePenalty[2]
 	case 15:
-		rate -= itemSancRate12Minus[3]
+		rate -= cat.OdinRefinePenalty[3]
 	}
 	return rate, protect
 }
