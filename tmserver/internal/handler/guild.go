@@ -2,6 +2,7 @@ package handler
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"time"
 
@@ -78,13 +79,28 @@ func (d *Dispatcher) createGuild(w *world.World, s *world.Session, args []byte) 
 		return
 	}
 	name := strings.TrimSpace(cstr(args))
-	if !validGuildName(name) || e.Guild != 0 || e.Coin < guildCreateCost || (e.Clan != 7 && e.Clan != 8) || e.Citizen == 0 {
-		if e.Coin < guildCreateCost {
-			d.notify(w, s, NoticeNotEnoughCoin)
-		}
+	if !validGuildName(name) {
+		d.sendPlayerText(w, s, "Nome da guilda invalido. Use de 1 a 16 caracteres.")
+		return
+	}
+	if e.Guild != 0 {
+		d.sendPlayerText(w, s, "Voce ja pertence a uma guilda.")
+		return
+	}
+	if balanceGold(e) < guildCreateCost {
+		d.sendPlayerText(w, s, "Gold insuficiente. Sao necessarios 100.000.000 Gold.")
+		return
+	}
+	if e.Clan != 7 && e.Clan != 8 {
+		d.sendPlayerText(w, s, "Apenas personagens dos reinos podem criar uma guilda.")
+		return
+	}
+	if e.Citizen == 0 {
+		d.sendPlayerText(w, s, "Fale com a Kibita e obtenha cidadania antes de criar uma guilda.")
 		return
 	}
 	if d.now().Weekday() == time.Sunday {
+		d.sendPlayerText(w, s, "Nao e possivel criar guilda aos domingos.")
 		return
 	}
 	accountID, slot, charName, clan, citizen, serverIndex := s.AccountID, s.Slot, e.Name, e.Clan, e.Citizen, d.serverIndex
@@ -103,9 +119,11 @@ func (d *Dispatcher) createGuild(w *world.World, s *world.Session, args []byte) 
 			if err != nil {
 				d.log.Warn("create guild failed", "conn", s.Conn, "guild", name, "err", err)
 				d.notify(w, s, NoticeDBError)
+				d.sendPlayerText(w, s, "Nao foi possivel criar a guilda. O nome pode ja estar em uso.")
 				return
 			}
 			if !ok || guild.ID == 0 || e.Guild != 0 {
+				d.sendPlayerText(w, s, "Nao foi possivel criar a guilda.")
 				return
 			}
 			spendGold(e, int64(guildCreateCost))
@@ -115,6 +133,7 @@ func (d *Dispatcher) createGuild(w *world.World, s *world.Session, args []byte) 
 			d.refreshGuildTag(w, s.Conn)
 			w.SaveCharacterAsync(s)
 			w.Send(s, protocol.MsgMessagePanel, nil)
+			d.sendPlayerText(w, s, fmt.Sprintf("Guilda %s criada com sucesso. ID: %d", guild.Name, guild.ID))
 		}
 	})
 }
