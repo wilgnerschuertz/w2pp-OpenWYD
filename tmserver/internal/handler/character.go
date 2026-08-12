@@ -206,7 +206,9 @@ func (d *Dispatcher) characterLogin(w *world.World, s *world.Session, _ protocol
 		}
 		st, err := p.LoadCharacter(context.Background(), accID, slot)
 		if err != nil {
-			return func(w *world.World, s *world.Session) { d.completeCharacterLogin(w, s, st, world.QuestRuntime{}, err) }
+			return func(w *world.World, s *world.Session) {
+				d.completeCharacterLogin(w, s, st, world.QuestRuntime{}, world.PartyGroup{}, err)
+			}
 		}
 		runtime, runtimeErr := p.LoadQuestRuntime(context.Background(), accID, slot)
 		if runtimeErr != nil {
@@ -220,7 +222,11 @@ func (d *Dispatcher) characterLogin(w *world.World, s *world.Session, _ protocol
 			_ = p.ClearQuestRuntime(context.Background(), accID, slot)
 			runtime = world.QuestRuntime{}
 		}
-		return func(w *world.World, s *world.Session) { d.completeCharacterLogin(w, s, st, runtime, err) }
+		group, groupErr := p.LoadPartyGroup(context.Background(), accID)
+		if groupErr != nil {
+			group = world.PartyGroup{}
+		}
+		return func(w *world.World, s *world.Session) { d.completeCharacterLogin(w, s, st, runtime, group, err) }
 	})
 }
 
@@ -239,7 +245,7 @@ func (d *Dispatcher) billingFailed(w *world.World, s *world.Session, err error) 
 	d.notify(w, s, NoticeDBError)
 }
 
-func (d *Dispatcher) completeCharacterLogin(w *world.World, s *world.Session, st world.CharacterState, runtime world.QuestRuntime, err error) {
+func (d *Dispatcher) completeCharacterLogin(w *world.World, s *world.Session, st world.CharacterState, runtime world.QuestRuntime, group world.PartyGroup, err error) {
 	if err != nil {
 		d.log.Error("load character failed", "conn", s.Conn, "slot", s.Slot, "err", err)
 		s.Mode = world.UserSelChar
@@ -435,6 +441,7 @@ func (d *Dispatcher) completeCharacterLogin(w *world.World, s *world.Session, st
 		e.EquipVisual, e.EquipAnct = equipVisual(e)
 	}
 	s.Mode = world.UserPlay
+	d.restorePartyGroup(w, s, group)
 	// The persisted skill block rides the login snapshot (mask/points/bar/Special);
 	// the live Special (base + equip) is on the Entity after refreshScore-on-login
 	// hasn't run yet, so send base+equip via the entity when available.
@@ -474,6 +481,7 @@ func (d *Dispatcher) completeCharacterLogin(w *world.World, s *world.Session, st
 		d.sendJewelry(w, s, w.Entity(s.Conn))
 		d.enterWorldView(w, s)
 		if e := w.Entity(s.Conn); e != nil {
+			d.syncPartyRoster(w, e)
 			d.refreshBabyMountSummon(w, s, e)
 		}
 		d.sendLoginAffects(w, s)

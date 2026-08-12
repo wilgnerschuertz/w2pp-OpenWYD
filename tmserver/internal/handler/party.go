@@ -1,6 +1,8 @@
 package handler
 
 import (
+	"context"
+
 	"github.com/jeanluca/w2pp-openwyd/tmserver/internal/protocol"
 	"github.com/jeanluca/w2pp-openwyd/tmserver/internal/world"
 )
@@ -100,6 +102,7 @@ func (d *Dispatcher) acceptParty(w *world.World, s *world.Session, _ protocol.He
 	e.Leader = leaderConn
 	e.LastReqParty = 0
 	d.syncAcceptedParty(w, leaderConn, s.Conn, slot+1)
+	d.persistPartyGroup(w, le)
 }
 
 // removeParty handles _MSG_RemoveParty (0x037E): members leave, leaders can
@@ -219,6 +222,7 @@ func (d *Dispatcher) leaveParty(w *world.World, conn int) {
 			d.sendRemoveParty(w, m, conn)
 		}
 		d.sendRemoveParty(w, leaderConn, conn)
+		d.persistPartyGroup(w, le)
 	}
 }
 
@@ -238,6 +242,7 @@ func (d *Dispatcher) kickPartyMember(w *world.World, leaderConn, conn int) {
 			d.sendRemoveParty(w, m, conn)
 		}
 	}
+	d.persistPartyGroup(w, le)
 }
 
 func (d *Dispatcher) leaderLeaveParty(w *world.World, leaderConn int) {
@@ -277,6 +282,103 @@ func (d *Dispatcher) leaderLeaveParty(w *world.World, leaderConn int) {
 		me.Leader = newLeader
 		d.syncAcceptedParty(w, newLeader, memberID, slot+1)
 	}
+	d.persistPartyGroup(w, nle)
+}
+
+// restorePartyGroup rebuilds transient connection IDs from durable account
+// membership after login or character selection. Only player entries are reset;
+// summoned creatures keep their legacy PartyList slots.
+func (d *Dispatcher) restorePartyGroup(w *world.World, s *world.Session, group world.PartyGroup) {
+	if group.ID == 0 || len(group.Members) == 0 {
+		return
+	}
+	byAccount := make(map[int]*world.Session, len(group.Members))
+	for _, session := range w.PlayingSessions() {
+		for _, member := range group.Members {
+			if session.AccountID == member.AccountID {
+				byAccount[int(member.Position)] = session
+			}
+		}
+	}
+	if len(byAccount) == 0 {
+		return
+	}
+	leaderSession := byAccount[0]
+	for _, member := range group.Members {
+		if member.AccountID == group.LeaderAccountID {
+			leaderSession = byAccount[int(member.Position)]
+			break
+		}
+	}
+	if leaderSession == nil {
+		for _, member := range group.Members {
+			if candidate := byAccount[int(member.Position)]; candidate != nil {
+				leaderSession = candidate
+				break
+			}
+		}
+	}
+	if leaderSession == nil {
+		return
+	}
+	leader := w.Entity(leaderSession.Conn)
+	if leader == nil {
+		return
+	}
+	for i, memberID := range leader.PartyList {
+		if memberID > 0 && memberID < world.MaxUser {
+			leader.PartyList[i] = 0
+		}
+	}
+	leader.Leader, leader.PartyGroupID, leader.PartyLeaderAccountID = 0, group.ID, group.LeaderAccountID
+	for _, member := range group.Members {
+		memberSession := byAccount[int(member.Position)]
+		if memberSession == nil || memberSession.Conn == leaderSession.Conn {
+			continue
+		}
+		memberEntity := w.Entity(memberSession.Conn)
+		if memberEntity == nil {
+			continue
+		}
+		memberEntity.Leader, memberEntity.PartyGroupID, memberEntity.PartyLeaderAccountID = leaderSession.Conn, group.ID, group.LeaderAccountID
+		_, _ = addMember(leader, memberSession.Conn)
+	}
+}
+
+// persistPartyGroup snapshots active player members by account. The database
+// transaction is off-loop; the callback only attaches the returned durable id.
+func (d *Dispatcher) persistPartyGroup(w *world.World, leader *world.Entity) {
+	if leader == nil {
+		return
+	}
+	leaderSession := w.Session(leader.ID)
+	if leaderSession == nil {
+		return
+	}
+	group := world.PartyGroup{ID: leader.PartyGroupID, LeaderAccountID: leaderSession.AccountID, Members: []world.PartyGroupMember{{AccountID: leaderSession.AccountID, Position: 0}}}
+	for _, conn := range partyMembers(leader) {
+		if session := w.Session(conn); session != nil && session.Mode == world.UserPlay {
+			group.Members = append(group.Members, world.PartyGroupMember{AccountID: session.AccountID, Position: uint8(len(group.Members))})
+		}
+	}
+	p := w.Persistence()
+	w.GoDetached(func() func(*world.World) {
+		saved, ok, err := p.SavePartyGroup(context.Background(), group)
+		if err != nil || !ok {
+			return nil
+		}
+		return func(w *world.World) {
+			for _, member := range saved.Members {
+				for _, session := range w.PlayingSessions() {
+					if session.AccountID == member.AccountID {
+						if entity := w.Entity(session.Conn); entity != nil {
+							entity.PartyGroupID, entity.PartyLeaderAccountID = saved.ID, saved.LeaderAccountID
+						}
+					}
+				}
+			}
+		}
+	})
 }
 
 func (d *Dispatcher) sendRemoveParty(w *world.World, conn, connExit int) {

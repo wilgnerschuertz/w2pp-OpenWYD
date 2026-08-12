@@ -375,6 +375,10 @@ type Entity struct {
 	// who last invited this entity (anti-forge gate).
 	Leader       int
 	LastReqParty int
+	// PartyGroupID is the durable account-level group. Leader/PartyList remain
+	// connection IDs because the legacy client only understands live entities.
+	PartyGroupID         int64
+	PartyLeaderAccountID int64
 
 	// Summoner is the conn of the player that evoked this mob (GenerateSummon's
 	// pMob.Summoner, Server.cpp:3244); 0 = not a summon. A summon's Leader is

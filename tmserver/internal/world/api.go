@@ -426,6 +426,18 @@ func (w *World) Session(conn int) *Session {
 	return w.sessions[conn]
 }
 
+// PlayingSessions returns a loop-owned snapshot of active player sessions.
+// Callers may inspect, but must not retain it outside the world loop.
+func (w *World) PlayingSessions() []*Session {
+	out := make([]*Session, 0, MaxUser)
+	for _, s := range w.sessions {
+		if s != nil && s.Mode == UserPlay {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
 // SessionByName finds an in-play player by (exact) character name, returning the
 // session and entity, or nils. Loop-only; used for whisper/duel targeting.
 func (w *World) SessionByName(name string) (*Session, *Entity) {
