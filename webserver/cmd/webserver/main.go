@@ -202,8 +202,10 @@ func serveGuildMarksHTTP(ctx context.Context, addr string, marks guildMarkStore,
 		}
 		mark, err := marks.GuildMark(r.Context(), uint16(id))
 		if errors.Is(err, store.ErrNotFound) {
-			http.NotFound(w, r)
-			return
+			// The maintained client refuses any size other than 630/632 bytes.
+			// A white 16x12 BMP makes every newly created guild testable before an
+			// administrator uploads its own Base64 mark.
+			mark = whiteGuildMarkBMP()
 		}
 		if err != nil {
 			logger.Error("load guild mark", "guild", id, "err", err)
@@ -220,6 +222,23 @@ func serveGuildMarksHTTP(ctx context.Context, addr string, marks guildMarkStore,
 	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		logger.Warn("guild mark server stopped", "err", err)
 	}
+}
+
+func whiteGuildMarkBMP() []byte {
+	const width, height, offset, size = 16, 12, 54, 630
+	mark := make([]byte, size)
+	mark[0], mark[1] = 'B', 'M'
+	mark[2] = size
+	mark[3] = size >> 8
+	mark[10] = offset
+	mark[14] = 40 // BITMAPINFOHEADER size
+	mark[18], mark[22] = width, height
+	mark[26] = 1  // planes
+	mark[28] = 24 // BGR, 24 bits/pixel
+	for i := offset; i < len(mark); i++ {
+		mark[i] = 0xFF
+	}
+	return mark
 }
 
 // envOr returns the environment value for key, or def when unset.
