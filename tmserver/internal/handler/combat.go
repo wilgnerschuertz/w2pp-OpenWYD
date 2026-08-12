@@ -290,6 +290,7 @@ func (d *Dispatcher) attack(w *world.World, s *world.Session, h protocol.Header,
 			if target.HP < 0 {
 				target.HP = 0
 			}
+			d.syncRiddenMountDamage(w, target, int32(dmg))
 			if !world.IsPlayer(tid) && target.Summoner != 0 {
 				d.syncBabyMountHP(w, target)
 			}
@@ -379,7 +380,10 @@ func (d *Dispatcher) attack(w *world.World, s *world.Session, h protocol.Header,
 	// recipient (and the attacker's own client) sees the real HP/MP and the post-kill
 	// experience. CurrentExp is how the client refreshes its exp bar — there is no
 	// separate exp packet (MSG_UpdateScore carries no exp).
-	writeAttackerStatus(payload, e.HP, e.MP, e.Exp, body.ReqMp)
+	// The client may echo a stale/decreasing ReqMp in a normal physical hit.
+	// Returning that claimed value makes WYD animate a mana drain even though
+	// melee attacks do not spend MP. Always return the server-owned target.
+	writeAttackerStatus(payload, e.HP, e.MP, e.Exp, int16(s.ReqMp))
 
 	// Broadcast the server-authoritative result with HEADER.ID = ESCENE_FIELD, exactly
 	// as the original (_MSG_Attack.cpp:25 `m->ID = ESCENE_FIELD`). This matters for the
@@ -470,7 +474,7 @@ func garnetDamageAbsorbPct(e *world.Entity) int32 {
 		if itemGem(it) != 3 {
 			continue
 		}
-		total += gemPercentForSlot(slot)
+		total += gemPercent(it, slot)
 	}
 	return total
 }
@@ -965,7 +969,7 @@ func (d *Dispatcher) createVine(w *world.World, body *protocol.MsgAttackBody) bo
 	}
 	mob.Mode = world.MobPeace
 	mob.WaitTicks = 40
-	payload := protocol.EncodeCreateMobBody(createMobFrom(mob, 2))
+	payload := protocol.EncodeCreateMobBody(d.createMobFrom(mob, 2))
 	w.ForEachInView(id, func(vs *world.Session, _ *world.Entity) {
 		if w.MarkSeen(vs, id) {
 			w.SendTo(vs, protocol.Header{Type: protocol.MsgCreateMob, ID: protocol.IDScene}, payload)
@@ -1012,7 +1016,7 @@ func (d *Dispatcher) applyFoemaResurrection(w *world.World, s *world.Session, ca
 		d.sendSetHpMp(w, ts, target)
 		d.sendEtc(w, ts, target)
 	}
-	bodyPayload := protocol.EncodeCreateMobBody(createMobFrom(target, 0))
+	bodyPayload := protocol.EncodeCreateMobBody(d.createMobFrom(target, 0))
 	w.ForEachInView(tid, func(vs *world.Session, _ *world.Entity) {
 		w.SendTo(vs, protocol.Header{Type: protocol.MsgCreateMob, ID: protocol.IDScene}, bodyPayload)
 	})
@@ -1194,7 +1198,7 @@ func (d *Dispatcher) applyBookResurrection(w *world.World, s *world.Session, e *
 	d.sendScore(w, s, e)
 	d.sendSetHpMp(w, s, e)
 	d.sendEtc(w, s, e)
-	body := protocol.EncodeCreateMobBody(createMobFrom(e, 0))
+	body := protocol.EncodeCreateMobBody(d.createMobFrom(e, 0))
 	w.ForEachInView(s.Conn, func(vs *world.Session, _ *world.Entity) {
 		w.SendTo(vs, protocol.Header{Type: protocol.MsgCreateMob, ID: protocol.IDScene}, body)
 	})
