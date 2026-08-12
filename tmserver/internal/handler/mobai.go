@@ -101,6 +101,7 @@ func (d *Dispatcher) Tick(w *world.World) {
 	}
 	d.tickCoveiroTimer(w)
 	d.guardQuest256Areas(w)
+	d.sweepExpiredItems(w)
 	d.regenPlayers(w)
 	d.sweepAffects(w)
 	d.sweepGuilty(w)
