@@ -484,7 +484,6 @@ func (d *Dispatcher) completeCharacterLogin(w *world.World, s *world.Session, st
 			d.refreshBabyMountSummon(w, s, e)
 		}
 		d.sendLoginAffects(w, s)
-		d.sendEtc(w, s, w.Entity(s.Conn))
 		return
 	}
 	d.log.Info("char login: sending CNFCharacterLogin (fallback, no template)",
@@ -536,7 +535,6 @@ func (d *Dispatcher) completeCharacterLogin(w *world.World, s *world.Session, st
 		d.refreshBabyMountSummon(w, s, e)
 	}
 	d.sendLoginAffects(w, s)
-	d.sendEtc(w, s, w.Entity(s.Conn))
 }
 
 func (d *Dispatcher) logCNFCharacterLogin(path string, s *world.Session, st world.CharacterState, spawnX, spawnY int16, body []byte) {
