@@ -308,8 +308,8 @@ func (s *Store) PendingItemDeliveries(ctx context.Context, accountID int64) ([]d
 	return out, rows.Err()
 }
 
-// SaveCargoWithDeliveries persists the account cargo (gold + items, replace-all
-// like SaveCargo) AND marks the drained mailbox rows delivered/lost, all in one
+// SaveCargoWithDeliveries persists the account cargo (gold + changed item slots)
+// AND marks the drained mailbox rows delivered/lost, all in one
 // transaction. Committing both together is the anti-dup boundary: a crash before
 // commit leaves the rows 'pending' and the cargo unchanged, so the next login
 // re-drains cleanly with no duplication. Returns ErrNotFound if the account is
@@ -323,14 +323,8 @@ func (s *Store) SaveCargoWithDeliveries(ctx context.Context, accountID, gold int
 		if tag.RowsAffected() == 0 {
 			return ErrNotFound
 		}
-		if _, err := tx.Exec(ctx,
-			`DELETE FROM item WHERE account_id = $1 AND owner_kind = 'account_cargo'`, accountID); err != nil {
-			return fmt.Errorf("store: drain: clear cargo items a=%d: %w", accountID, err)
-		}
-		for _, it := range items {
-			if err := insertItem(ctx, tx, "account_cargo", &accountID, nil, it); err != nil {
-				return err
-			}
+		if err := syncAccountItems(ctx, tx, accountID, "account_cargo", items); err != nil {
+			return fmt.Errorf("store: drain cargo items a=%d: %w", accountID, err)
 		}
 		if err := markDeliveries(ctx, tx, "delivered", deliveredIDs); err != nil {
 			return err

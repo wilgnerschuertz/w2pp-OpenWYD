@@ -147,6 +147,14 @@ type World struct {
 	// select ↔ play), so it is keyed by account, not session/conn. Loop-owned.
 	cargo map[int64]*CargoState
 
+	// Async persistence is coalesced per owner. A busy PostgreSQL connection must
+	// never cause a new goroutine for every potion, item move, or gold update.
+	// These maps are loop-owned; completion re-enters through GoDetached.
+	characterSaveInFlight map[int]bool
+	characterSaveQueued   map[int]CharacterSave
+	cargoSaveInFlight     map[int64]bool
+	cargoSaveQueued       map[int64]CargoSave
+
 	// guilds is the minimal guild registry (guild.go): name/fame keyed by guild
 	// id. In-memory only — there is no guild-creation flow yet to persist
 	// against. Loop-owned.
@@ -206,21 +214,25 @@ func New(cfg Config, log *slog.Logger, persist Persistence, handler Handler) *Wo
 		handler = func(*World, *Session, protocol.Header, []byte) {}
 	}
 	return &World{
-		cfg:       cfg,
-		log:       log,
-		persist:   persist,
-		billing:   AllowAllBilling{},
-		handler:   handler,
-		sessions:  make([]*Session, MaxUser),
-		entities:  make([]*Entity, MaxMob),
-		ground:    make([]*GroundItem, MaxItem),
-		cargo:     make(map[int64]*CargoState),
-		guilds:    make(map[uint16]GuildInfo),
-		grid:      newGrid(cfg.GridDim),
-		rng:       rng.New(),
-		events:    make(chan event, cfg.EventQueue),
-		callbacks: make(chan event, 256),
-		done:      make(chan struct{}),
+		cfg:                   cfg,
+		log:                   log,
+		persist:               persist,
+		billing:               AllowAllBilling{},
+		handler:               handler,
+		sessions:              make([]*Session, MaxUser),
+		entities:              make([]*Entity, MaxMob),
+		ground:                make([]*GroundItem, MaxItem),
+		cargo:                 make(map[int64]*CargoState),
+		characterSaveInFlight: make(map[int]bool),
+		characterSaveQueued:   make(map[int]CharacterSave),
+		cargoSaveInFlight:     make(map[int64]bool),
+		cargoSaveQueued:       make(map[int64]CargoSave),
+		guilds:                make(map[uint16]GuildInfo),
+		grid:                  newGrid(cfg.GridDim),
+		rng:                   rng.New(),
+		events:                make(chan event, cfg.EventQueue),
+		callbacks:             make(chan event, 256),
+		done:                  make(chan struct{}),
 	}
 }
 
@@ -309,37 +321,78 @@ func (w *World) shutdown() {
 	w.log.Info("world loop stopped", "sessions_saved", saved)
 }
 
-// SaveCharacterAsync persists an in-play character's live state (Carry/Coin/stats)
-// without blocking the loop: it captures the CharacterSave in the loop (a value
-// copy) and runs the gRPC save in a goroutine. Called on logout/disconnect so
-// purchases, gold and progress survive the session. Loop-only (captures state).
+// SaveCharacterAsync persists an in-play character's live state without blocking
+// the loop. Repeated calls while one write is active retain only the newest
+// snapshot, preventing action bursts from exhausting the database pool. Loop-only.
 func (w *World) SaveCharacterAsync(s *Session) {
 	if s == nil || s.Mode != UserPlay || s.AccountID == 0 {
 		return
 	}
 	cs := w.characterSave(s)
+	if w.characterSaveInFlight[s.Conn] {
+		w.characterSaveQueued[s.Conn] = cs
+		return
+	}
+	w.startCharacterSave(cs)
+}
+
+func (w *World) startCharacterSave(cs CharacterSave) {
+	w.characterSaveInFlight[cs.Conn] = true
 	w.saveWG.Add(1)
 	go func() {
 		defer w.saveWG.Done()
-		if err := w.persist.SaveOnShutdown(context.Background(), cs); err != nil {
-			w.log.Warn("save character failed", "account", cs.AccountID, "slot", cs.Slot, "err", err)
-		}
+		err := w.persist.SaveOnShutdown(context.Background(), cs)
+		w.GoDetached(func() func(*World) {
+			return func(w *World) {
+				if err != nil {
+					w.log.Warn("save character failed", "account", cs.AccountID, "slot", cs.Slot, "err", err)
+				}
+				queued, ok := w.characterSaveQueued[cs.Conn]
+				if !ok {
+					delete(w.characterSaveInFlight, cs.Conn)
+					return
+				}
+				delete(w.characterSaveQueued, cs.Conn)
+				w.startCharacterSave(queued)
+			}
+		})
 	}()
 }
 
-// SaveCargoAsync persists an active account warehouse without evicting it. It
-// snapshots in the owner loop and writes off-loop, just like character saves.
+// SaveCargoAsync persists an active account warehouse without evicting it. Like
+// character saves, concurrent requests coalesce to the newest account snapshot.
 func (w *World) SaveCargoAsync(s *Session) {
 	if s == nil || s.AccountID == 0 || w.cargo[s.AccountID] == nil {
 		return
 	}
 	cs := w.cargoSave(s.AccountID)
+	if w.cargoSaveInFlight[cs.AccountID] {
+		w.cargoSaveQueued[cs.AccountID] = cs
+		return
+	}
+	w.startCargoSave(cs)
+}
+
+func (w *World) startCargoSave(cs CargoSave) {
+	w.cargoSaveInFlight[cs.AccountID] = true
 	w.saveWG.Add(1)
 	go func() {
 		defer w.saveWG.Done()
-		if err := w.persist.SaveCargo(context.Background(), cs); err != nil {
-			w.log.Warn("save cargo failed", "account", cs.AccountID, "err", err)
-		}
+		err := w.persist.SaveCargo(context.Background(), cs)
+		w.GoDetached(func() func(*World) {
+			return func(w *World) {
+				if err != nil {
+					w.log.Warn("save cargo failed", "account", cs.AccountID, "err", err)
+				}
+				queued, ok := w.cargoSaveQueued[cs.AccountID]
+				if !ok {
+					delete(w.cargoSaveInFlight, cs.AccountID)
+					return
+				}
+				delete(w.cargoSaveQueued, cs.AccountID)
+				w.startCargoSave(queued)
+			}
+		})
 	}()
 }
 
@@ -369,7 +422,7 @@ func (w *World) SaveCharacterThen(s *Session, then func(*World, *Session)) {
 // characterSave snapshots a session's in-world entity into a CharacterSave. Only
 // world-authoritative fields are captured (see CharacterSave). Loop-only.
 func (w *World) characterSave(s *Session) CharacterSave {
-	cs := CharacterSave{AccountID: s.AccountID, Slot: s.Slot}
+	cs := CharacterSave{Conn: s.Conn, AccountID: s.AccountID, Slot: s.Slot}
 	e := w.entities[s.Conn]
 	if e == nil {
 		return cs

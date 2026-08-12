@@ -197,6 +197,9 @@ type SavedItem struct {
 // (SaveX/SaveY) — distinct from the unpersisted world-entry position. The world
 // builds it (it owns the Entity); the adapter only ships it.
 type CharacterSave struct {
+	// Conn is loop-local only. It keys asynchronous save coalescing and is never
+	// serialized to dbserver.
+	Conn       int
 	AccountID  int64
 	Slot       int
 	LastCity   int16

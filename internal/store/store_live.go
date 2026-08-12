@@ -471,7 +471,8 @@ func (s *Store) DeleteCharacter(ctx context.Context, accountID int64, slot int) 
 
 // SaveCharacter persists a character's live state for in-game saves
 // (_MSG_DBSaveMob / SavingQuit). The character must already exist (matched by
-// account_id + slot); equip, carry and affects are replaced atomically.
+// account_id + slot). Inventory is reconciled atomically instead of being
+// deleted and recreated, preserving unchanged rows for the item audit.
 //
 // This is a PARTIAL update on purpose: it touches only the columns the in-world
 // Entity authoritatively tracks (world.CharacterSave) — clan, guild_id, level,
@@ -522,29 +523,14 @@ func (s *Store) SaveCharacter(ctx context.Context, accountID int64, ch domain.Ch
 		return fmt.Errorf("store: update character %q: %w", ch.Name, err)
 	}
 
-	if _, err := tx.Exec(ctx,
-		`DELETE FROM item WHERE character_id=$1 AND owner_kind IN ('char_equip','char_carry')`, charID); err != nil {
-		return fmt.Errorf("store: clear items: %w", err)
+	if err := syncCharacterItems(ctx, tx, charID, "char_equip", ch.Equip); err != nil {
+		return err
 	}
-	if _, err := tx.Exec(ctx, `DELETE FROM affect WHERE character_id=$1`, charID); err != nil {
-		return fmt.Errorf("store: clear affects: %w", err)
+	if err := syncCharacterItems(ctx, tx, charID, "char_carry", ch.Carry); err != nil {
+		return err
 	}
-	for _, it := range ch.Equip {
-		if err := insertItem(ctx, tx, "char_equip", nil, &charID, it); err != nil {
-			return err
-		}
-	}
-	for _, it := range ch.Carry {
-		if err := insertItem(ctx, tx, "char_carry", nil, &charID, it); err != nil {
-			return err
-		}
-	}
-	for _, a := range ch.Affects {
-		if _, err := tx.Exec(ctx,
-			`INSERT INTO affect (character_id, type, value, level, time) VALUES ($1,$2,$3,$4,$5)`,
-			charID, a.Type, a.Value, a.Level, a.Time); err != nil {
-			return fmt.Errorf("store: insert affect: %w", err)
-		}
+	if err := syncAffects(ctx, tx, charID, ch.Affects); err != nil {
+		return err
 	}
 
 	if err := tx.Commit(ctx); err != nil {
@@ -607,10 +593,9 @@ func (s *Store) loadAccountItems(ctx context.Context, accountID int64, kind stri
 	return out, rows.Err()
 }
 
-// SaveCargo persists the account-shared cargo gold + items as a replace-all,
-// mirroring SaveCharacter's atomic item swap (anti-dup: the old set is deleted
-// and the new set re-inserted in one transaction). A missing account returns
-// ErrNotFound.
+// SaveCargo persists the account-shared cargo gold + items in one transaction.
+// Only slots that actually changed are written, avoiding audit/write amplification
+// during normal inventory actions. A missing account returns ErrNotFound.
 func (s *Store) SaveCargo(ctx context.Context, accountID, gold int64, items []domain.Item) error {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
@@ -625,14 +610,8 @@ func (s *Store) SaveCargo(ctx context.Context, accountID, gold int64, items []do
 	if tag.RowsAffected() == 0 {
 		return ErrNotFound
 	}
-	if _, err := tx.Exec(ctx,
-		`DELETE FROM item WHERE account_id = $1 AND owner_kind = 'account_cargo'`, accountID); err != nil {
-		return fmt.Errorf("store: clear cargo items a=%d: %w", accountID, err)
-	}
-	for _, it := range items {
-		if err := insertItem(ctx, tx, "account_cargo", &accountID, nil, it); err != nil {
-			return err
-		}
+	if err := syncAccountItems(ctx, tx, accountID, "account_cargo", items); err != nil {
+		return err
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return fmt.Errorf("store: commit save cargo a=%d: %w", accountID, err)

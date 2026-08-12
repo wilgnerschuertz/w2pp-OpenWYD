@@ -1049,7 +1049,7 @@ func runServe(args []string, logger *slog.Logger) error {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
-	pool, err := pgxpool.New(ctx, *dsn)
+	pool, err := newServePool(ctx, *dsn)
 	if err != nil {
 		return fmt.Errorf("connect: %w", err)
 	}
@@ -1079,7 +1079,7 @@ func runServe(args []string, logger *slog.Logger) error {
 	if err != nil {
 		return fmt.Errorf("listen %s: %w", *addr, err)
 	}
-	logger.Info("dbserver serving", "addr", *addr, "mtls", *tlsCert != "")
+	logger.Info("dbserver serving", "addr", *addr, "mtls", *tlsCert != "", "db_max_conns", pool.Config().MaxConns)
 
 	errCh := make(chan error, 1)
 	go func() { errCh <- srv.Serve(ln) }()
@@ -1095,6 +1095,26 @@ func runServe(args []string, logger *slog.Logger) error {
 		}
 		return nil
 	}
+}
+
+// newServePool bounds PostgreSQL concurrency independently from player count.
+// The TM coalesces snapshots and dbserver multiplexes them through this pool;
+// opening one database connection per player would only create contention.
+func newServePool(ctx context.Context, dsn string) (*pgxpool.Pool, error) {
+	cfg, err := pgxpool.ParseConfig(dsn)
+	if err != nil {
+		return nil, fmt.Errorf("parse database config: %w", err)
+	}
+	cfg.MaxConns = 32
+	cfg.MinConns = 4
+	cfg.MaxConnLifetime = 30 * time.Minute
+	cfg.MaxConnIdleTime = 5 * time.Minute
+	cfg.HealthCheckPeriod = time.Minute
+	pool, err := pgxpool.NewWithConfig(ctx, cfg)
+	if err != nil {
+		return nil, fmt.Errorf("connect: %w", err)
+	}
+	return pool, nil
 }
 
 // runVIPExpiry normalizes expired VIP entitlements without relying on a
