@@ -11,9 +11,11 @@ import (
 	"github.com/jeanluca/w2pp-openwyd/tmserver/internal/world"
 )
 
-// baseAttackCadence is the one-attack-per-second baseline. Faster attack-speed
-// tiers divide it so 200/500/2000% accept 2/3/4 attack packets per second.
+// baseAttackCadence is one client attack packet per second. Attack speed above
+// 199% is represented as a two-hit server response, never as extra packets.
 const baseAttackCadence = 1000
+
+const fastAttackDamagePercent = 120
 
 // Per-target Dam sentinel values (_MSG_Attack.cpp:355): the client marks each
 // entry melee or skill; any other non-zero claimed damage is a crack.
@@ -274,6 +276,11 @@ func (d *Dispatcher) attack(w *world.World, s *world.Session, h protocol.Header,
 			dmg = d.applyAirBladeProc(w, e, target, h.Type, &body, payload, dmg)
 		}
 		if dmg > 0 {
+			// Fast physical attacks remain one packet per second but land as two
+			// 60% slices, for 120% of the normal attack total.
+			if hitCount == 2 && !skillHit {
+				dmg = dmg * fastAttackDamagePercent / 100
+			}
 			dmg = applyHuntressForceDamage(e, target, tid, dmg)
 			dmg = d.applyManaControl(w, e, target, tid, dmg)
 			hpBefore := target.HP
@@ -414,30 +421,23 @@ func (d *Dispatcher) attack(w *world.World, s *world.Session, h protocol.Header,
 	}
 }
 
-// attackHitCount returns the physical multi-hit tier. NPCs and normal-speed
-// players remain at one hit; the reduced slices preserve the original total.
+// attackHitCount returns the physical multi-hit tier. NPCs and speed <=199
+// remain at one hit; faster players receive exactly two 60% slices.
 func attackHitCount(e *world.Entity) int {
 	if !world.IsPlayer(e.ID) {
 		return 1
 	}
-	switch speed := effectiveAttackSpeed(e); {
-	case speed >= 2000:
-		return 4
-	case speed >= 500:
-		return 3
-	case speed >= 200:
+	if effectiveAttackSpeed(e) >= 200 {
 		return 2
-	default:
-		return 1
 	}
+	return 1
 }
 
 func attackCadenceFor(e *world.Entity) int64 {
-	return baseAttackCadence / int64(attackHitCount(e))
+	return baseAttackCadence
 }
 
-// splitDamage divides damage into count integer parts. The first parts receive
-// the remainder, so the displayed values add up exactly to the real damage.
+// splitDamage divides the already adjusted total into displayed slices.
 func splitDamage(damage, count int) []int {
 	parts := make([]int, count)
 	if count <= 0 {

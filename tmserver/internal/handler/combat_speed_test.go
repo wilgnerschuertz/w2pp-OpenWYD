@@ -17,8 +17,8 @@ func TestAttackHitCount(t *testing.T) {
 	}{
 		{"199 percent remains one hit", 1, 149, 0, 1},
 		{"200 percent sends two hits", 1, 150, 0, 2},
-		{"500 percent sends three hits", 1, 450, 0, 3},
-		{"2000 percent sends four hits", 1, 1950, 0, 4},
+		{"500 percent remains two hits", 1, 450, 0, 2},
+		{"2000 percent remains two hits", 1, 1950, 0, 2},
 		{"equipment speed counts", 1, 0, 150, 2},
 		{"npc speed remains one hit", world.MaxUser, 5000, 0, 1},
 	}
@@ -63,7 +63,7 @@ func TestSplitDamageByAttackSpeedTier(t *testing.T) {
 	}
 }
 
-func TestMeleeAt200AttackSpeedSendsTwoHalfDamageHits(t *testing.T) {
+func TestMeleeAt200AttackSpeedSendsTwoSixtyPercentDamageHits(t *testing.T) {
 	addr, stop, w := startServerSkillsMob(t, skillCombatDB(0))
 	defer stop()
 
@@ -97,11 +97,11 @@ func TestMeleeAt200AttackSpeedSendsTwoHalfDamageHits(t *testing.T) {
 		t.Fatalf("split hits = %v, want two positive damage values", hits)
 	}
 	if hits[0] > hits[1]+1 || hits[1] > hits[0]+1 {
-		t.Errorf("split hits = %v, want two equal halves (at most one point apart)", hits)
+		t.Errorf("split hits = %v, want two equal 60%% slices (at most one point apart)", hits)
 	}
 	runInLoop(t, w, func() {
 		if got, want := w.Entity(world.MaxUser).HP, int32(50000)-hits[0]-hits[1]; got != want {
-			t.Errorf("target HP = %d, want %d after both halves", got, want)
+			t.Errorf("target HP = %d, want %d after both slices", got, want)
 		}
 	})
 }
