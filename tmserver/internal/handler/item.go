@@ -126,6 +126,7 @@ func (d *Dispatcher) dropItem(w *world.World, s *world.Session, _ protocol.Heade
 	e.Carry[slot] = world.Item{} // clear source
 	w.Send(s, protocol.MsgCNFDropItem, slotPayload(slot))
 	// UNVERIFIED: _MSG_CreateItem broadcast (ground spawn in view) — deferred.
+	w.SaveCharacterAsync(s)
 }
 
 // getItem handles _MSG_GetItem (0x0270), handlers/_MSG_GetItem.md: pick a floor
@@ -177,6 +178,7 @@ func (d *Dispatcher) getItem(w *world.World, s *world.Session, _ protocol.Header
 	w.RemoveGroundItem(id) // atomic claim point
 	w.Send(s, protocol.MsgCNFGetItem, slotPayload(slot))
 }
+	w.SaveCharacterAsync(s)
 
 // deleteItem handles _MSG_DeleteItem (0x02E4, Basedef.h:2371): destroy a carry
 // item. Like _MSG_DropItem, moving an item mid-trade cancels the trade instead of
@@ -211,6 +213,7 @@ func (d *Dispatcher) deleteItem(w *world.World, s *world.Session, _ protocol.Hea
 	d.sendSlot(w, s, world.ItemPlaceCarry, slot, e.Carry[slot])
 	d.log.Info("item deleted", "conn", s.Conn, "slot", slot, "index", idx)
 }
+	w.SaveCharacterAsync(s)
 
 // isSplittable reports whether an item may be divided by _MSG_SplitItem
 // (_MSG_SplitItem.cpp:45-52): a fixed set of currency/stackable specials plus the
@@ -364,6 +367,7 @@ func (d *Dispatcher) splitItem(w *world.World, s *world.Session, _ protocol.Head
 	}
 	e.Carry[dst] = nItem
 	setItemAmount(src, amount-num)
+	w.SaveCharacterAsync(s)
 	d.sendSlot(w, s, world.ItemPlaceCarry, dst, e.Carry[dst])
 	d.sendSlot(w, s, world.ItemPlaceCarry, slot, *src)
 }
