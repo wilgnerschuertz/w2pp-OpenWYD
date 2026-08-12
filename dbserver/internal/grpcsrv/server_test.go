@@ -44,6 +44,28 @@ type fakeStore struct {
 	duelResults  []duelResult // RecordDuelResult calls, for assertions
 	duelErr      error        // forces RecordDuelResult to return this
 	questRuntime map[[2]int64]domain.QuestRuntime
+	partyGroups  map[int64]domain.PartyGroup
+}
+
+func (f *fakeStore) LoadPartyGroupForAccount(_ context.Context, accountID int64) (domain.PartyGroup, error) {
+	group, ok := f.partyGroups[accountID]
+	if !ok {
+		return domain.PartyGroup{}, store.ErrNotFound
+	}
+	return group, nil
+}
+
+func (f *fakeStore) SavePartyGroup(_ context.Context, group domain.PartyGroup) (domain.PartyGroup, error) {
+	if f.partyGroups == nil {
+		f.partyGroups = map[int64]domain.PartyGroup{}
+	}
+	if group.ID == 0 {
+		group.ID = 1
+	}
+	for _, member := range group.Members {
+		f.partyGroups[member.AccountID] = group
+	}
+	return group, nil
 }
 
 func (f *fakeStore) LoadQuestRuntime(_ context.Context, accountID int64, slot int) (domain.QuestRuntime, error) {

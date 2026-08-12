@@ -103,6 +103,25 @@ func questRuntimeFromProto(runtime *dbv1.QuestRuntime) domain.QuestRuntime {
 	}
 }
 
+func partyGroupToProto(group domain.PartyGroup) *dbv1.PartyGroup {
+	out := &dbv1.PartyGroup{Id: group.ID, LeaderAccountId: group.LeaderAccountID, Members: make([]*dbv1.PartyGroupMember, 0, len(group.Members))}
+	for _, member := range group.Members {
+		out.Members = append(out.Members, &dbv1.PartyGroupMember{AccountId: member.AccountID, Position: uint32(member.Position)})
+	}
+	return out
+}
+
+func partyGroupFromProto(group *dbv1.PartyGroup) domain.PartyGroup {
+	if group == nil {
+		return domain.PartyGroup{}
+	}
+	out := domain.PartyGroup{ID: group.GetId(), LeaderAccountID: group.GetLeaderAccountId(), Members: make([]domain.PartyGroupMember, 0, len(group.GetMembers()))}
+	for _, member := range group.GetMembers() {
+		out.Members = append(out.Members, domain.PartyGroupMember{AccountID: member.GetAccountId(), Position: uint8(member.GetPosition())})
+	}
+	return out
+}
+
 func int16ArrToProto(v []int16) []int32 {
 	out := make([]int32, len(v))
 	for i, x := range v {

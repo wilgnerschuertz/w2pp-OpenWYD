@@ -26,6 +26,10 @@ service AccountService {
   rpc LoadQuestRuntime(LoadQuestRuntimeRequest) returns (LoadQuestRuntimeResponse);
   rpc SaveQuestRuntime(SaveQuestRuntimeRequest) returns (SaveQuestRuntimeResponse);
   rpc ClearQuestRuntime(ClearQuestRuntimeRequest) returns (ClearQuestRuntimeResponse);
+  // Party membership belongs to accounts so a character switch does not sever
+  // the group. tmServer remains the sole owner of the live roster.
+  rpc LoadPartyGroup(LoadPartyGroupRequest) returns (LoadPartyGroupResponse);
+  rpc SavePartyGroup(SavePartyGroupRequest) returns (SavePartyGroupResponse);
   // CommitSnapshots persists related character/cargo mutations in one PostgreSQL
   // transaction. Used by player trade and personal-shop settlement so a crash
   // can never persist only one side of an economic exchange.
@@ -265,6 +269,17 @@ message SaveQuestRuntimeRequest {
 message SaveQuestRuntimeResponse { bool ok = 1; }
 message ClearQuestRuntimeRequest { int64 account_id = 1; int32 slot = 2; }
 message ClearQuestRuntimeResponse { bool ok = 1; }
+
+message PartyGroupMember { int64 account_id = 1; uint32 position = 2; }
+message PartyGroup {
+  int64 id = 1;
+  int64 leader_account_id = 2;
+  repeated PartyGroupMember members = 3;
+}
+message LoadPartyGroupRequest { int64 account_id = 1; }
+message LoadPartyGroupResponse { PartyGroup group = 1; }
+message SavePartyGroupRequest { PartyGroup group = 1; }
+message SavePartyGroupResponse { bool ok = 1; PartyGroup group = 2; }
 
 message CommitSnapshotsRequest {
   repeated SaveCharacterRequest characters = 1;

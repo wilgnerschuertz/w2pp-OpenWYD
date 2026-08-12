@@ -34,6 +34,8 @@ const (
 	AccountService_LoadQuestRuntime_FullMethodName        = "/db.v1.AccountService/LoadQuestRuntime"
 	AccountService_SaveQuestRuntime_FullMethodName        = "/db.v1.AccountService/SaveQuestRuntime"
 	AccountService_ClearQuestRuntime_FullMethodName       = "/db.v1.AccountService/ClearQuestRuntime"
+	AccountService_LoadPartyGroup_FullMethodName          = "/db.v1.AccountService/LoadPartyGroup"
+	AccountService_SavePartyGroup_FullMethodName          = "/db.v1.AccountService/SavePartyGroup"
 	AccountService_CommitSnapshots_FullMethodName         = "/db.v1.AccountService/CommitSnapshots"
 	AccountService_CreateCharacter_FullMethodName         = "/db.v1.AccountService/CreateCharacter"
 	AccountService_CreateArchCharacter_FullMethodName     = "/db.v1.AccountService/CreateArchCharacter"
@@ -81,6 +83,10 @@ type AccountServiceClient interface {
 	LoadQuestRuntime(ctx context.Context, in *LoadQuestRuntimeRequest, opts ...grpc.CallOption) (*LoadQuestRuntimeResponse, error)
 	SaveQuestRuntime(ctx context.Context, in *SaveQuestRuntimeRequest, opts ...grpc.CallOption) (*SaveQuestRuntimeResponse, error)
 	ClearQuestRuntime(ctx context.Context, in *ClearQuestRuntimeRequest, opts ...grpc.CallOption) (*ClearQuestRuntimeResponse, error)
+	// Party membership belongs to accounts so a character switch does not sever
+	// the group. tmServer remains the sole owner of the live roster.
+	LoadPartyGroup(ctx context.Context, in *LoadPartyGroupRequest, opts ...grpc.CallOption) (*LoadPartyGroupResponse, error)
+	SavePartyGroup(ctx context.Context, in *SavePartyGroupRequest, opts ...grpc.CallOption) (*SavePartyGroupResponse, error)
 	// CommitSnapshots persists related character/cargo mutations in one PostgreSQL
 	// transaction. Used by player trade and personal-shop settlement so a crash
 	// can never persist only one side of an economic exchange.
@@ -214,6 +220,26 @@ func (c *accountServiceClient) ClearQuestRuntime(ctx context.Context, in *ClearQ
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ClearQuestRuntimeResponse)
 	err := c.cc.Invoke(ctx, AccountService_ClearQuestRuntime_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *accountServiceClient) LoadPartyGroup(ctx context.Context, in *LoadPartyGroupRequest, opts ...grpc.CallOption) (*LoadPartyGroupResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(LoadPartyGroupResponse)
+	err := c.cc.Invoke(ctx, AccountService_LoadPartyGroup_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *accountServiceClient) SavePartyGroup(ctx context.Context, in *SavePartyGroupRequest, opts ...grpc.CallOption) (*SavePartyGroupResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SavePartyGroupResponse)
+	err := c.cc.Invoke(ctx, AccountService_SavePartyGroup_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -499,6 +525,10 @@ type AccountServiceServer interface {
 	LoadQuestRuntime(context.Context, *LoadQuestRuntimeRequest) (*LoadQuestRuntimeResponse, error)
 	SaveQuestRuntime(context.Context, *SaveQuestRuntimeRequest) (*SaveQuestRuntimeResponse, error)
 	ClearQuestRuntime(context.Context, *ClearQuestRuntimeRequest) (*ClearQuestRuntimeResponse, error)
+	// Party membership belongs to accounts so a character switch does not sever
+	// the group. tmServer remains the sole owner of the live roster.
+	LoadPartyGroup(context.Context, *LoadPartyGroupRequest) (*LoadPartyGroupResponse, error)
+	SavePartyGroup(context.Context, *SavePartyGroupRequest) (*SavePartyGroupResponse, error)
 	// CommitSnapshots persists related character/cargo mutations in one PostgreSQL
 	// transaction. Used by player trade and personal-shop settlement so a crash
 	// can never persist only one side of an economic exchange.
@@ -588,6 +618,12 @@ func (UnimplementedAccountServiceServer) SaveQuestRuntime(context.Context, *Save
 }
 func (UnimplementedAccountServiceServer) ClearQuestRuntime(context.Context, *ClearQuestRuntimeRequest) (*ClearQuestRuntimeResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ClearQuestRuntime not implemented")
+}
+func (UnimplementedAccountServiceServer) LoadPartyGroup(context.Context, *LoadPartyGroupRequest) (*LoadPartyGroupResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method LoadPartyGroup not implemented")
+}
+func (UnimplementedAccountServiceServer) SavePartyGroup(context.Context, *SavePartyGroupRequest) (*SavePartyGroupResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SavePartyGroup not implemented")
 }
 func (UnimplementedAccountServiceServer) CommitSnapshots(context.Context, *CommitSnapshotsRequest) (*CommitSnapshotsResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method CommitSnapshots not implemented")
@@ -810,6 +846,42 @@ func _AccountService_ClearQuestRuntime_Handler(srv interface{}, ctx context.Cont
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(AccountServiceServer).ClearQuestRuntime(ctx, req.(*ClearQuestRuntimeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AccountService_LoadPartyGroup_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(LoadPartyGroupRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AccountServiceServer).LoadPartyGroup(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AccountService_LoadPartyGroup_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AccountServiceServer).LoadPartyGroup(ctx, req.(*LoadPartyGroupRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AccountService_SavePartyGroup_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SavePartyGroupRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AccountServiceServer).SavePartyGroup(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AccountService_SavePartyGroup_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AccountServiceServer).SavePartyGroup(ctx, req.(*SavePartyGroupRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -1316,6 +1388,14 @@ var AccountService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ClearQuestRuntime",
 			Handler:    _AccountService_ClearQuestRuntime_Handler,
+		},
+		{
+			MethodName: "LoadPartyGroup",
+			Handler:    _AccountService_LoadPartyGroup_Handler,
+		},
+		{
+			MethodName: "SavePartyGroup",
+			Handler:    _AccountService_SavePartyGroup_Handler,
 		},
 		{
 			MethodName: "CommitSnapshots",

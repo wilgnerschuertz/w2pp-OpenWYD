@@ -34,6 +34,8 @@ type Store interface {
 	LoadQuestRuntime(ctx context.Context, accountID int64, slot int) (domain.QuestRuntime, error)
 	SaveQuestRuntime(ctx context.Context, accountID int64, slot int, runtime domain.QuestRuntime) error
 	ClearQuestRuntime(ctx context.Context, accountID int64, slot int) error
+	LoadPartyGroupForAccount(ctx context.Context, accountID int64) (domain.PartyGroup, error)
+	SavePartyGroup(ctx context.Context, group domain.PartyGroup) (domain.PartyGroup, error)
 	CommitSnapshots(ctx context.Context, characters []store.CharacterSnapshot, cargoes []store.CargoSnapshot) error
 	LoadCargo(ctx context.Context, accountID int64) (int64, []domain.Item, error)
 	SaveCargo(ctx context.Context, accountID, gold int64, items []domain.Item) error
@@ -242,6 +244,30 @@ func (s *Server) ClearQuestRuntime(ctx context.Context, req *dbv1.ClearQuestRunt
 		return nil, status.Errorf(codes.Internal, "clear quest runtime: %v", err)
 	}
 	return &dbv1.ClearQuestRuntimeResponse{Ok: true}, nil
+}
+
+// LoadPartyGroup returns the account-scoped party snapshot, if any.
+func (s *Server) LoadPartyGroup(ctx context.Context, req *dbv1.LoadPartyGroupRequest) (*dbv1.LoadPartyGroupResponse, error) {
+	group, err := s.store.LoadPartyGroupForAccount(ctx, req.GetAccountId())
+	if errors.Is(err, store.ErrNotFound) {
+		return &dbv1.LoadPartyGroupResponse{}, nil
+	}
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "load party group: %v", err)
+	}
+	return &dbv1.LoadPartyGroupResponse{Group: partyGroupToProto(group)}, nil
+}
+
+// SavePartyGroup records a tmServer-validated membership snapshot atomically.
+func (s *Server) SavePartyGroup(ctx context.Context, req *dbv1.SavePartyGroupRequest) (*dbv1.SavePartyGroupResponse, error) {
+	group, err := s.store.SavePartyGroup(ctx, partyGroupFromProto(req.GetGroup()))
+	if errors.Is(err, store.ErrNotFound) {
+		return &dbv1.SavePartyGroupResponse{Ok: false}, nil
+	}
+	if err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "save party group: %v", err)
+	}
+	return &dbv1.SavePartyGroupResponse{Ok: true, Group: partyGroupToProto(group)}, nil
 }
 
 // CommitSnapshots persists related inventory/economic state in one transaction.
