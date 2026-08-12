@@ -16,8 +16,8 @@ func carryDB(items ...world.Item) *fakeDB {
 	return db
 }
 
-func amountItem(index int16, amount uint8) world.Item {
-	return world.Item{Index: index, Effects: [3]world.Effect{{Effect: efAmount, Value: amount}}}
+func amountItem(index int16, amount int) world.Item {
+	return world.Item{Index: index, Effects: [3]world.Effect{{Effect: efAmount, Value: uint8(amount)}, {Effect: efAmountHigh, Value: uint8(amount >> 8)}}}
 }
 
 // sendItemSlotAmount parses a MsgSendItem body into (invType, slot, index, amount).
@@ -29,7 +29,10 @@ func sendItemSlotAmount(payload []byte) (invType, slot, index int, amount int) {
 	amount = 1
 	for off := 6; off+1 < len(payload) && off < 12; off += 2 {
 		if payload[off] == efAmount {
-			amount = int(payload[off+1])
+			amount = (amount &^ 0xFF) | int(payload[off+1])
+		}
+		if payload[off] == efAmountHigh {
+			amount |= int(payload[off+1]) << 8
 		}
 	}
 	return
@@ -81,6 +84,23 @@ func TestSplitItem(t *testing.T) {
 	}
 	if srcSlot != 0 || srcIdx != 2400 || srcAmt != 7 {
 		t.Errorf("source stack slot=%d idx=%d amt=%d, want slot 0 idx 2400 amt 7", srcSlot, srcIdx, srcAmt)
+	}
+}
+
+func TestSplitExtendedStack(t *testing.T) {
+	addr, stop, _ := startServerClock(t, carryDB(amountItem(2400, 9_999)))
+	defer stop()
+	c := enterWorld(t, addr)
+	defer c.Close()
+
+	send(t, c, protocol.MsgSplitItem, (&protocol.MsgSplitItemBody{Slot: 0, SIndex: 2400, Num: 2_000}).Encode())
+	_, newSlot, newIdx, newAmt := sendItemSlotAmount(expect(t, c, protocol.MsgSendItem))
+	_, srcSlot, srcIdx, srcAmt := sendItemSlotAmount(expect(t, c, protocol.MsgSendItem))
+	if newSlot == 0 || newIdx != 2400 || newAmt != 2_000 {
+		t.Errorf("new extended stack slot=%d idx=%d amt=%d, want slot!=0 idx 2400 amt 2000", newSlot, newIdx, newAmt)
+	}
+	if srcSlot != 0 || srcIdx != 2400 || srcAmt != 7_999 {
+		t.Errorf("source extended stack slot=%d idx=%d amt=%d, want slot 0 idx 2400 amt 7999", srcSlot, srcIdx, srcAmt)
 	}
 }
 
@@ -148,7 +168,7 @@ func TestTradingItemMergeStacksFull(t *testing.T) {
 	}
 }
 
-func TestTradingItemMergeStacksCapsAt120(t *testing.T) {
+func TestTradingItemMergeStacksPastLegacyLimit(t *testing.T) {
 	addr, stop, _ := startServerClock(t, carryDB(amountItem(2400, 50), amountItem(2400, 90)))
 	defer stop()
 	c := enterWorld(t, addr)
@@ -156,14 +176,14 @@ func TestTradingItemMergeStacksCapsAt120(t *testing.T) {
 
 	tradeItemFrame(t, c, world.ItemPlaceCarry, 0, world.ItemPlaceCarry, 1, 0)
 	expect(t, c, protocol.MsgTradingItem)
-	_, srcSlot, srcIdx, srcAmt := sendItemSlotAmount(expect(t, c, protocol.MsgSendItem))
+	_, srcSlot, srcIdx, _ := sendItemSlotAmount(expect(t, c, protocol.MsgSendItem))
 	_, dstSlot, dstIdx, dstAmt := sendItemSlotAmount(expect(t, c, protocol.MsgSendItem))
 
-	if srcSlot != 0 || srcIdx != 2400 || srcAmt != 20 {
-		t.Errorf("source after capped merge slot=%d idx=%d amt=%d, want slot 0 idx 2400 amt 20", srcSlot, srcIdx, srcAmt)
+	if srcSlot != 0 || srcIdx != 0 {
+		t.Errorf("source after extended merge slot=%d idx=%d, want slot 0 cleared", srcSlot, srcIdx)
 	}
-	if dstSlot != 1 || dstIdx != 2400 || dstAmt != 120 {
-		t.Errorf("dest after capped merge slot=%d idx=%d amt=%d, want slot 1 idx 2400 amt 120", dstSlot, dstIdx, dstAmt)
+	if dstSlot != 1 || dstIdx != 2400 || dstAmt != 140 {
+		t.Errorf("dest after extended merge slot=%d idx=%d amt=%d, want slot 1 idx 2400 amt 140", dstSlot, dstIdx, dstAmt)
 	}
 }
 
@@ -242,17 +262,17 @@ func TestIsSplittable(t *testing.T) {
 	}
 }
 
-func TestWisdomBoxManualMergeStacksTo255(t *testing.T) {
+func TestWisdomBoxManualMergeStacksPast255(t *testing.T) {
 	src := amountItem(itemWisdomBox, 100)
 	dst := amountItem(itemWisdomBox, 200)
 	if !tryMergeItemStacks(&src, &dst) {
 		t.Fatal("tryMergeItemStacks returned false for Caixa da Sabedoria")
 	}
-	if got := itemAmount(dst); got != questExpStackLimit {
-		t.Errorf("destination amount = %d, want %d", got, questExpStackLimit)
+	if got := itemAmount(dst); got != 300 {
+		t.Errorf("destination amount = %d, want 300", got)
 	}
-	if got := itemAmount(src); got != 45 {
-		t.Errorf("source amount = %d, want 45 after capped merge", got)
+	if !src.Empty() {
+		t.Errorf("source = %+v, want empty after full merge", src)
 	}
 }
 
@@ -265,5 +285,12 @@ func TestSetItemAmountRoundTrip(t *testing.T) {
 	setItemAmount(&it, 42) // reuse the same effect slot
 	if got := itemAmount(it); got != 42 {
 		t.Fatalf("itemAmount after re-set = %d, want 42", got)
+	}
+	setItemAmount(&it, 1_500)
+	if got := itemAmount(it); got != 1_500 {
+		t.Fatalf("itemAmount after extended set = %d, want 1500", got)
+	}
+	if it.Effects[1] != (world.Effect{Effect: efAmountHigh, Value: 5}) {
+		t.Fatalf("high byte = %+v, want effect %d value 5", it.Effects[1], efAmountHigh)
 	}
 }
