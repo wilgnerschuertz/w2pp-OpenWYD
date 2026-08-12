@@ -88,7 +88,7 @@ func (d *Dispatcher) createGuild(w *world.World, s *world.Session, args []byte) 
 		return
 	}
 	if balanceGold(e) < guildCreateCost {
-		d.sendPlayerText(w, s, "Gold insuficiente. Sao necessarios 100.000.000 Gold.")
+		d.sendPlayerText(w, s, "Você não possui Gold o suficiente para isto")
 		return
 	}
 	// The kingdom cape determines the effective guild faction. A fresh Mortal
@@ -96,11 +96,11 @@ func (d *Dispatcher) createGuild(w *world.World, s *world.Session, args []byte) 
 	// raw field here would reject a player visibly wearing the blue/red cape.
 	clan := kingClanFromCape(e.Clan, e.Equip[reinoCapeSlot].Index)
 	if clan != clanHekalotia && clan != clanAkelonia {
-		d.sendPlayerText(w, s, "Apenas personagens dos reinos podem criar uma guilda.")
+		d.sendPlayerText(w, s, "Você precisa de um Reino para isto")
 		return
 	}
 	if e.Citizen == 0 {
-		d.sendPlayerText(w, s, "Fale com a Kibita e obtenha cidadania antes de criar uma guilda.")
+		d.sendPlayerText(w, s, "Você não possui Cidadania para isto")
 		return
 	}
 	if d.now().Weekday() == time.Sunday {
