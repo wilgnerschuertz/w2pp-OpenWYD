@@ -12,7 +12,7 @@ package world
 // UNVERIFIED: the original per-generator RegenTime/RegenMob (Server.cpp) is not in
 // the available source and our NPCGener parser doesn't read a regen field, so this
 // is a tunable stand-in (mirrors how DefaultMobTick is handled in tick.go).
-const DefaultRespawnDelay = 15_000 // 15s
+const DefaultRespawnDelay = 5_000 // 5s for standard open-world monsters
 
 // respawnEntry is a dead monster awaiting respawn: the full MobSpawn to rebuild
 // it (template, spawn point AND its instance patrol route), after `due`
