@@ -228,8 +228,8 @@ func whiteGuildMarkBMP() []byte {
 	const width, height, offset, size = 16, 12, 54, 630
 	mark := make([]byte, size)
 	mark[0], mark[1] = 'B', 'M'
-	mark[2] = size
-	mark[3] = size >> 8
+	mark[2] = byte(size)
+	mark[3] = byte(size >> 8)
 	mark[10] = offset
 	mark[14] = 40 // BITMAPINFOHEADER size
 	mark[18], mark[22] = width, height
