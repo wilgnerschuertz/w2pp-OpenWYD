@@ -37,6 +37,34 @@ func (d *Dispatcher) openCargo(w *world.World, s *world.Session) {
 // account-shared cargo. Mirror of withdraw. The two coin pools are distinct
 // (character e.Coin vs account cargo.Coin); both keep the 2G ceiling.
 func (d *Dispatcher) deposit(w *world.World, s *world.Session, _ protocol.Header, payload []byte) {
+	coin, ok := protocol.StandardParm(payload)
+	if !ok {
+		return
+	}
+	d.moveCargoGold(w, s, int64(coin), true, protocol.MsgDeposit, payload)
+}
+
+// extendedCargoGold accepts a maintained-client 64-bit transfer. Header.ID is
+// zero for deposit and one for withdrawal; the server validates both balances.
+func (d *Dispatcher) extendedCargoGold(w *world.World, s *world.Session, h protocol.Header, payload []byte) {
+	amount, ok := protocol.ExtendedCargoGoldAmount(payload)
+	if !ok {
+		return
+	}
+	d.moveCargoGold(w, s, amount, h.ID == 0, protocol.MsgExtendedCargoGold, nil)
+}
+
+// withdraw handles _MSG_Withdraw (0x0387): move gold from the account-shared
+// cargo back into the character. Mirror of deposit.
+func (d *Dispatcher) withdraw(w *world.World, s *world.Session, _ protocol.Header, payload []byte) {
+	coin, ok := protocol.StandardParm(payload)
+	if !ok {
+		return
+	}
+	d.moveCargoGold(w, s, int64(coin), false, protocol.MsgWithdraw, payload)
+}
+
+func (d *Dispatcher) moveCargoGold(w *world.World, s *world.Session, amount int64, depositing bool, echo protocol.Type, payload []byte) {
 	e := w.Entity(s.Conn)
 	if e == nil || e.HP <= 0 || s.Mode != world.UserPlay {
 		w.AddCrackError(s, 10, 1)
@@ -44,40 +72,6 @@ func (d *Dispatcher) deposit(w *world.World, s *world.Session, _ protocol.Header
 	}
 	cargo := w.Cargo(s.AccountID)
 	if cargo == nil {
-		return // no vault loaded for this account
-	}
-	if e.Gold == 0 && e.Coin > 0 {
-		e.Gold = int64(e.Coin)
-	}
-	if cargo.Gold == 0 && cargo.Coin > 0 {
-		cargo.Gold = int64(cargo.Coin)
-	}
-	coin, ok := protocol.StandardParm(payload)
-	if !ok || coin <= 0 || int64(coin) > e.Gold {
-		return
-	}
-	if cargo.Gold+int64(coin) > maxExtendedGold {
-		d.notify(w, s, NoticeCargoFull)
-		return
-	}
-	e.Gold -= int64(coin)
-	cargo.Gold += int64(coin)
-	e.Coin = legacyGold(e.Gold)
-	cargo.Coin = legacyGold(cargo.Gold)
-	d.log.Info("cargo deposit", "conn", s.Conn, "account", s.AccountID, "gold", coin, "cargo_gold", cargo.Gold)
-	d.echoCargoCoin(w, s, e, cargo.Coin, protocol.MsgDeposit, payload)
-}
-
-// withdraw handles _MSG_Withdraw (0x0387): move gold from the account-shared
-// cargo back into the character. Mirror of deposit.
-func (d *Dispatcher) withdraw(w *world.World, s *world.Session, _ protocol.Header, payload []byte) {
-	e := w.Entity(s.Conn)
-	if e == nil || e.HP <= 0 || s.Mode != world.UserPlay {
-		w.AddCrackError(s, 10, 2)
-		return
-	}
-	cargo := w.Cargo(s.AccountID)
-	if cargo == nil {
 		return
 	}
 	if e.Gold == 0 && e.Coin > 0 {
@@ -86,20 +80,32 @@ func (d *Dispatcher) withdraw(w *world.World, s *world.Session, _ protocol.Heade
 	if cargo.Gold == 0 && cargo.Coin > 0 {
 		cargo.Gold = int64(cargo.Coin)
 	}
-	coin, ok := protocol.StandardParm(payload)
-	if !ok || coin <= 0 || int64(coin) > cargo.Gold {
+	if amount <= 0 {
 		return
 	}
-	if e.Gold+int64(coin) > maxExtendedGold {
-		d.notify(w, s, NoticeCargoFull)
-		return
+	if depositing {
+		if amount > e.Gold || cargo.Gold+amount > maxExtendedGold {
+			if cargo.Gold+amount > maxExtendedGold {
+				d.notify(w, s, NoticeCargoFull)
+			}
+			return
+		}
+		e.Gold -= amount
+		cargo.Gold += amount
+	} else {
+		if amount > cargo.Gold || e.Gold+amount > maxExtendedGold {
+			if e.Gold+amount > maxExtendedGold {
+				d.notify(w, s, NoticeCargoFull)
+			}
+			return
+		}
+		e.Gold += amount
+		cargo.Gold -= amount
 	}
-	e.Gold += int64(coin)
-	cargo.Gold -= int64(coin)
 	e.Coin = legacyGold(e.Gold)
 	cargo.Coin = legacyGold(cargo.Gold)
-	d.log.Info("cargo withdraw", "conn", s.Conn, "account", s.AccountID, "gold", coin, "cargo_gold", cargo.Gold)
-	d.echoCargoCoin(w, s, e, cargo.Coin, protocol.MsgWithdraw, payload)
+	d.log.Info("cargo transfer", "conn", s.Conn, "account", s.AccountID, "deposit", depositing, "gold", amount, "cargo_gold", cargo.Gold)
+	d.echoCargoCoin(w, s, e, cargo.Coin, echo, payload)
 }
 
 // echoCargoCoin acks a deposit/withdraw: it echoes the original message (scene
@@ -107,7 +113,9 @@ func (d *Dispatcher) withdraw(w *world.World, s *world.Session, _ protocol.Heade
 // SendEtc so it doesn't zero the client's ScoreBonus/Exp) and the account cargo
 // gold (MSG_UpdateCargoCoin).
 func (d *Dispatcher) echoCargoCoin(w *world.World, s *world.Session, e *world.Entity, cargoCoin int32, echo protocol.Type, payload []byte) {
-	w.SendTo(s, protocol.Header{Type: echo, ID: protocol.IDScene}, payload)
+	if echo != protocol.MsgExtendedCargoGold {
+		w.SendTo(s, protocol.Header{Type: echo, ID: protocol.IDScene}, payload)
+	}
 	w.Send(s, protocol.MsgUpdateCargoCoin, protocol.EncodeUpdateCargoCoin(cargoCoin))
 	d.sendEtc(w, s, e)
 }

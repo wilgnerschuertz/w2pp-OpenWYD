@@ -1,5 +1,7 @@
 package protocol
 
+import "encoding/binary"
+
 // Cargo (account warehouse) wire helpers. Deposit (0x0388) and Withdraw (0x0387)
 // are decoded with StandardParm (Parm = gold amount); the item-slot updates the
 // client shows for the vault reuse EncodeSendItemBody with ItemPlaceCargo. Only
@@ -8,6 +10,16 @@ package protocol
 // updateCargoCoinSize is the on-wire size of _MSG_UpdateCargoCoin (0x0339),
 // 57 bytes total (protocol-spec.md §opcodes).
 const updateCargoCoinSize = 57
+
+// ExtendedCargoGoldAmount decodes a maintained-client 64-bit cargo transfer.
+// Legacy Deposit/Withdraw remain supported for unmodified clients.
+func ExtendedCargoGoldAmount(b []byte) (int64, bool) {
+	if len(b) < 8 {
+		return 0, false
+	}
+	amount := int64(binary.LittleEndian.Uint64(b[:8]))
+	return amount, amount > 0
+}
 
 // EncodeUpdateCargoCoin builds _MSG_UpdateCargoCoin (0x0339): the account's
 // shared cargo gold, sent after a deposit/withdraw or when the vault is opened.

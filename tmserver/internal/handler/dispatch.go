@@ -378,6 +378,7 @@ func New(cfg Config) *Dispatcher {
 	// Cargo (account warehouse) — gold deposit/withdraw; item moves go via useItem.
 	d.routes[protocol.MsgDeposit] = d.deposit
 	d.routes[protocol.MsgWithdraw] = d.withdraw
+	d.routes[protocol.MsgExtendedCargoGold] = d.extendedCargoGold
 	// Batch 5 — P2P trade.
 	d.routes[protocol.MsgTradingItem] = d.tradingItem
 	d.routes[protocol.MsgTrade] = d.trade

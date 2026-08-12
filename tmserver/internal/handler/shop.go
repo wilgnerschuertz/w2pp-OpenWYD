@@ -81,16 +81,20 @@ func (d *Dispatcher) buy(w *world.World, s *world.Session, _ protocol.Header, pa
 		return
 	}
 	price, ok := d.itemPrices[int(item.Index)]
-	if !ok || price < 0 || price > e.Coin {
-		d.log.Info("buy denied", "conn", s.Conn, "item", item.Index, "price", price, "gold", e.Coin)
-		if ok && price >= 0 && price > e.Coin {
+	if e.Gold == 0 && e.Coin > 0 {
+		e.Gold = int64(e.Coin)
+	}
+	if !ok || price < 0 || int64(price) > e.Gold {
+		d.log.Info("buy denied", "conn", s.Conn, "item", item.Index, "price", price, "gold", e.Gold)
+		if ok && price >= 0 && int64(price) > e.Gold {
 			d.sendPlayerText(w, s, "Gold insuficiente para comprar este item.")
 		}
 		return
 	}
-	e.Coin -= price
+	e.Gold -= int64(price)
+	e.Coin = legacyGold(e.Gold)
 	e.Carry[myPos] = item
-	d.log.Info("buy ok", "conn", s.Conn, "npcPos", npcPos, "item", item.Index, "myPos", myPos, "price", price, "gold", e.Coin)
+	d.log.Info("buy ok", "conn", s.Conn, "npcPos", npcPos, "item", item.Index, "myPos", myPos, "price", price, "gold", e.Gold)
 	// Reply in the EXACT order of the original (_MSG_Buy.cpp:271-296): the MSG_Buy
 	// echo (ID=ESCENE_FIELD, new Coin) first, then SendEtc, and the SendItem LAST —
 	// the client commits the bought item to the bag on the SendItem, so it must arrive
@@ -142,7 +146,11 @@ func (d *Dispatcher) sell(w *world.World, s *world.Session, _ protocol.Header, p
 	} else if sp > 5000 {
 		sp = 2 * sp / 3
 	}
-	e.Coin += sp
+	if e.Gold == 0 && e.Coin > 0 {
+		e.Gold = int64(e.Coin)
+	}
+	e.Gold += int64(sp)
+	e.Coin = legacyGold(e.Gold)
 	e.Carry[myPos] = world.Item{}
 	d.log.Info("sell ok", "conn", s.Conn, "slot", myPos, "gain", sp, "gold", e.Coin)
 	w.SendTo(s, protocol.Header{Type: protocol.MsgSell, ID: protocol.IDScene}, payload)
