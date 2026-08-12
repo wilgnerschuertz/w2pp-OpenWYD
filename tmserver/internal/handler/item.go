@@ -735,6 +735,7 @@ func (d *Dispatcher) useSkillBook(w *world.World, s *world.Session, e *world.Ent
 	consumeOneItem(&e.Carry[src])
 	w.Send(s, protocol.MsgSendItem, protocol.EncodeSendItemBody(protocol.ItemPlaceCarry, src, itemToSel(e.Carry[src])))
 	d.sendEtc(w, s, e)
+	w.SaveCharacterAsync(s)
 	d.log.Info("sephira book learned", "conn", s.Conn, "bit", vol-7)
 }
 
@@ -821,6 +822,7 @@ func (d *Dispatcher) useLegacyBuffConsumable(w *world.World, s *world.Session, e
 	d.sendSlot(w, s, world.ItemPlaceCarry, src, e.Carry[src])
 	d.sendScore(w, s, e)
 	d.sendAffect(w, s, e)
+	w.SaveCharacterAsync(s)
 	d.log.Info("legacy buff consumable used", "conn", s.Conn, "item", itemIdx, "vol", vol, "value", value, "time", ticks)
 }
 
@@ -871,6 +873,7 @@ func (d *Dispatcher) useExpChest(w *world.World, s *world.Session, e *world.Enti
 	w.Send(s, protocol.MsgSendItem, protocol.EncodeSendItemBody(protocol.ItemPlaceCarry, src, itemToSel(e.Carry[src])))
 	d.sendScore(w, s, e)
 	d.sendAffect(w, s, e)
+	w.SaveCharacterAsync(s)
 }
 
 // useQuestExpItem consumes one quest reward and grants its fixed EXP value to
@@ -946,6 +949,7 @@ func (d *Dispatcher) useFairyDust(w *world.World, s *world.Session, e *world.Ent
 	if !d.applyLevelUps(w, s, e) {
 		d.sendEtc(w, s, e)
 	}
+	w.SaveCharacterAsync(s)
 	d.log.Info("fairy dust used", "conn", s.Conn, "classmaster", e.ClassMaster, "level", e.Level)
 }
 
@@ -963,6 +967,7 @@ func (d *Dispatcher) useRecallScroll(w *world.World, s *world.Session, e *world.
 	consumeOneItem(&e.Carry[src])
 	w.Send(s, protocol.MsgSendItem, protocol.EncodeSendItemBody(protocol.ItemPlaceCarry, src, itemToSel(e.Carry[src])))
 	d.recall(w, s, e)
+	w.SaveCharacterAsync(s)
 }
 
 // useGemaEstelar consumes a Gema Estelar (EF_VOLATILE 12): records the player's
@@ -982,6 +987,7 @@ func (d *Dispatcher) useGemaEstelar(w *world.World, s *world.Session, e *world.E
 	consumeOneItem(&e.Carry[src])
 	w.Send(s, protocol.MsgSendItem, protocol.EncodeSendItemBody(protocol.ItemPlaceCarry, src, itemToSel(e.Carry[src])))
 	d.notify(w, s, NoticeSetWarp)
+	w.SaveCharacterAsync(s)
 }
 
 // usePortalScroll consumes a Pergaminho de Portal (EF_VOLATILE 13): teleports
@@ -1003,6 +1009,7 @@ func (d *Dispatcher) usePortalScroll(w *world.World, s *world.Session, e *world.
 	consumeOneItem(&e.Carry[src])
 	w.Send(s, protocol.MsgSendItem, protocol.EncodeSendItemBody(protocol.ItemPlaceCarry, src, itemToSel(e.Carry[src])))
 	d.doTeleport(w, s, e.SaveX, e.SaveY)
+	w.SaveCharacterAsync(s)
 }
 
 // useEntradaTerritorio consumes an "Entrada do Território" (LAN) ticket
@@ -1053,6 +1060,7 @@ func (d *Dispatcher) useEntradaTerritorio(w *world.World, s *world.Session, e *w
 	consumeOneItem(&e.Carry[src])
 	w.Send(s, protocol.MsgSendItem, protocol.EncodeSendItemBody(protocol.ItemPlaceCarry, src, itemToSel(e.Carry[src])))
 	d.doTeleport(w, s, x, y)
+	w.SaveCharacterAsync(s)
 }
 
 // useHealPotion consumes an HP/MP potion (EF_VOLATILE 1), porting
@@ -1097,6 +1105,7 @@ func (d *Dispatcher) useHealPotion(w *world.World, s *world.Session, e *world.En
 	consumeOneItem(&e.Carry[src])
 	w.Send(s, protocol.MsgSendItem, protocol.EncodeSendItemBody(protocol.ItemPlaceCarry, src, itemToSel(e.Carry[src])))
 	d.sendSetHpMp(w, s, e)
+	w.SaveCharacterAsync(s)
 }
 
 // useDivine consumes a Poção Divina: it sets the Divine buff (Affect 34) for 8/16/31
@@ -1125,6 +1134,7 @@ func (d *Dispatcher) useDivine(w *world.World, s *world.Session, e *world.Entity
 	w.Send(s, protocol.MsgSendItem, protocol.EncodeSendItemBody(protocol.ItemPlaceCarry, src, itemToSel(e.Carry[src])))
 	d.sendScore(w, s, e)
 	d.sendAffect(w, s, e)
+	w.SaveCharacterAsync(s)
 }
 
 // useVigor consumes a Poção de Vigor (EF_VOLATILE 58): Affect 35 adds +10% MaxHp/MaxMp
@@ -1151,6 +1161,7 @@ func (d *Dispatcher) useVigor(w *world.World, s *world.Session, e *world.Entity,
 	w.Send(s, protocol.MsgSendItem, protocol.EncodeSendItemBody(protocol.ItemPlaceCarry, src, itemToSel(e.Carry[src])))
 	d.sendScore(w, s, e)
 	d.sendAffect(w, s, e)
+	w.SaveCharacterAsync(s)
 }
 
 // useFrangoAssado consumes a Frango Assado (EF_VOLATILE 63): Affect 30 adds a flat
@@ -1169,6 +1180,7 @@ func (d *Dispatcher) useFrangoAssado(w *world.World, s *world.Session, e *world.
 	w.Send(s, protocol.MsgSendItem, protocol.EncodeSendItemBody(protocol.ItemPlaceCarry, src, itemToSel(e.Carry[src])))
 	d.sendScore(w, s, e)
 	d.sendAffect(w, s, e)
+	w.SaveCharacterAsync(s)
 }
 
 // silverBarGold returns the gold credited by Vol 185 "Barra de Prata" items
@@ -1220,6 +1232,7 @@ func (d *Dispatcher) useSilverBar(w *world.World, s *world.Session, e *world.Ent
 	e.Carry[src] = world.Item{}
 	w.Send(s, protocol.MsgSendItem, protocol.EncodeSendItemBody(protocol.ItemPlaceCarry, src, itemToSel(e.Carry[src])))
 	d.sendEtc(w, s, e)
+	w.SaveCharacterAsync(s)
 	d.log.Info("silver bar used", "conn", s.Conn, "item", itemIdx, "gold", gold, "balance", e.Gold)
 }
 
