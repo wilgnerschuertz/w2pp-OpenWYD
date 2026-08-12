@@ -1,0 +1,2 @@
+ALTER TABLE guild DROP COLUMN IF EXISTS mark_updated_at;
+ALTER TABLE guild DROP COLUMN IF EXISTS mark_bmp;

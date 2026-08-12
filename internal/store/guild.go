@@ -16,6 +16,53 @@ const (
 	guildAllocLockBase   = 0x77326775696c6400
 )
 
+const (
+	guildMarkWidth  = 16
+	guildMarkHeight = 12
+	guildMarkBMPMin = 54 + guildMarkWidth*guildMarkHeight*3
+)
+
+// GuildMark returns the validated BMP owned by a guild. A missing mark is
+// reported as ErrNotFound so the public endpoint can return HTTP 404.
+func (s *Store) GuildMark(ctx context.Context, guildID uint16) ([]byte, error) {
+	var mark []byte
+	err := s.pool.QueryRow(ctx, `SELECT mark_bmp FROM guild WHERE id = $1 AND mark_bmp IS NOT NULL`, guildID).Scan(&mark)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrNotFound
+	}
+	if err != nil {
+		return nil, fmt.Errorf("store: load guild mark: %w", err)
+	}
+	return mark, nil
+}
+
+// SetGuildMark atomically replaces a guild mark after validating the exact BMP
+// format the unmodified WYD client texture loader accepts.
+func (s *Store) SetGuildMark(ctx context.Context, guildID uint16, mark []byte) error {
+	if !validGuildMarkBMP(mark) {
+		return fmt.Errorf("store: invalid guild mark bmp")
+	}
+	result, err := s.pool.Exec(ctx, `UPDATE guild SET mark_bmp = $2, mark_updated_at = now(), updated_at = now() WHERE id = $1`, guildID, mark)
+	if err != nil {
+		return fmt.Errorf("store: save guild mark: %w", err)
+	}
+	if result.RowsAffected() != 1 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+func validGuildMarkBMP(mark []byte) bool {
+	if len(mark) < guildMarkBMPMin || mark[0] != 'B' || mark[1] != 'M' {
+		return false
+	}
+	// BITMAPINFOHEADER stores a signed width/height in little endian.
+	width := int32(mark[18]) | int32(mark[19])<<8 | int32(mark[20])<<16 | int32(mark[21])<<24
+	height := int32(mark[22]) | int32(mark[23])<<8 | int32(mark[24])<<16 | int32(mark[25])<<24
+	bpp := uint16(mark[28]) | uint16(mark[29])<<8
+	return width == guildMarkWidth && (height == guildMarkHeight || height == -guildMarkHeight) && bpp == 24
+}
+
 // CreateGuild allocates a legacy ushort guild id, creates the guild row, debits
 // the creation cost, and makes the requesting character its leader in one
 // transaction.
