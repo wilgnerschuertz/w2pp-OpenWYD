@@ -195,12 +195,12 @@ func serveGuildMarksHTTP(ctx context.Context, addr string, marks guildMarkStore,
 			http.NotFound(w, r)
 			return
 		}
-		id, err := strconv.ParseUint(strings.TrimSuffix(name, ".bmp"), 10, 16)
-		if err != nil || id == 0 {
+		id, ok := guildMarkID(name)
+		if !ok {
 			http.NotFound(w, r)
 			return
 		}
-		mark, err := marks.GuildMark(r.Context(), uint16(id))
+		mark, err := marks.GuildMark(r.Context(), id)
 		if errors.Is(err, store.ErrNotFound) {
 			// The maintained client refuses any size other than 630/632 bytes.
 			// A white 16x12 BMP makes every newly created guild testable before an
@@ -223,6 +223,22 @@ func serveGuildMarksHTTP(ctx context.Context, addr string, marks guildMarkStore,
 	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		logger.Warn("guild mark server stopped", "err", err)
 	}
+}
+
+// guildMarkID accepts both the direct web API form ("42.bmp") and the exact
+// filename produced by the legacy client ("c0100000042.bmp"). The first two
+// digits are its server group and the next two its channel; guild identity is
+// the final four digits.
+func guildMarkID(name string) (uint16, bool) {
+	stem := strings.TrimSuffix(name, ".bmp")
+	if len(stem) == 9 && stem[0] == 'c' {
+		stem = stem[5:]
+	}
+	id, err := strconv.ParseUint(stem, 10, 16)
+	if err != nil || id == 0 {
+		return 0, false
+	}
+	return uint16(id), true
 }
 
 func whiteGuildMarkBMP() []byte {
