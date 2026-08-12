@@ -147,6 +147,7 @@ func (d *Dispatcher) combineItem(w *world.World, s *world.Session, h protocol.He
 
 	if _, success := combine.Roll(w.Rand(), rate); !success {
 		w.Send(s, protocol.MsgCombineComplete, parmPayload(combineFailed))
+		w.SaveCharacterAsync(s)
 		return
 	}
 
@@ -154,6 +155,7 @@ func (d *Dispatcher) combineItem(w *world.World, s *world.Session, h protocol.He
 	e.Carry[ipos] = fam.Apply(items)
 	w.Send(s, protocol.MsgSendItem, slotPayload(ipos))
 	w.Send(s, protocol.MsgCombineComplete, parmPayload(combineSuccess))
+	w.SaveCharacterAsync(s)
 }
 
 // combineExtracao handles _MSG_CombineItemExtracao (0x02D4): Huntress extraction
@@ -216,6 +218,7 @@ func (d *Dispatcher) combineExtracao(w *world.World, s *world.Session, _ protoco
 		e.Carry[slot] = world.Item{}
 	}
 	w.Send(s, protocol.MsgSendItem, protocol.EncodeSendItemBody(protocol.ItemPlaceCarry, slot, itemToSel(e.Carry[slot])))
+	w.SaveCharacterAsync(s)
 }
 
 func addEffectByte(v uint8, add int32) uint8 {
