@@ -23,7 +23,7 @@ func (d *Dispatcher) equipExpBonus(e *world.Entity) int32 {
 			bonus += 2
 		}
 		if itemGem(it) == 2 {
-			bonus += 2
+			bonus += gemPercentForSlot(slot)
 		}
 	}
 	return bonus
@@ -38,12 +38,22 @@ func equipDropBonus(e *world.Entity) int32 {
 		return 0
 	}
 	var bonus int32
-	for _, it := range e.Equip {
+	for slot, it := range e.Equip {
 		if itemGem(it) == 0 {
-			bonus += 2
+			bonus += gemPercentForSlot(slot)
 		}
 	}
 	return bonus
+}
+
+// gemPercentForSlot is the shard's common base-gem scale. Sets grant two
+// percent while either weapon hand grants four percent; the packed gem remains
+// the sole persisted source of the bonus.
+func gemPercentForSlot(slot int) int32 {
+	if slot == weaponSlotR || slot == weaponSlotL {
+		return 4
+	}
+	return 2
 }
 
 func modifiedDropChanceBPS(base int32, bonusPct int32) int32 {

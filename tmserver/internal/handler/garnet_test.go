@@ -13,20 +13,20 @@ func garnetItem(slot int, level int) world.Item {
 	return it
 }
 
-func TestGarnetDamageAbsorbAtPlusFifteen(t *testing.T) {
+func TestGarnetDamageAbsorbPercentByEquipmentKind(t *testing.T) {
 	e := &world.Entity{}
 	e.Equip[1] = garnetItem(1, 15)
 	e.Equip[weaponSlotR] = garnetItem(weaponSlotR, 15)
-	if got := garnetDamageAbsorb(e); got != 720 {
-		t.Fatalf("Garnet absorption = %d, want armor 240 + weapon 480", got)
+	if got := garnetDamageAbsorbPct(e); got != 6 {
+		t.Fatalf("Garnet absorption = %d%%, want set 2%% + weapon 4%%", got)
 	}
 }
 
 func TestGarnetDamageAbsorbKeepsMinimumHit(t *testing.T) {
 	e := &world.Entity{}
 	e.Equip[1] = garnetItem(1, 15)
-	if got := applyGarnetDamageAbsorb(e, 100); got != 1 {
-		t.Fatalf("absorbed damage = %d, want minimum 1", got)
+	if got := applyGarnetDamageAbsorb(e, 100); got != 98 {
+		t.Fatalf("absorbed damage = %d, want 98", got)
 	}
 }
 
@@ -36,7 +36,8 @@ func TestEmeraldPiercingReducesTargetDefense(t *testing.T) {
 	target := &world.Entity{AC: 1_000}
 	attacker.Equip[1] = world.Item{Index: 1, Effects: [3]world.Effect{{Effect: efSanc, Value: 231}}}
 	attacker.Equip[2] = world.Item{Index: 2, Effects: [3]world.Effect{{Effect: efSanc, Value: 235}}}
-	if got := d.effectiveACAfterEmerald(attacker, target); got != 960 {
-		t.Fatalf("emerald-adjusted AC = %d, want 960", got)
+	attacker.Equip[weaponSlotR] = world.Item{Index: 3, Effects: [3]world.Effect{{Effect: efSanc, Value: 239}}}
+	if got := d.effectiveACAfterEmerald(attacker, target); got != 920 {
+		t.Fatalf("emerald-adjusted AC = %d, want 920", got)
 	}
 }

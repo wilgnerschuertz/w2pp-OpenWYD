@@ -458,25 +458,19 @@ func splitDamage(damage, count int) []int {
 	return parts
 }
 
-// garnetDamageAbsorb is the defensive value granted by the Garnet base gem on
-// +10..+15 equipment.  The legacy packed-gem byte already identifies Garnet;
-// no client-owned flag is needed.  Each refinement contributes 16 absorption
-// on defensive gear and twice that on a weapon, therefore a +15 item grants
-// 240 and a +15 weapon grants 480 respectively.
-func garnetDamageAbsorb(e *world.Entity) int {
+// garnetDamageAbsorbPct is the shard's percentage damage absorption granted by
+// Garnet base gems: 2% for a set piece and 4% for a weapon.  The packed gem
+// byte remains the source, so this works across relog and every item transfer.
+func garnetDamageAbsorbPct(e *world.Entity) int32 {
 	if e == nil {
 		return 0
 	}
-	var total int
+	var total int32
 	for slot, it := range e.Equip {
 		if itemGem(it) != 3 {
 			continue
 		}
-		value := itemSanc(it) * 16
-		if slot == weaponSlotR || slot == weaponSlotL {
-			value *= 2
-		}
-		total += value
+		total += gemPercentForSlot(slot)
 	}
 	return total
 }
@@ -488,7 +482,10 @@ func applyGarnetDamageAbsorb(target *world.Entity, damage int) int {
 	if damage <= 0 {
 		return damage
 	}
-	if damage -= garnetDamageAbsorb(target); damage < 1 {
+	if absorb := garnetDamageAbsorbPct(target); absorb > 0 {
+		damage = damage * int(100-absorb) / 100
+	}
+	if damage < 1 {
 		return 1
 	}
 	return damage

@@ -96,9 +96,9 @@ func emeraldPiercingPct(e *world.Entity) int32 {
 		return 0
 	}
 	var bonus int32
-	for _, it := range e.Equip {
+	for slot, it := range e.Equip {
 		if itemGem(it) == 1 {
-			bonus += 2
+			bonus += gemPercentForSlot(slot)
 		}
 	}
 	return bonus
