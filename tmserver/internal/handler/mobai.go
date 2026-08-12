@@ -697,6 +697,12 @@ func (d *Dispatcher) mobAttack(w *world.World, id int, e, target *world.Entity) 
 		// Drop the victim's heal target by the damage, or regenPlayers heals it
 		// straight back next tick (ProcessSecMinTimer.cpp:2389-2397).
 		damageReqHp(w.Session(target.ID), target, int32(dmg))
+		// Mob attacks do not spend player mana. Send the authoritative HP/MP
+		// snapshot so the legacy client cannot infer a stale MP change from the
+		// damage animation.
+		if targetSession := w.Session(target.ID); targetSession != nil {
+			d.sendSetHpMp(w, targetSession, target)
+		}
 		d.tryNyerdesRevive(w, target)
 	}
 
