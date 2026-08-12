@@ -91,7 +91,11 @@ func (d *Dispatcher) createGuild(w *world.World, s *world.Session, args []byte) 
 		d.sendPlayerText(w, s, "Gold insuficiente. Sao necessarios 100.000.000 Gold.")
 		return
 	}
-	if e.Clan != 7 && e.Clan != 8 {
+	// The kingdom cape determines the effective guild faction. A fresh Mortal
+	// keeps Clan=0 in persistence until it joins a kingdom guild, so using the
+	// raw field here would reject a player visibly wearing the blue/red cape.
+	clan := kingClanFromCape(e.Clan, e.Equip[reinoCapeSlot].Index)
+	if clan != clanHekalotia && clan != clanAkelonia {
 		d.sendPlayerText(w, s, "Apenas personagens dos reinos podem criar uma guilda.")
 		return
 	}
@@ -103,7 +107,7 @@ func (d *Dispatcher) createGuild(w *world.World, s *world.Session, args []byte) 
 		d.sendPlayerText(w, s, "Nao e possivel criar guilda aos domingos.")
 		return
 	}
-	accountID, slot, charName, clan, citizen, serverIndex := s.AccountID, s.Slot, e.Name, e.Clan, e.Citizen, d.serverIndex
+	accountID, slot, charName, citizen, serverIndex := s.AccountID, s.Slot, e.Name, e.Citizen, d.serverIndex
 	p := w.Persistence()
 	s.Mode = world.UserWaitDB
 	w.Go(s, func() func(*world.World, *world.Session) {
