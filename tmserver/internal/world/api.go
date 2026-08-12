@@ -115,7 +115,9 @@ func (w *World) SpawnMobAt(sp MobSpawn) int {
 		ID: id, Mode: MobIdle, Name: b.Name, Clan: b.Clan, Class: b.Class, Merchant: b.Merchant,
 		AttackRun: b.AttackRun,
 		X:         x, Y: y, SpawnX: x, SpawnY: y, Level: b.Level, AC: b.Ac, Damage: b.Damage, Exp: b.Exp,
-		MaxHP: b.MaxHp, HP: b.Hp, Str: b.Str, Int: b.Int, Dex: b.Dex, Con: b.Con,
+		// Templates often carry a stale current-HP field. Spawned monsters start
+		// at their configured maximum; only runtime combat may reduce this value.
+		MaxHP: b.MaxHp, HP: b.MaxHp, Str: b.Str, Int: b.Int, Dex: b.Dex, Con: b.Con,
 		Template:     template, // retained for runtime respawn (world/respawn.go)
 		TemplateName: sp.TemplateName, DropRules: sp.DropRules, Behavior: sp.Behavior,
 		RouteType: sp.RouteType, SegListX: sp.SegX, SegListY: sp.SegY, SegWait: sp.SegWait,
