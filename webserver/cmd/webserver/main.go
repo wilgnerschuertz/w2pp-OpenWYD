@@ -15,9 +15,12 @@ import (
 	"fmt"
 	"log/slog"
 	"net"
+	"net/http"
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strconv"
+	"strings"
 	"syscall"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -57,6 +60,7 @@ func main() {
 // dbServer, so booting either service brings the schema up to date.
 func run(logger *slog.Logger) error {
 	addr := flag.String("addr", ":7600", "gRPC listen address")
+	httpAddr := flag.String("http-addr", ":7601", "public guild-mark HTTP listen address (empty disables)")
 	dsn := flag.String("dsn", envOr("W2PP_DB_DSN", ""), "PostgreSQL DSN (or W2PP_DB_DSN)")
 	tlsCert := flag.String("tls-cert", os.Getenv("W2PP_TLS_CERT"), "server certificate (PEM)")
 	tlsKey := flag.String("tls-key", os.Getenv("W2PP_TLS_KEY"), "server private key (PEM)")
@@ -86,6 +90,9 @@ func run(logger *slog.Logger) error {
 	}
 	srv := grpc.NewServer(grpc.Creds(creds))
 	st := store.New(pool)
+	if *httpAddr != "" {
+		go serveGuildMarksHTTP(ctx, *httpAddr, st, logger)
+	}
 	npcAdmin := npcadmin.New(st)
 	mobTemplateAdmin := mobtemplateadmin.New(st)
 	donate := donateshop.New(st)
@@ -167,6 +174,51 @@ func run(logger *slog.Logger) error {
 			return fmt.Errorf("serve: %w", err)
 		}
 		return nil
+	}
+}
+
+// guildMarkStore is the narrow public-read dependency of the legacy client's
+// guild-mark downloader. Marks are never accepted on this unauthenticated path.
+type guildMarkStore interface {
+	GuildMark(context.Context, uint16) ([]byte, error)
+}
+
+func serveGuildMarksHTTP(ctx context.Context, addr string, marks guildMarkStore, logger *slog.Logger) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/guildmarks/", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			w.WriteHeader(http.StatusMethodNotAllowed)
+			return
+		}
+		name := strings.TrimPrefix(r.URL.Path, "/guildmarks/")
+		if !strings.HasSuffix(name, ".bmp") || strings.Contains(name, "/") {
+			http.NotFound(w, r)
+			return
+		}
+		id, err := strconv.ParseUint(strings.TrimSuffix(name, ".bmp"), 10, 16)
+		if err != nil || id == 0 {
+			http.NotFound(w, r)
+			return
+		}
+		mark, err := marks.GuildMark(r.Context(), uint16(id))
+		if errors.Is(err, store.ErrNotFound) {
+			http.NotFound(w, r)
+			return
+		}
+		if err != nil {
+			logger.Error("load guild mark", "guild", id, "err", err)
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("Content-Type", "image/bmp")
+		w.Header().Set("Cache-Control", "public, max-age=300")
+		_, _ = w.Write(mark)
+	})
+	srv := &http.Server{Addr: addr, Handler: mux}
+	go func() { <-ctx.Done(); _ = srv.Close() }()
+	logger.Info("guild mark server listening", "addr", addr)
+	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		logger.Warn("guild mark server stopped", "err", err)
 	}
 }
 
