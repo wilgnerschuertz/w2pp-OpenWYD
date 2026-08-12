@@ -160,3 +160,4 @@ const (
 	MsgCreateMobTrade Type = 0x0363 // 867  S→C spawn a shop-owner in view (MSG_CreateMobTrade)
 	MsgItemSold       Type = 0x039B // 923  S→C an item left a shop (MSG_STANDARDPARM2, Parm1=seller Parm2=pos)
 )
+	MsgExtendedCargoGold  Type = 0x0EDF // maintained-client C?S 64-bit cargo transfer amount
