@@ -1,6 +1,9 @@
 package handler
 
-import "github.com/jeanluca/w2pp-openwyd/tmserver/internal/world"
+import (
+	"github.com/jeanluca/w2pp-openwyd/tmserver/internal/protocol"
+	"github.com/jeanluca/w2pp-openwyd/tmserver/internal/world"
+)
 
 type leModifierKind uint8
 
@@ -31,6 +34,15 @@ func decodeLeModifier(it world.Item) (leModifier, bool) {
 		return leModifier{}, false
 	}
 	return leModifier{Kind: kind, Pct: rank * 2}, true
+}
+
+func leModifierWire(it world.Item) []protocol.ItemModifier {
+	modifier, ok := decodeLeModifier(it)
+	if !ok {
+		return nil
+	}
+	key := protocol.ItemModifierDamagePvP + uint16(modifier.Kind)
+	return []protocol.ItemModifier{{Key: key, Mode: protocol.ItemModifierPercent, Value: int64(modifier.Pct)}}
 }
 
 func addLeModifier(it *world.Item, roll func(int) int) bool {

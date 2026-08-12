@@ -119,6 +119,7 @@ const (
 	MsgExtendedGold       Type = 0x0EDE // maintained-client authoritative 64-bit balances
 	MsgExtendedCargoGold  Type = 0x0EDF // maintained-client C→S 64-bit cargo transfer amount
 	MsgItemMetadata       Type = 0x0EE0 // maintained-client per-instance item metadata
+	MsgItemModifiers      Type = 0x0EE1 // maintained-client variable item modifier list
 	MsgMessageBoxOk       Type = 0x0102 // 258
 	MsgCNFAccountLogin    Type = 0x010A // 266  → character selection
 	MsgCNFNewCharacter    Type = 0x0110 // 272

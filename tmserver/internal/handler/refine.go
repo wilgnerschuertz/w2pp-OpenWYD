@@ -341,6 +341,7 @@ func (d *Dispatcher) sendSlot(w *world.World, s *world.Session, place, slot int,
 	w.Send(s, protocol.MsgSendItem, protocol.EncodeSendItemBody(place, slot, itemToSel(it)))
 	if it.LeModifier != 0 {
 		w.Send(s, protocol.MsgItemMetadata, protocol.EncodeItemMetadata(place, slot, it.LeModifier))
+		w.Send(s, protocol.MsgItemModifiers, protocol.EncodeItemModifiers(place, slot, leModifierWire(it)))
 	}
 }
 
@@ -353,11 +354,13 @@ func (d *Dispatcher) sendItemMetadataSnapshot(w *world.World, s *world.Session, 
 	for slot, it := range e.Equip {
 		if it.LeModifier != 0 {
 			w.Send(s, protocol.MsgItemMetadata, protocol.EncodeItemMetadata(world.ItemPlaceEquip, slot, it.LeModifier))
+			w.Send(s, protocol.MsgItemModifiers, protocol.EncodeItemModifiers(world.ItemPlaceEquip, slot, leModifierWire(it)))
 		}
 	}
 	for slot, it := range e.Carry {
 		if it.LeModifier != 0 {
 			w.Send(s, protocol.MsgItemMetadata, protocol.EncodeItemMetadata(world.ItemPlaceCarry, slot, it.LeModifier))
+			w.Send(s, protocol.MsgItemModifiers, protocol.EncodeItemModifiers(world.ItemPlaceCarry, slot, leModifierWire(it)))
 		}
 	}
 }
