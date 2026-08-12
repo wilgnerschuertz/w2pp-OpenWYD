@@ -20,6 +20,16 @@ func (d *Dispatcher) messageChat(w *world.World, s *world.Session, _ protocol.He
 		return
 	}
 	text := cstr(payload)
+	// Some client builds do not turn every slash command into a 0x0334
+	// whisper. Accept the exact same command bus over public chat too, otherwise
+	// commands such as /create appear to do nothing to the player.
+	if strings.HasPrefix(text, "/") {
+		cmd, args, _ := strings.Cut(text, " ")
+		if d.runCommand(w, s, cmd, []byte(strings.TrimSpace(args))) {
+			d.log.Info("chat command", "conn", s.Conn, "cmd", strings.TrimPrefix(cmd, "/"))
+			return
+		}
+	}
 	switch firstToken(text) {
 	case "whisper":
 		s.Whisper = !s.Whisper
