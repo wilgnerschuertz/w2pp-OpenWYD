@@ -583,12 +583,10 @@ func (d *Dispatcher) enterWorldView(w *world.World, s *world.Session) {
 		return
 	}
 	w.ClearSeen(s) // fresh view set on (re)entering the world
-	// Unicast, NOT the usual multicast sendScore: this runs before the newcomer's
-	// CreateMob is broadcast below, so in-view clients would get an UpdateScore for
-	// an entity they have not created yet (the B1 confusion). The legacy has no
-	// SendScore in this path at all (ProcessDBMessage.cpp:1017-1037) — observers
-	// learn the newcomer's HP from CreateMob.
-	d.sendScoreSelf(w, s, self) // CurrentScore (attributes after equipment + active buffs)
+	// The legacy login path does not send UpdateScore here. The CNF login blob
+	// and the following CreateMob establish the character before incremental
+	// score updates are allowed; sending one here creates an extra/out-of-order
+	// frame for the original client.
 	if self.HasAnyAffect() {
 		d.sendAffect(w, s, self) // buff icons/timers (e.g. a re-applied Divine)
 	}

@@ -931,7 +931,7 @@ func TestEquipBonusDamageAddGate(t *testing.T) {
 // into hpAddPct and effectiveMaxHP multiplies the base MaxHP by it (captura §E).
 func TestEquipBonusHpAddPercent(t *testing.T) {
 	d := New(Config{})
-	e := &world.Entity{BaseMaxHP: 1000}
+	e := &world.Entity{ID: world.MaxUser + 1, BaseMaxHP: 1000}
 	e.Equip[0] = world.Item{Index: 702, Effects: [3]world.Effect{{Effect: efHpAdd, Value: 10}}}
 	d.refreshScore(e) // HPADD is percent → cached in HpAddPct, applied at read time
 	if e.HpAddPct != 10 {
@@ -1048,7 +1048,7 @@ func TestSendAffectDivineTicksNotRawSeconds(t *testing.T) {
 
 // TestVigorAffectBonus verifies Poção de Vigor (Affect 35) adds +10% MaxHp/MaxMp.
 func TestVigorAffectBonus(t *testing.T) {
-	e := &world.Entity{BaseMaxHP: 1000, BaseMaxMP: 500}
+	e := &world.Entity{ID: world.MaxUser + 1, BaseMaxHP: 1000, BaseMaxMP: 500}
 	d := New(Config{})
 	d.refreshScore(e)
 	e.Affect[0] = world.Affect{Type: world.AffectVigor, Level: 1}
@@ -1083,6 +1083,22 @@ func TestEquipBonusRefine(t *testing.T) {
 	}
 }
 
+func TestEquipBonusRefineDefenseMilestone(t *testing.T) {
+	d := New(Config{
+		ItemEffects: map[int][]content.BaseEffect{555: {{Eff: efAc, Val: 126}}},
+		ItemPos:     map[int]int{555: nPosDef1},
+	})
+	e := &world.Entity{}
+	e.Equip[1] = world.Item{Index: 555, Effects: [3]world.Effect{{Effect: efSanc, Value: 9}}}
+	if got := d.equipBonus(e).ac; got != 264 { // 126*1.9 + 25
+		t.Fatalf("+9 defense = %d, want 264 (239 refined + 25 milestone)", got)
+	}
+	e.Equip[1] = world.Item{Index: 555, Effects: [3]world.Effect{{Effect: efSanc, Value: 250}}} // +15, gem 0
+	if got := d.equipBonus(e).ac; got != 491 {                                                  // 126*3.7 + 25
+		t.Fatalf("+15 defense = %d, want 491 (466 refined + 25 milestone)", got)
+	}
+}
+
 // TestWeaponDamageRefine verifies the refine (+9) threshold adds +40 to a weapon hand
 // (nPos 64/192) at sanc>=9 (captura §E).
 func TestWeaponDamageRefine(t *testing.T) {
@@ -1096,12 +1112,12 @@ func TestWeaponDamageRefine(t *testing.T) {
 		t.Errorf("+0 weaponDamage = %d, want 100", got)
 	}
 	e.Equip[6] = world.Item{Index: 900, Effects: [3]world.Effect{{Effect: efSanc, Value: 9}}}
-	if got := d.weaponDamage(e); got != 190 {
-		t.Errorf("+9 weaponDamage = %d, want 190 (100 * 19 / 10)", got)
+	if got := d.weaponDamage(e); got != 230 {
+		t.Errorf("+9 weaponDamage = %d, want 230 (100 * 19 / 10 + 40)", got)
 	}
 }
 
-func TestWeaponDamageUsesExplicitInstanceBonusInsteadOfGenericRefineBonus(t *testing.T) {
+func TestWeaponDamageStacksExplicitInstanceAndGenericRefineBonuses(t *testing.T) {
 	d := New(Config{
 		ItemEffects: map[int][]content.BaseEffect{943: {{Eff: efDamage, Val: 170}}},
 		ItemPos:     map[int]int{943: 64},
@@ -1111,21 +1127,67 @@ func TestWeaponDamageUsesExplicitInstanceBonusInsteadOfGenericRefineBonus(t *tes
 		{Effect: efSanc, Value: 9},
 		{Effect: efDamage, Value: 30},
 	}}
-	if got := d.weaponDamage(e); got != 353 {
-		t.Errorf("Arco de Caveira +9 weaponDamage = %d, want 353 (170 * 19 / 10 + 30 bonus)", got)
+	if got := d.weaponDamage(e); got != 393 {
+		t.Errorf("Arco de Caveira +9 weaponDamage = %d, want 393 (170 * 19 / 10 + 30 + 40)", got)
 	}
 }
 
 func TestArcoCaveiraDamageByRefineLevel(t *testing.T) {
-	d := New(Config{ItemEffects: map[int][]content.BaseEffect{943: {{Eff: efDamage, Val: 170}}}})
+	d := New(Config{
+		ItemEffects: map[int][]content.BaseEffect{943: {{Eff: efDamage, Val: 170}}},
+		ItemPos:     map[int]int{943: nPosWeapon1},
+	})
 	e := &world.Entity{}
 	e.Equip[weaponSlotR] = world.Item{Index: 943}
 	if got := d.weaponDamage(e); got != 170 {
 		t.Errorf("Arco de Caveira +0 weaponDamage = %d, want 170", got)
 	}
 	e.Equip[weaponSlotR] = world.Item{Index: 943, Effects: [3]world.Effect{{Effect: efSanc, Value: 9}}}
-	if got := d.weaponDamage(e); got != 323 {
-		t.Errorf("Arco de Caveira +9 weaponDamage = %d, want 323", got)
+	if got := d.weaponDamage(e); got != 363 {
+		t.Errorf("Arco de Caveira +9 weaponDamage = %d, want 363 (170 * 19 / 10 + 40)", got)
+	}
+}
+
+func TestWeaponDamageRefineBonusSkipsLegacyExcludedTypes(t *testing.T) {
+	d := New(Config{
+		ItemEffects: map[int][]content.BaseEffect{900: {{Eff: efDamage, Val: 100}}},
+		ItemPos:     map[int]int{900: nPosWeapon1},
+		ItemUnique:  map[int]int{900: 44},
+	})
+	e := &world.Entity{}
+	e.Equip[weaponSlotR] = world.Item{Index: 900, Effects: [3]world.Effect{{Effect: efSanc, Value: 9}}}
+	if got := d.weaponDamage(e); got != 190 {
+		t.Errorf("excluded +9 weaponDamage = %d, want 190", got)
+	}
+}
+
+func TestFreshStarterStaleDamageKeepsNaturalDamageAfterUnequip(t *testing.T) {
+	d := New(Config{
+		ItemEffects: map[int][]content.BaseEffect{900: {{Eff: efDamage, Val: 9}}},
+		ItemPos:     map[int]int{900: nPosWeapon1},
+	})
+	e := &world.Entity{
+		ID:          1,
+		ClassMaster: classMasterMortal,
+		Level:       1,
+		Str:         25,
+		Int:         25,
+		Dex:         25,
+		Con:         25,
+		ScoreBonus:  250,
+		MaxHP:       100,
+		MaxMP:       100,
+	}
+	e.Equip[weaponSlotR] = world.Item{Index: 900, Effects: [3]world.Effect{{Effect: efSanc, Value: 9}}}
+	d.deriveBaseScore(e)
+	d.refreshScore(e)
+	if got := d.computeScore(e).Damage; got != 78 { // 25/2 + 25/3 + 1 + (9*1.9 + 40)
+		t.Fatalf("fresh starter with +9 weapon damage = %d, want 78", got)
+	}
+	e.Equip[weaponSlotR] = world.Item{}
+	d.refreshScore(e)
+	if got := d.computeScore(e).Damage; got != 21 { // 25/2 + 25/3 + level 1
+		t.Errorf("fresh starter after unequip damage = %d, want 21", got)
 	}
 }
 
@@ -2274,11 +2336,9 @@ func TestUseHealPotionNoBroadcastOutOfView(t *testing.T) {
 	}
 }
 
-// TestEnterWorldViewScoreStaysUnicast locks the sendScoreSelf carve-out: a newcomer's
-// score must NOT be multicast, because enterWorldView pushes it BEFORE broadcasting
-// the newcomer's CreateMob — in-view clients would get a score for an entity they
-// have not created yet. The legacy has no SendScore in this path at all
-// (ProcessDBMessage.cpp:1017-1037); observers learn the newcomer's HP from CreateMob.
+// TestEnterWorldViewScoreStaysUnicast verifies that a newcomer's initial score
+// is not sent as an incremental frame during character entry. The legacy path
+// establishes the entity through CNFCharacterLogin/CreateMob first.
 func TestEnterWorldViewScoreStaysUnicast(t *testing.T) {
 	db := healPotionDB(world.Item{}, 500, 1000, 0, 0)
 	addr, stop := startServerClockItems(t, db, nil, nil)
