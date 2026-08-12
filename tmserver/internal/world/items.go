@@ -16,6 +16,9 @@ type Item struct {
 	// ExpiresAt is the Unix-seconds expiry for timed items (0 = permanent). It is
 	// carried through persistence; the world drops the item once it passes.
 	ExpiresAt int64
+	// LeModifier is the server-owned PvP/PvM RNG for a Legionário (Le) item.
+	// It is persisted separately because STRUCT_ITEM has only three effect pairs.
+	LeModifier uint8
 }
 
 // Empty reports whether the slot holds no item.

@@ -2,13 +2,6 @@ package handler
 
 import "github.com/jeanluca/w2pp-openwyd/tmserver/internal/world"
 
-// efLeModifier is a server-owned STRUCT_ITEM effect.  It is intentionally in
-// the unused high range: the fixed eight-byte item record already travels
-// through the client, PostgreSQL and the audit trigger, so the modifier remains
-// attached to its item across every authoritative transfer without inventing a
-// second mutable ownership record.
-const efLeModifier = 127
-
 type leModifierKind uint8
 
 const (
@@ -33,30 +26,19 @@ func encodeLeModifier(kind leModifierKind, rank int) uint8 {
 }
 
 func decodeLeModifier(it world.Item) (leModifier, bool) {
-	for _, effect := range it.Effects {
-		if effect.Effect != efLeModifier {
-			continue
-		}
-		kind, rank := leModifierKind(effect.Value/8), int(effect.Value%8)
-		if kind > leDefensePvM || rank < 1 || rank > 5 {
-			return leModifier{}, false
-		}
-		return leModifier{Kind: kind, Pct: rank * 2}, true
+	kind, rank := leModifierKind(it.LeModifier/8), int(it.LeModifier%8)
+	if it.LeModifier == 0 || kind > leDefensePvM || rank < 1 || rank > 5 {
+		return leModifier{}, false
 	}
-	return leModifier{}, false
+	return leModifier{Kind: kind, Pct: rank * 2}, true
 }
 
 func addLeModifier(it *world.Item, roll func(int) int) bool {
 	if it == nil || roll == nil {
 		return false
 	}
-	for i := range it.Effects {
-		if it.Effects[i].Effect == 0 {
-			it.Effects[i] = world.Effect{Effect: efLeModifier, Value: encodeLeModifier(leModifierKind(roll(4)), roll(5)+1)}
-			return true
-		}
-	}
-	return false
+	it.LeModifier = encodeLeModifier(leModifierKind(roll(4)), roll(5)+1)
+	return it.LeModifier != 0
 }
 
 func leModifierPct(e *world.Entity, kind leModifierKind) int {

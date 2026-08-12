@@ -222,6 +222,7 @@ type Item struct {
 	EffV3 uint8
 	// ExpiresAt is the Unix-seconds expiry for timed items (0 = permanent).
 	ExpiresAt int64
+	LeModifier uint8
 }
 
 // Affect is a persisted buff/debuff (affect[char][32]).

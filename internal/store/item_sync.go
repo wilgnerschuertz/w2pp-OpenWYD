@@ -26,16 +26,16 @@ func syncCharacterItems(ctx context.Context, tx pgx.Tx, characterID int64, kind 
 	}
 	for _, it := range items {
 		if _, err := tx.Exec(ctx, `
-			INSERT INTO item (owner_kind, character_id, slot, item_index, eff1, effv1, eff2, effv2, eff3, effv3, expires_at)
-			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+			INSERT INTO item (owner_kind, character_id, slot, item_index, eff1, effv1, eff2, effv2, eff3, effv3, expires_at, le_modifier)
+			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
 			ON CONFLICT (character_id, owner_kind, slot) WHERE character_id IS NOT NULL DO UPDATE SET
 				item_index=EXCLUDED.item_index, eff1=EXCLUDED.eff1, effv1=EXCLUDED.effv1,
 				eff2=EXCLUDED.eff2, effv2=EXCLUDED.effv2, eff3=EXCLUDED.eff3, effv3=EXCLUDED.effv3,
-				expires_at=EXCLUDED.expires_at
-			WHERE (item.item_index, item.eff1, item.effv1, item.eff2, item.effv2, item.eff3, item.effv3, item.expires_at)
+				expires_at=EXCLUDED.expires_at, le_modifier=EXCLUDED.le_modifier
+			WHERE (item.item_index, item.eff1, item.effv1, item.eff2, item.effv2, item.eff3, item.effv3, item.expires_at, item.le_modifier)
 			      IS DISTINCT FROM
-			      (EXCLUDED.item_index, EXCLUDED.eff1, EXCLUDED.effv1, EXCLUDED.eff2, EXCLUDED.effv2, EXCLUDED.eff3, EXCLUDED.effv3, EXCLUDED.expires_at)`,
-			kind, characterID, it.Slot, it.Index, it.Eff1, it.EffV1, it.Eff2, it.EffV2, it.Eff3, it.EffV3, expiryTime(it.ExpiresAt)); err != nil {
+			      (EXCLUDED.item_index, EXCLUDED.eff1, EXCLUDED.effv1, EXCLUDED.eff2, EXCLUDED.effv2, EXCLUDED.eff3, EXCLUDED.effv3, EXCLUDED.expires_at, EXCLUDED.le_modifier)`,
+			kind, characterID, it.Slot, it.Index, it.Eff1, it.EffV1, it.Eff2, it.EffV2, it.Eff3, it.EffV3, expiryTime(it.ExpiresAt), it.LeModifier); err != nil {
 			return fmt.Errorf("store: upsert %s item slot %d: %w", kind, it.Slot, err)
 		}
 	}
@@ -59,16 +59,16 @@ func syncAccountItems(ctx context.Context, tx pgx.Tx, accountID int64, kind stri
 	}
 	for _, it := range items {
 		if _, err := tx.Exec(ctx, `
-			INSERT INTO item (owner_kind, account_id, slot, item_index, eff1, effv1, eff2, effv2, eff3, effv3, expires_at)
-			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+			INSERT INTO item (owner_kind, account_id, slot, item_index, eff1, effv1, eff2, effv2, eff3, effv3, expires_at, le_modifier)
+			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
 			ON CONFLICT (account_id, owner_kind, slot) WHERE account_id IS NOT NULL DO UPDATE SET
 				item_index=EXCLUDED.item_index, eff1=EXCLUDED.eff1, effv1=EXCLUDED.effv1,
 				eff2=EXCLUDED.eff2, effv2=EXCLUDED.effv2, eff3=EXCLUDED.eff3, effv3=EXCLUDED.effv3,
-				expires_at=EXCLUDED.expires_at
-			WHERE (item.item_index, item.eff1, item.effv1, item.eff2, item.effv2, item.eff3, item.effv3, item.expires_at)
+				expires_at=EXCLUDED.expires_at, le_modifier=EXCLUDED.le_modifier
+			WHERE (item.item_index, item.eff1, item.effv1, item.eff2, item.effv2, item.eff3, item.effv3, item.expires_at, item.le_modifier)
 			      IS DISTINCT FROM
-			      (EXCLUDED.item_index, EXCLUDED.eff1, EXCLUDED.effv1, EXCLUDED.eff2, EXCLUDED.effv2, EXCLUDED.eff3, EXCLUDED.effv3, EXCLUDED.expires_at)`,
-			kind, accountID, it.Slot, it.Index, it.Eff1, it.EffV1, it.Eff2, it.EffV2, it.Eff3, it.EffV3, expiryTime(it.ExpiresAt)); err != nil {
+			      (EXCLUDED.item_index, EXCLUDED.eff1, EXCLUDED.effv1, EXCLUDED.eff2, EXCLUDED.effv2, EXCLUDED.eff3, EXCLUDED.effv3, EXCLUDED.expires_at, EXCLUDED.le_modifier)`,
+			kind, accountID, it.Slot, it.Index, it.Eff1, it.EffV1, it.Eff2, it.EffV2, it.Eff3, it.EffV3, expiryTime(it.ExpiresAt), it.LeModifier); err != nil {
 			return fmt.Errorf("store: upsert %s item slot %d: %w", kind, it.Slot, err)
 		}
 	}

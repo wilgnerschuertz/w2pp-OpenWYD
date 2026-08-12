@@ -28,7 +28,7 @@ func (d *Dispatcher) openCargo(w *world.World, s *world.Session) {
 		if cargo.Items[slot].Empty() {
 			continue
 		}
-		w.Send(s, protocol.MsgSendItem, protocol.EncodeSendItemBody(world.ItemPlaceCargo, slot, itemToSel(cargo.Items[slot])))
+		d.sendSlot(w, s, world.ItemPlaceCargo, slot, cargo.Items[slot])
 	}
 	d.log.Info("cargo opened", "conn", s.Conn, "account", s.AccountID, "coin", cargo.Coin)
 }

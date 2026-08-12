@@ -479,6 +479,7 @@ func (d *Dispatcher) completeCharacterLogin(w *world.World, s *world.Session, st
 			d.startCoveiroTimer(w, s)
 		}
 		d.sendJewelry(w, s, w.Entity(s.Conn))
+		d.sendItemMetadataSnapshot(w, s, w.Entity(s.Conn))
 		d.enterWorldView(w, s)
 		if e := w.Entity(s.Conn); e != nil {
 			d.syncPartyRoster(w, e)
@@ -532,6 +533,7 @@ func (d *Dispatcher) completeCharacterLogin(w *world.World, s *world.Session, st
 		d.startCoveiroTimer(w, s)
 	}
 	d.sendJewelry(w, s, w.Entity(s.Conn))
+	d.sendItemMetadataSnapshot(w, s, w.Entity(s.Conn))
 	d.enterWorldView(w, s)
 	if e := w.Entity(s.Conn); e != nil {
 		d.syncPartyRoster(w, e)

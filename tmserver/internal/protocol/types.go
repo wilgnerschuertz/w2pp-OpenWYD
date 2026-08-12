@@ -114,7 +114,11 @@ const (
 // actionable subset).
 const (
 	MsgMessagePanel       Type = 0x0101 // 257
+	MsgUpdateJoias        Type = 0x011F // 287, necklace/belt snapshot (7.69)
+	MsgAdvancedStats      Type = 0x0EDD // maintained-client private status snapshot
 	MsgExtendedGold       Type = 0x0EDE // maintained-client authoritative 64-bit balances
+	MsgExtendedCargoGold  Type = 0x0EDF // maintained-client C→S 64-bit cargo transfer amount
+	MsgItemMetadata       Type = 0x0EE0 // maintained-client per-instance item metadata
 	MsgMessageBoxOk       Type = 0x0102 // 258
 	MsgCNFAccountLogin    Type = 0x010A // 266  → character selection
 	MsgCNFNewCharacter    Type = 0x0110 // 272
@@ -160,4 +164,3 @@ const (
 	MsgCreateMobTrade Type = 0x0363 // 867  S→C spawn a shop-owner in view (MSG_CreateMobTrade)
 	MsgItemSold       Type = 0x039B // 923  S→C an item left a shop (MSG_STANDARDPARM2, Parm1=seller Parm2=pos)
 )
-	MsgExtendedCargoGold  Type = 0x0EDF // maintained-client C?S 64-bit cargo transfer amount

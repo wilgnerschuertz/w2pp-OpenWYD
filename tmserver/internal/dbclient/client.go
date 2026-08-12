@@ -787,7 +787,8 @@ func itemFromProto(it *dbv1.Item) world.Item {
 			{Effect: uint8(it.GetEff2()), Value: uint8(it.GetEffv2())},
 			{Effect: uint8(it.GetEff3()), Value: uint8(it.GetEffv3())},
 		},
-		ExpiresAt: it.GetExpiresAt(),
+		ExpiresAt:  it.GetExpiresAt(),
+		LeModifier: uint8(it.GetLeModifier()),
 	}
 }
 
@@ -880,15 +881,16 @@ func savedItemsToProto(items []world.SavedItem) []*dbv1.Item {
 	out := make([]*dbv1.Item, 0, len(items))
 	for _, it := range items {
 		out = append(out, &dbv1.Item{
-			Slot:      int32(it.Slot),
-			Index:     int32(it.Index),
-			Eff1:      int32(it.Eff1),
-			Effv1:     int32(it.EffV1),
-			Eff2:      int32(it.Eff2),
-			Effv2:     int32(it.EffV2),
-			Eff3:      int32(it.Eff3),
-			Effv3:     int32(it.EffV3),
-			ExpiresAt: it.ExpiresAt,
+			Slot:       int32(it.Slot),
+			Index:      int32(it.Index),
+			Eff1:       int32(it.Eff1),
+			Effv1:      int32(it.EffV1),
+			Eff2:       int32(it.Eff2),
+			Effv2:      int32(it.EffV2),
+			Eff3:       int32(it.Eff3),
+			Effv3:      int32(it.EffV3),
+			ExpiresAt:  it.ExpiresAt,
+			LeModifier: int32(it.LeModifier),
 		})
 	}
 	return out

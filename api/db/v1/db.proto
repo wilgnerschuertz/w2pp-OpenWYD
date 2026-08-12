@@ -234,6 +234,10 @@ message Item {
   // Unix-seconds expiry for timed items (0 = permanent). Set on grant (e.g. the
   // 30-day Perzen mount); the world drops the item once it passes.
   int64 expires_at = 9;
+  // Per-instance Legionário (Le) PvP/PvM RNG modifier. It deliberately lives
+  // outside the three legacy STRUCT_ITEM effect pairs so it never displaces
+  // refinement, gems, or existing random effects.
+  int32 le_modifier = 10;
 }
 
 message Affect {

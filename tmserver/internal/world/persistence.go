@@ -185,6 +185,7 @@ type SavedItem struct {
 	Eff3      uint8
 	EffV3     uint8
 	ExpiresAt int64 // Unix-seconds expiry for timed items (0 = permanent)
+	LeModifier uint8
 }
 
 // CharacterSave is the snapshot the world hands to the persistence backend on

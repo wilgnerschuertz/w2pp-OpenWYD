@@ -1,0 +1,3 @@
+ALTER TABLE item
+    ADD COLUMN le_modifier SMALLINT NOT NULL DEFAULT 0
+    CHECK (le_modifier BETWEEN 0 AND 37);

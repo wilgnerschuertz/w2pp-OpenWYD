@@ -339,4 +339,25 @@ func (d *Dispatcher) refineReject(w *world.World, s *world.Session, e *world.Ent
 // sendSlot pushes one item slot to the client (SendItem).
 func (d *Dispatcher) sendSlot(w *world.World, s *world.Session, place, slot int, it world.Item) {
 	w.Send(s, protocol.MsgSendItem, protocol.EncodeSendItemBody(place, slot, itemToSel(it)))
+	if it.LeModifier != 0 {
+		w.Send(s, protocol.MsgItemMetadata, protocol.EncodeItemMetadata(place, slot, it.LeModifier))
+	}
+}
+
+// sendItemMetadataSnapshot initializes the maintained client's sidecar state
+// after the legacy character-login snapshot. It does not alter STRUCT_ITEM.
+func (d *Dispatcher) sendItemMetadataSnapshot(w *world.World, s *world.Session, e *world.Entity) {
+	if e == nil {
+		return
+	}
+	for slot, it := range e.Equip {
+		if it.LeModifier != 0 {
+			w.Send(s, protocol.MsgItemMetadata, protocol.EncodeItemMetadata(world.ItemPlaceEquip, slot, it.LeModifier))
+		}
+	}
+	for slot, it := range e.Carry {
+		if it.LeModifier != 0 {
+			w.Send(s, protocol.MsgItemMetadata, protocol.EncodeItemMetadata(world.ItemPlaceCarry, slot, it.LeModifier))
+		}
+	}
 }

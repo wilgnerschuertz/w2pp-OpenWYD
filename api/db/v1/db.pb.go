@@ -1131,7 +1131,11 @@ type Item struct {
 	Effv3 int32                  `protobuf:"varint,8,opt,name=effv3,proto3" json:"effv3,omitempty"`
 	// Unix-seconds expiry for timed items (0 = permanent). Set on grant (e.g. the
 	// 30-day Perzen mount); the world drops the item once it passes.
-	ExpiresAt     int64 `protobuf:"varint,9,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	ExpiresAt int64 `protobuf:"varint,9,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	// Per-instance Legionário (Le) PvP/PvM RNG modifier. It deliberately lives
+	// outside the three legacy STRUCT_ITEM effect pairs so it never displaces
+	// refinement, gems, or existing random effects.
+	LeModifier    int32 `protobuf:"varint,10,opt,name=le_modifier,json=leModifier,proto3" json:"le_modifier,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1225,6 +1229,13 @@ func (x *Item) GetEffv3() int32 {
 func (x *Item) GetExpiresAt() int64 {
 	if x != nil {
 		return x.ExpiresAt
+	}
+	return 0
+}
+
+func (x *Item) GetLeModifier() int32 {
+	if x != nil {
+		return x.LeModifier
 	}
 	return 0
 }
@@ -8344,7 +8355,7 @@ const file_api_db_v1_db_proto_rawDesc = "" +
 	"\fresist_magic\x182 \x01(\x05R\vresistMagic\x12\x1f\n" +
 	"\vskill_class\x183 \x01(\x05R\n" +
 	"skillClass\x12\x12\n" +
-	"\x04gold\x184 \x01(\x03R\x04gold\"\xcd\x01\n" +
+	"\x04gold\x184 \x01(\x03R\x04gold\"\xee\x01\n" +
 	"\x04Item\x12\x12\n" +
 	"\x04slot\x18\x01 \x01(\x05R\x04slot\x12\x14\n" +
 	"\x05index\x18\x02 \x01(\x05R\x05index\x12\x12\n" +
@@ -8355,7 +8366,10 @@ const file_api_db_v1_db_proto_rawDesc = "" +
 	"\x04eff3\x18\a \x01(\x05R\x04eff3\x12\x14\n" +
 	"\x05effv3\x18\b \x01(\x05R\x05effv3\x12\x1d\n" +
 	"\n" +
-	"expires_at\x18\t \x01(\x03R\texpiresAt\"\\\n" +
+	"expires_at\x18\t \x01(\x03R\texpiresAt\x12\x1f\n" +
+	"\vle_modifier\x18\n" +
+	" \x01(\x05R\n" +
+	"leModifier\"\\\n" +
 	"\x06Affect\x12\x12\n" +
 	"\x04type\x18\x01 \x01(\x05R\x04type\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\x05R\x05value\x12\x14\n" +
