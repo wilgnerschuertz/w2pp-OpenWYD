@@ -342,7 +342,6 @@ func (d *Dispatcher) refineReject(w *world.World, s *world.Session, e *world.Ent
 // sendSlot pushes one item slot to the client (SendItem).
 func (d *Dispatcher) sendSlot(w *world.World, s *world.Session, place, slot int, it world.Item) {
 	w.Send(s, protocol.MsgSendItem, protocol.EncodeSendItemBody(place, slot, itemToSel(it)))
-	w.Send(s, protocol.MsgItemExpiry, protocol.EncodeItemExpiry(place, slot, it.ExpiresAt))
 	if it.LeModifier != 0 {
 		w.Send(s, protocol.MsgItemMetadata, protocol.EncodeItemMetadata(place, slot, it.LeModifier))
 	}
@@ -358,9 +357,6 @@ func (d *Dispatcher) sendItemMetadataSnapshot(w *world.World, s *world.Session, 
 		return
 	}
 	for slot, it := range e.Equip {
-		if it.ExpiresAt != 0 {
-			w.Send(s, protocol.MsgItemExpiry, protocol.EncodeItemExpiry(world.ItemPlaceEquip, slot, it.ExpiresAt))
-		}
 		if it.LeModifier != 0 {
 			w.Send(s, protocol.MsgItemMetadata, protocol.EncodeItemMetadata(world.ItemPlaceEquip, slot, it.LeModifier))
 		}
@@ -369,9 +365,6 @@ func (d *Dispatcher) sendItemMetadataSnapshot(w *world.World, s *world.Session, 
 		}
 	}
 	for slot, it := range e.Carry {
-		if it.ExpiresAt != 0 {
-			w.Send(s, protocol.MsgItemExpiry, protocol.EncodeItemExpiry(world.ItemPlaceCarry, slot, it.ExpiresAt))
-		}
 		if it.LeModifier != 0 {
 			w.Send(s, protocol.MsgItemMetadata, protocol.EncodeItemMetadata(world.ItemPlaceCarry, slot, it.LeModifier))
 		}

@@ -10,6 +10,8 @@ import (
 	"github.com/jeanluca/w2pp-openwyd/tmserver/internal/world"
 )
 
+const clientVersion769 = 18175
+
 // accountLogin handles _MSG_AccountLogin (0x020D), handlers/_MSG_AccountLogin.md.
 // It validates the client version, session mode and brute-force gate, then
 // relays the credentials to the dbServer asynchronously (the original forwards
@@ -41,7 +43,8 @@ func (d *Dispatcher) accountLogin(w *world.World, s *world.Session, _ protocol.H
 		return
 	}
 
-	name := strings.ToLower(cstr(body.AccountName[:]))
+	name, pass := accountLoginCredentials(body)
+	name = strings.ToLower(name)
 	if name == "" {
 		w.Close(s)
 		return
@@ -52,7 +55,6 @@ func (d *Dispatcher) accountLogin(w *world.World, s *world.Session, _ protocol.H
 		return
 	}
 
-	pass := cstr(body.AccountPassword[:])
 	s.AccountName = name
 	s.Mode = world.UserLogin
 	d.log.Info("account login: relaying to dbServer", "conn", s.Conn, "account", name)
@@ -102,6 +104,8 @@ func (d *Dispatcher) completeAccountLogin(w *world.World, s *world.Session, out 
 		delete(d.fails, s.AccountName)
 		s.AccountID = out.AccountID
 		s.AccessLevel = world.ParseAccess(out.Role) // GM/moderation privilege (issue #122)
+		s.VIPActive = out.VIPActive
+		s.VIPUntil = out.VIPUntil
 		d.log.Info("account login: OK", "conn", s.Conn, "account", s.AccountName, "id", out.AccountID, "role", s.AccessLevel, "chars", len(out.Characters))
 		// Install the account-shared cargo, loaded in the same backend round-trip.
 		// It lives for the whole account session and is released on disconnect.
@@ -130,6 +134,15 @@ func (d *Dispatcher) completeAccountLogin(w *world.World, s *world.Session, out 
 	case world.LoginAlreadyPlaying:
 		w.Send(s, protocol.MsgAlreadyPlaying, nil)
 	}
+}
+
+func (d *Dispatcher) selectionDetails(chars []world.CharSummary) []protocol.SelectionDetail {
+	out := make([]protocol.SelectionDetail, 0, len(chars))
+	for _, c := range chars {
+		cape := c.Equip[15].Index
+		out = append(out, protocol.SelectionDetail{Slot: uint8(c.Slot), Citizen: c.Citizen, LastCity: uint8(c.LastCity), CapeIndex: uint16(cape), GuildID: c.GuildID, Gold: c.Gold, Exp: c.Exp, MaxHP: c.MaxHp, HP: c.Hp, MaxMP: c.MaxMp, MP: c.Mp, ScoreBonus: c.ScoreBonus, SpecialBonus: c.SpecialBonus, SkillBonus: c.SkillBonus, Special: c.Special})
+	}
+	return out
 }
 
 func (d *Dispatcher) cargoWire(st *world.CargoState) (int32, [128]protocol.SelItem) {
@@ -168,7 +181,7 @@ func (d *Dispatcher) selCharsFrom(chars []world.CharSummary) []protocol.SelChar 
 		// Preview the saved gear. Empty equipment falls back to the class BaseMob so
 		// fresh characters still render with the right class model on the select screen.
 		if !equipEmpty(c.Equip) {
-			for i := range c.Equip {
+			for i := range sc.Equip {
 				sc.Equip[i] = itemToSel(c.Equip[i])
 			}
 		} else if tmpl, ok := d.baseMobs[c.Class]; ok && len(tmpl) == content.BaseMobSize {
@@ -180,8 +193,8 @@ func (d *Dispatcher) selCharsFrom(chars []world.CharSummary) []protocol.SelChar 
 }
 
 func selCharWireLevel(level int) int32 {
-	if level <= 0 {
+	if level <= 1 {
 		return 0
 	}
-	return int32(level)
+	return int32(level - 1)
 }

@@ -1915,7 +1915,6 @@ func (d *Dispatcher) sendEquipVisual(w *world.World, s *world.Session, e *world.
 // score, since equipment changes the character's attributes.
 func (d *Dispatcher) refreshEquip(w *world.World, s *world.Session, e *world.Entity) {
 	d.sendEquipVisual(w, s, e)
-	d.sendJewelry(w, s, e)
 	d.refreshScore(e) // fold the new gear's AC/attributes/HP/MP into CurrentScore
 	d.sendScore(w, s, e)
 }
