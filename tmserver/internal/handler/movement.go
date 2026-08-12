@@ -103,6 +103,10 @@ func (d *Dispatcher) action(w *world.World, s *world.Session, h protocol.Header,
 		d.doTeleport(w, s, x, y)
 		return
 	}
+	if x, y, blocked := d.guildZoneMovementRestriction(e, body.TargetX, body.TargetY); blocked {
+		d.doTeleport(w, s, x, y)
+		return
+	}
 
 	// No-op move: legacy only processes when the destination differs from the
 	// current (destination-authoritative) position.
@@ -147,6 +151,42 @@ func movementRestriction(e *world.Entity, x, y int16) (int16, int16, bool) {
 		// Coveiro is the exception requested for this shard: an unauthorised
 		// crossing always returns to Armia, never to a previously saved city.
 		return 2100, 2100, true
+	}
+	return 0, 0, false
+}
+
+type guildAccessArea struct {
+	zone       int
+	x1, y1     int16
+	x2, y2     int16
+	returnCity int
+}
+
+func (a guildAccessArea) contains(x, y int16) bool {
+	return x >= a.x1 && x <= a.x2 && y >= a.y1 && y <= a.y2
+}
+
+// Azran's guild-owned compound, delimited by the user-confirmed north and
+// south walls. More cities can be added only when their map coordinates are
+// confirmed, rather than treating an entire town rectangle as guild-only.
+var guildAccessAreas = []guildAccessArea{
+	{zone: 1, x1: 2529, y1: 1680, x2: 2554, y2: 1709, returnCity: 1},
+}
+
+func (d *Dispatcher) guildZoneMovementRestriction(e *world.Entity, x, y int16) (int16, int16, bool) {
+	if d == nil || e == nil {
+		return 0, 0, false
+	}
+	for _, area := range guildAccessAreas {
+		if !area.contains(x, y) {
+			continue
+		}
+		owner := d.guildZones[area.zone].ChargeGuild
+		if owner == 0 || owner == e.Guild {
+			return 0, 0, false
+		}
+		rx, ry := world.CitySpawn(area.returnCity)
+		return rx, ry, true
 	}
 	return 0, 0, false
 }

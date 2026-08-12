@@ -26,3 +26,22 @@ func TestMovementRestrictionCoveiroRequiresAdmissionFlag(t *testing.T) {
 		t.Fatal("admitted Coveiro player was blocked")
 	}
 }
+
+func TestAzranGuildAreaRestrictsNonOwner(t *testing.T) {
+	d := New(Config{})
+	d.guildZones[1].ChargeGuild = 77
+	area := guildAccessAreas[0]
+	outsider := &world.Entity{Guild: 76}
+	x, y, blocked := d.guildZoneMovementRestriction(outsider, area.x1, area.y1)
+	if !blocked || world.Village(x, y) != 1 {
+		t.Fatalf("outsider result = (%d,%d,%v), want Azran return", x, y, blocked)
+	}
+	owner := &world.Entity{Guild: 77}
+	if _, _, blocked := d.guildZoneMovementRestriction(owner, area.x2, area.y2); blocked {
+		t.Fatal("Azran owner was blocked from guild area")
+	}
+	unguilded := New(Config{})
+	if _, _, blocked := unguilded.guildZoneMovementRestriction(outsider, area.x1, area.y1); blocked {
+		t.Fatal("area without owner incorrectly restricted entry")
+	}
+}
