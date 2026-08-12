@@ -21,6 +21,11 @@ service AccountService {
   rpc LoadCharacter(LoadCharacterRequest) returns (LoadCharacterResponse);
   // SaveCharacter persists one character's state (_MSG_DBSaveMob / SavingQuit).
   rpc SaveCharacter(SaveCharacterRequest) returns (SaveCharacterResponse);
+  // LoadQuestRuntime retrieves the one active timed quest for a character.
+  // The tmServer owns admission and expiry; this endpoint only persists it.
+  rpc LoadQuestRuntime(LoadQuestRuntimeRequest) returns (LoadQuestRuntimeResponse);
+  rpc SaveQuestRuntime(SaveQuestRuntimeRequest) returns (SaveQuestRuntimeResponse);
+  rpc ClearQuestRuntime(ClearQuestRuntimeRequest) returns (ClearQuestRuntimeResponse);
   // CommitSnapshots persists related character/cargo mutations in one PostgreSQL
   // transaction. Used by player trade and personal-shop settlement so a crash
   // can never persist only one side of an economic exchange.
@@ -241,6 +246,25 @@ message SaveCharacterRequest {
   Character character = 2;
 }
 message SaveCharacterResponse { bool ok = 1; }
+
+message QuestRuntime {
+  string quest_key = 1;
+  int64 entered_at_unix = 2;
+  int64 expires_at_unix = 3;
+  uint32 return_city = 4;
+  int64 cooldown_until_unix = 5;
+}
+
+message LoadQuestRuntimeRequest { int64 account_id = 1; int32 slot = 2; }
+message LoadQuestRuntimeResponse { QuestRuntime runtime = 1; }
+message SaveQuestRuntimeRequest {
+  int64 account_id = 1;
+  int32 slot = 2;
+  QuestRuntime runtime = 3;
+}
+message SaveQuestRuntimeResponse { bool ok = 1; }
+message ClearQuestRuntimeRequest { int64 account_id = 1; int32 slot = 2; }
+message ClearQuestRuntimeResponse { bool ok = 1; }
 
 message CommitSnapshotsRequest {
   repeated SaveCharacterRequest characters = 1;

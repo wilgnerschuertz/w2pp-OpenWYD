@@ -80,6 +80,29 @@ func characterToProto(ch domain.Character) *dbv1.Character {
 	}
 }
 
+func questRuntimeToProto(runtime domain.QuestRuntime) *dbv1.QuestRuntime {
+	return &dbv1.QuestRuntime{
+		QuestKey:          runtime.QuestKey,
+		EnteredAtUnix:     runtime.EnteredAtUnix,
+		ExpiresAtUnix:     runtime.ExpiresAtUnix,
+		ReturnCity:        uint32(runtime.ReturnCity),
+		CooldownUntilUnix: runtime.CooldownUntilUnix,
+	}
+}
+
+func questRuntimeFromProto(runtime *dbv1.QuestRuntime) domain.QuestRuntime {
+	if runtime == nil {
+		return domain.QuestRuntime{}
+	}
+	return domain.QuestRuntime{
+		QuestKey:          runtime.GetQuestKey(),
+		EnteredAtUnix:     runtime.GetEnteredAtUnix(),
+		ExpiresAtUnix:     runtime.GetExpiresAtUnix(),
+		ReturnCity:        uint8(runtime.GetReturnCity()),
+		CooldownUntilUnix: runtime.GetCooldownUntilUnix(),
+	}
+}
+
 func int16ArrToProto(v []int16) []int32 {
 	out := make([]int32, len(v))
 	for i, x := range v {

@@ -192,6 +192,35 @@ func (c *Client) LoadCharacter(ctx context.Context, accountID int64, slot int) (
 	return characterStateFromProto(resp.GetCharacter()), nil
 }
 
+// LoadQuestRuntime loads the time-bounded quest admission for a character.
+func (c *Client) LoadQuestRuntime(ctx context.Context, accountID int64, slot int) (world.QuestRuntime, error) {
+	resp, err := c.api.LoadQuestRuntime(ctx, &dbv1.LoadQuestRuntimeRequest{AccountId: accountID, Slot: int32(slot)})
+	if err != nil {
+		return world.QuestRuntime{}, fmt.Errorf("dbclient: load quest runtime: %w", err)
+	}
+	return questRuntimeFromProto(resp.GetRuntime()), nil
+}
+
+// SaveQuestRuntime writes a tmServer-validated quest admission.
+func (c *Client) SaveQuestRuntime(ctx context.Context, accountID int64, slot int, runtime world.QuestRuntime) (bool, error) {
+	resp, err := c.api.SaveQuestRuntime(ctx, &dbv1.SaveQuestRuntimeRequest{
+		AccountId: accountID, Slot: int32(slot), Runtime: questRuntimeToProto(runtime),
+	})
+	if err != nil {
+		return false, fmt.Errorf("dbclient: save quest runtime: %w", err)
+	}
+	return resp.GetOk(), nil
+}
+
+// ClearQuestRuntime ends a quest admission after the player leaves its arena.
+func (c *Client) ClearQuestRuntime(ctx context.Context, accountID int64, slot int) error {
+	_, err := c.api.ClearQuestRuntime(ctx, &dbv1.ClearQuestRuntimeRequest{AccountId: accountID, Slot: int32(slot)})
+	if err != nil {
+		return fmt.Errorf("dbclient: clear quest runtime: %w", err)
+	}
+	return nil
+}
+
 // SaveOnShutdown persists the world's snapshot of a character.
 func (c *Client) SaveOnShutdown(ctx context.Context, save world.CharacterSave) error {
 	_, err := c.api.SaveCharacter(ctx, &dbv1.SaveCharacterRequest{

@@ -244,6 +244,10 @@ type Entity struct {
 	Soul         uint8 // MobExtra.Soul; 0 means no modeled soul
 	Fame         int32 // MobExtra.Fame; loaded from DB, updated by Selo do Guerreiro, and shown by /nick
 	QuestFlag    uint8 // volatile quest-area pass (CMob.QuestFlag; e.g. Quest 256)
+	// QuestRuntime is server-owned timed admission. The database copy protects
+	// reconnects/audits; these fields make the per-second enforcement lock-free.
+	QuestKey       string
+	QuestExpiresAt int64
 	// PKMode is the player-toggled Player-Killer consent flag (K key, _MSG_PKMode;
 	// legacy pUser[conn].PKMode). It gates whether the player can land PvP combat
 	// hits, but it does NOT by itself blink the nickname. Session-only, not persisted.

@@ -31,6 +31,9 @@ const (
 	AccountService_ListCharacters_FullMethodName          = "/db.v1.AccountService/ListCharacters"
 	AccountService_LoadCharacter_FullMethodName           = "/db.v1.AccountService/LoadCharacter"
 	AccountService_SaveCharacter_FullMethodName           = "/db.v1.AccountService/SaveCharacter"
+	AccountService_LoadQuestRuntime_FullMethodName        = "/db.v1.AccountService/LoadQuestRuntime"
+	AccountService_SaveQuestRuntime_FullMethodName        = "/db.v1.AccountService/SaveQuestRuntime"
+	AccountService_ClearQuestRuntime_FullMethodName       = "/db.v1.AccountService/ClearQuestRuntime"
 	AccountService_CommitSnapshots_FullMethodName         = "/db.v1.AccountService/CommitSnapshots"
 	AccountService_CreateCharacter_FullMethodName         = "/db.v1.AccountService/CreateCharacter"
 	AccountService_CreateArchCharacter_FullMethodName     = "/db.v1.AccountService/CreateArchCharacter"
@@ -73,6 +76,11 @@ type AccountServiceClient interface {
 	LoadCharacter(ctx context.Context, in *LoadCharacterRequest, opts ...grpc.CallOption) (*LoadCharacterResponse, error)
 	// SaveCharacter persists one character's state (_MSG_DBSaveMob / SavingQuit).
 	SaveCharacter(ctx context.Context, in *SaveCharacterRequest, opts ...grpc.CallOption) (*SaveCharacterResponse, error)
+	// LoadQuestRuntime retrieves the one active timed quest for a character.
+	// The tmServer owns admission and expiry; this endpoint only persists it.
+	LoadQuestRuntime(ctx context.Context, in *LoadQuestRuntimeRequest, opts ...grpc.CallOption) (*LoadQuestRuntimeResponse, error)
+	SaveQuestRuntime(ctx context.Context, in *SaveQuestRuntimeRequest, opts ...grpc.CallOption) (*SaveQuestRuntimeResponse, error)
+	ClearQuestRuntime(ctx context.Context, in *ClearQuestRuntimeRequest, opts ...grpc.CallOption) (*ClearQuestRuntimeResponse, error)
 	// CommitSnapshots persists related character/cargo mutations in one PostgreSQL
 	// transaction. Used by player trade and personal-shop settlement so a crash
 	// can never persist only one side of an economic exchange.
@@ -176,6 +184,36 @@ func (c *accountServiceClient) SaveCharacter(ctx context.Context, in *SaveCharac
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(SaveCharacterResponse)
 	err := c.cc.Invoke(ctx, AccountService_SaveCharacter_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *accountServiceClient) LoadQuestRuntime(ctx context.Context, in *LoadQuestRuntimeRequest, opts ...grpc.CallOption) (*LoadQuestRuntimeResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(LoadQuestRuntimeResponse)
+	err := c.cc.Invoke(ctx, AccountService_LoadQuestRuntime_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *accountServiceClient) SaveQuestRuntime(ctx context.Context, in *SaveQuestRuntimeRequest, opts ...grpc.CallOption) (*SaveQuestRuntimeResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SaveQuestRuntimeResponse)
+	err := c.cc.Invoke(ctx, AccountService_SaveQuestRuntime_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *accountServiceClient) ClearQuestRuntime(ctx context.Context, in *ClearQuestRuntimeRequest, opts ...grpc.CallOption) (*ClearQuestRuntimeResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ClearQuestRuntimeResponse)
+	err := c.cc.Invoke(ctx, AccountService_ClearQuestRuntime_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -456,6 +494,11 @@ type AccountServiceServer interface {
 	LoadCharacter(context.Context, *LoadCharacterRequest) (*LoadCharacterResponse, error)
 	// SaveCharacter persists one character's state (_MSG_DBSaveMob / SavingQuit).
 	SaveCharacter(context.Context, *SaveCharacterRequest) (*SaveCharacterResponse, error)
+	// LoadQuestRuntime retrieves the one active timed quest for a character.
+	// The tmServer owns admission and expiry; this endpoint only persists it.
+	LoadQuestRuntime(context.Context, *LoadQuestRuntimeRequest) (*LoadQuestRuntimeResponse, error)
+	SaveQuestRuntime(context.Context, *SaveQuestRuntimeRequest) (*SaveQuestRuntimeResponse, error)
+	ClearQuestRuntime(context.Context, *ClearQuestRuntimeRequest) (*ClearQuestRuntimeResponse, error)
 	// CommitSnapshots persists related character/cargo mutations in one PostgreSQL
 	// transaction. Used by player trade and personal-shop settlement so a crash
 	// can never persist only one side of an economic exchange.
@@ -536,6 +579,15 @@ func (UnimplementedAccountServiceServer) LoadCharacter(context.Context, *LoadCha
 }
 func (UnimplementedAccountServiceServer) SaveCharacter(context.Context, *SaveCharacterRequest) (*SaveCharacterResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method SaveCharacter not implemented")
+}
+func (UnimplementedAccountServiceServer) LoadQuestRuntime(context.Context, *LoadQuestRuntimeRequest) (*LoadQuestRuntimeResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method LoadQuestRuntime not implemented")
+}
+func (UnimplementedAccountServiceServer) SaveQuestRuntime(context.Context, *SaveQuestRuntimeRequest) (*SaveQuestRuntimeResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SaveQuestRuntime not implemented")
+}
+func (UnimplementedAccountServiceServer) ClearQuestRuntime(context.Context, *ClearQuestRuntimeRequest) (*ClearQuestRuntimeResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ClearQuestRuntime not implemented")
 }
 func (UnimplementedAccountServiceServer) CommitSnapshots(context.Context, *CommitSnapshotsRequest) (*CommitSnapshotsResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method CommitSnapshots not implemented")
@@ -704,6 +756,60 @@ func _AccountService_SaveCharacter_Handler(srv interface{}, ctx context.Context,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(AccountServiceServer).SaveCharacter(ctx, req.(*SaveCharacterRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AccountService_LoadQuestRuntime_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(LoadQuestRuntimeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AccountServiceServer).LoadQuestRuntime(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AccountService_LoadQuestRuntime_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AccountServiceServer).LoadQuestRuntime(ctx, req.(*LoadQuestRuntimeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AccountService_SaveQuestRuntime_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SaveQuestRuntimeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AccountServiceServer).SaveQuestRuntime(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AccountService_SaveQuestRuntime_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AccountServiceServer).SaveQuestRuntime(ctx, req.(*SaveQuestRuntimeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AccountService_ClearQuestRuntime_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ClearQuestRuntimeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AccountServiceServer).ClearQuestRuntime(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AccountService_ClearQuestRuntime_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AccountServiceServer).ClearQuestRuntime(ctx, req.(*ClearQuestRuntimeRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -1198,6 +1304,18 @@ var AccountService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SaveCharacter",
 			Handler:    _AccountService_SaveCharacter_Handler,
+		},
+		{
+			MethodName: "LoadQuestRuntime",
+			Handler:    _AccountService_LoadQuestRuntime_Handler,
+		},
+		{
+			MethodName: "SaveQuestRuntime",
+			Handler:    _AccountService_SaveQuestRuntime_Handler,
+		},
+		{
+			MethodName: "ClearQuestRuntime",
+			Handler:    _AccountService_ClearQuestRuntime_Handler,
 		},
 		{
 			MethodName: "CommitSnapshots",

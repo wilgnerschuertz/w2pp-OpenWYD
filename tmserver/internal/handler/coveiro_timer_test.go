@@ -34,3 +34,20 @@ func TestIsCoveiroCloseMinute(t *testing.T) {
 		}
 	}
 }
+
+func TestQuest256ExpiryCapsEveryAdmissionAtFifteenMinutes(t *testing.T) {
+	loc := time.FixedZone("BRT", -3*60*60)
+	now := time.Date(2026, 8, 12, 10, 17, 30, 0, loc)
+
+	for _, step := range quest256Steps[1:] {
+		if got, want := quest256ExpiresAt(step, now), now.Add(15*time.Minute); !got.Equal(want) {
+			t.Fatalf("quest %d expiry = %v, want %v", step.flag, got, want)
+		}
+	}
+
+	// Coveiro preserves its announced 15-minute wall-window: admission at 10:17
+	// ends at 10:30, never at the former 30-minute maximum.
+	if got, want := quest256ExpiresAt(quest256Steps[coveiroQuestStep], now), time.Date(2026, 8, 12, 10, 30, 0, 0, loc); !got.Equal(want) {
+		t.Fatalf("coveiro expiry = %v, want %v", got, want)
+	}
+}

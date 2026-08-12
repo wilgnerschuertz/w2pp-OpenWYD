@@ -306,6 +306,16 @@ type CastleQuestState struct {
 	LeaderName string
 }
 
+// QuestRuntime is the authoritative time-bounded admission for one character.
+// It is deliberately separate from permanent quest progression flags.
+type QuestRuntime struct {
+	QuestKey          string
+	EnteredAtUnix     int64
+	ExpiresAtUnix     int64
+	ReturnCity        uint8
+	CooldownUntilUnix int64
+}
+
 // Persistence is the port the loop/handlers use to talk to the dbServer. The
 // real implementation is a gRPC client adapter over api/db/v1; the world depends
 // only on this interface (migration-plan.md §3.5). AccountLogin/CreateCharacter/
@@ -324,6 +334,9 @@ type Persistence interface {
 	SetPin(ctx context.Context, accountID int64, pin string) (bool, error)
 	VerifyPin(ctx context.Context, accountID int64, pin string) (PinResult, error)
 	LoadCharacter(ctx context.Context, accountID int64, slot int) (CharacterState, error)
+	LoadQuestRuntime(ctx context.Context, accountID int64, slot int) (QuestRuntime, error)
+	SaveQuestRuntime(ctx context.Context, accountID int64, slot int, runtime QuestRuntime) (bool, error)
+	ClearQuestRuntime(ctx context.Context, accountID int64, slot int) error
 	LoadCargo(ctx context.Context, accountID int64) (CargoState, error)
 	SaveCargo(ctx context.Context, save CargoSave) error
 	// ListPendingDeliveries returns the account's pending item grants from the
@@ -408,6 +421,19 @@ func (NopPersistence) VerifyPin(context.Context, int64, string) (PinResult, erro
 func (NopPersistence) LoadCharacter(context.Context, int64, int) (CharacterState, error) {
 	return CharacterState{}, errNoPersistence
 }
+
+// LoadQuestRuntime reports no active quest without a backend.
+func (NopPersistence) LoadQuestRuntime(context.Context, int64, int) (QuestRuntime, error) {
+	return QuestRuntime{}, errNoPersistence
+}
+
+// SaveQuestRuntime is unsupported without a backend.
+func (NopPersistence) SaveQuestRuntime(context.Context, int64, int, QuestRuntime) (bool, error) {
+	return false, errNoPersistence
+}
+
+// ClearQuestRuntime is unsupported without a backend.
+func (NopPersistence) ClearQuestRuntime(context.Context, int64, int) error { return errNoPersistence }
 
 // LoadCargo returns an empty vault: without a backend the cargo is in-memory only
 // (deposit/withdraw still work for the session, but nothing persists).

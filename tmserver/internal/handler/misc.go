@@ -2,6 +2,7 @@ package handler
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"time"
 
@@ -742,10 +743,76 @@ func (d *Dispatcher) masterGriff(w *world.World, s *world.Session, _ protocol.He
 
 func (d *Dispatcher) teleportQuest256Step(w *world.World, s *world.Session, e *world.Entity, step quest256Step) {
 	e.QuestFlag = step.flag
+	now := d.now()
+	expiresAt := quest256ExpiresAt(step, now)
+	e.QuestKey = quest256RuntimeKey(step)
+	e.QuestExpiresAt = expiresAt.Unix()
 	d.doTeleport(w, s, step.x+int16(w.Rand().Intn(5)-3), step.y+int16(w.Rand().Intn(5)-3))
 	if step.flag == quest256Steps[coveiroQuestStep].flag {
 		d.startCoveiroTimer(w, s)
 	}
+
+	// QuestFlag alone is a client-era volatile bit. Persist the authoritative
+	// deadline after the loop mutation; an unavailable DB never grants a longer
+	// stay, because the local deadline remains enforced below.
+	runtime := world.QuestRuntime{
+		QuestKey:      e.QuestKey,
+		EnteredAtUnix: now.Unix(),
+		ExpiresAtUnix: e.QuestExpiresAt,
+		ReturnCity:    uint8(e.LastCity),
+	}
+	p := w.Persistence()
+	accountID, slot := s.AccountID, s.Slot
+	w.Go(s, func() func(*world.World, *world.Session) {
+		ok, err := p.SaveQuestRuntime(context.Background(), accountID, slot, runtime)
+		return func(w *world.World, s *world.Session) {
+			if err == nil && ok {
+				return
+			}
+			current := w.Entity(s.Conn)
+			if current == nil || current.QuestKey != runtime.QuestKey || current.QuestExpiresAt != runtime.ExpiresAtUnix {
+				return
+			}
+			d.log.Warn("quest admission persistence failed; recalling player", "conn", s.Conn, "quest", runtime.QuestKey, "err", err)
+			d.clearQuestRuntime(w, s, current)
+			d.recall(w, s, current)
+		}
+	})
+}
+
+const questRuntimeDuration = 15 * time.Minute
+
+func quest256RuntimeKey(step quest256Step) string {
+	return fmt.Sprintf("quest256-%d", step.flag)
+}
+
+func quest256ExpiresAt(step quest256Step, now time.Time) time.Time {
+	if step.flag == quest256Steps[coveiroQuestStep].flag {
+		return now.Add(time.Duration(coveiroSecondsRemaining(now)) * time.Second)
+	}
+	return now.Add(questRuntimeDuration)
+}
+
+// clearQuestRuntime clears both loop state and the database row. It must be
+// called before recall so a return-city teleport can never carry quest access.
+func (d *Dispatcher) clearQuestRuntime(w *world.World, s *world.Session, e *world.Entity) {
+	if e == nil {
+		return
+	}
+	e.QuestFlag = 0
+	e.QuestKey = ""
+	e.QuestExpiresAt = 0
+	p := w.Persistence()
+	accountID, slot := s.AccountID, s.Slot
+	w.Go(s, func() func(*world.World, *world.Session) {
+		err := p.ClearQuestRuntime(context.Background(), accountID, slot)
+		if err == nil {
+			return nil
+		}
+		return func(w *world.World, s *world.Session) {
+			d.log.Warn("quest runtime clear failed", "conn", s.Conn, "account", accountID, "slot", slot, "err", err)
+		}
+	})
 }
 
 func quest256StepForLevel(level int32) (quest256Step, bool) {

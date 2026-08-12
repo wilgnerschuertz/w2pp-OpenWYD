@@ -38,6 +38,13 @@ func (d *Dispatcher) startCoveiroTimer(w *world.World, s *world.Session) {
 	// SendClientSignalParm uses ESCENE_FIELD (30000) for StartTime. Its value is
 	// in half-second client ticks: legacy Water Scroll rooms send seconds * 2.
 	seconds := coveiroSecondsRemaining(d.now())
+	if e := w.Entity(s.Conn); e != nil && e.QuestExpiresAt > 0 {
+		remaining := e.QuestExpiresAt - d.now().Unix()
+		if remaining < 0 {
+			remaining = 0
+		}
+		seconds = int32(remaining)
+	}
 	w.SendTo(s, protocol.Header{Type: protocol.MsgStartTime, ID: protocol.IDScene},
 		protocol.EncodeStandardParm(seconds*2))
 }
@@ -47,6 +54,7 @@ func (d *Dispatcher) startCoveiroTimer(w *world.World, s *world.Session) {
 // handling a tick that arrives a fraction after second zero.
 func (d *Dispatcher) tickCoveiroTimer(w *world.World) {
 	now := d.now()
+	d.tickQuestRuntimeExpiry(w, now)
 	coveiro := quest256Steps[coveiroQuestStep]
 	arena := coveiro.area
 	// Coveiro is the level-39 through level-115 room. Reaching 116 while
@@ -54,6 +62,7 @@ func (d *Dispatcher) tickCoveiroTimer(w *world.World) {
 	w.ForEachPlayer(func(s *world.Session, e *world.Entity) {
 		if arena.contains(e.X, e.Y) && e.Level >= coveiro.maxLevel+1 {
 			d.sendPlayerText(w, s, "Seu nivel excede o permitido para a Quest do Coveiro.")
+			d.clearQuestRuntime(w, s, e)
 			d.recall(w, s, e)
 		}
 	})
@@ -67,6 +76,7 @@ func (d *Dispatcher) tickCoveiroTimer(w *world.World) {
 				}
 				// Recall uses LastCity, preserving whether the player last visited
 				// Armia, Erion, Azran or another supported city.
+				d.clearQuestRuntime(w, s, e)
 				d.recall(w, s, e)
 			})
 		}
@@ -79,5 +89,20 @@ func (d *Dispatcher) tickCoveiroTimer(w *world.World) {
 		if arena.contains(e.X, e.Y) && e.QuestFlag == quest256Steps[coveiroQuestStep].flag {
 			d.startCoveiroTimer(w, s)
 		}
+	})
+}
+
+// tickQuestRuntimeExpiry applies the uniform 15-minute admission cap to every
+// timed quest room. The client countdown is presentation only; this deadline is
+// the enforcement point and cannot be extended by a forged packet.
+func (d *Dispatcher) tickQuestRuntimeExpiry(w *world.World, now time.Time) {
+	nowUnix := now.Unix()
+	w.ForEachPlayer(func(s *world.Session, e *world.Entity) {
+		if e.QuestExpiresAt == 0 || e.QuestExpiresAt > nowUnix {
+			return
+		}
+		d.sendPlayerText(w, s, "O tempo desta quest terminou.")
+		d.clearQuestRuntime(w, s, e)
+		d.recall(w, s, e)
 	})
 }

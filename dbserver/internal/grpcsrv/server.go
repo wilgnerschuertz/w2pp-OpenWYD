@@ -31,6 +31,9 @@ type Store interface {
 	PinHashByID(ctx context.Context, id int64) (string, error)
 	SetPinHash(ctx context.Context, id int64, hash string) error
 	SaveCharacter(ctx context.Context, accountID int64, ch domain.Character) error
+	LoadQuestRuntime(ctx context.Context, accountID int64, slot int) (domain.QuestRuntime, error)
+	SaveQuestRuntime(ctx context.Context, accountID int64, slot int, runtime domain.QuestRuntime) error
+	ClearQuestRuntime(ctx context.Context, accountID int64, slot int) error
 	CommitSnapshots(ctx context.Context, characters []store.CharacterSnapshot, cargoes []store.CargoSnapshot) error
 	LoadCargo(ctx context.Context, accountID int64) (int64, []domain.Item, error)
 	SaveCargo(ctx context.Context, accountID, gold int64, items []domain.Item) error
@@ -207,6 +210,38 @@ func (s *Server) SaveCharacter(ctx context.Context, req *dbv1.SaveCharacterReque
 		return nil, status.Errorf(codes.Internal, "save character: %v", err)
 	}
 	return &dbv1.SaveCharacterResponse{Ok: true}, nil
+}
+
+// LoadQuestRuntime returns the character's current timed-quest admission.
+func (s *Server) LoadQuestRuntime(ctx context.Context, req *dbv1.LoadQuestRuntimeRequest) (*dbv1.LoadQuestRuntimeResponse, error) {
+	runtime, err := s.store.LoadQuestRuntime(ctx, req.GetAccountId(), int(req.GetSlot()))
+	if errors.Is(err, store.ErrNotFound) {
+		return &dbv1.LoadQuestRuntimeResponse{}, nil
+	}
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "load quest runtime: %v", err)
+	}
+	return &dbv1.LoadQuestRuntimeResponse{Runtime: questRuntimeToProto(runtime)}, nil
+}
+
+// SaveQuestRuntime records an already validated tmServer quest admission.
+func (s *Server) SaveQuestRuntime(ctx context.Context, req *dbv1.SaveQuestRuntimeRequest) (*dbv1.SaveQuestRuntimeResponse, error) {
+	err := s.store.SaveQuestRuntime(ctx, req.GetAccountId(), int(req.GetSlot()), questRuntimeFromProto(req.GetRuntime()))
+	if errors.Is(err, store.ErrNotFound) {
+		return &dbv1.SaveQuestRuntimeResponse{Ok: false}, nil
+	}
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "save quest runtime: %v", err)
+	}
+	return &dbv1.SaveQuestRuntimeResponse{Ok: true}, nil
+}
+
+// ClearQuestRuntime idempotently ends a timed quest after exit or expiry.
+func (s *Server) ClearQuestRuntime(ctx context.Context, req *dbv1.ClearQuestRuntimeRequest) (*dbv1.ClearQuestRuntimeResponse, error) {
+	if err := s.store.ClearQuestRuntime(ctx, req.GetAccountId(), int(req.GetSlot())); err != nil {
+		return nil, status.Errorf(codes.Internal, "clear quest runtime: %v", err)
+	}
+	return &dbv1.ClearQuestRuntimeResponse{Ok: true}, nil
 }
 
 // CommitSnapshots persists related inventory/economic state in one transaction.

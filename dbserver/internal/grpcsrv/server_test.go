@@ -41,8 +41,30 @@ type fakeStore struct {
 
 	pinHashes map[int64]string // accountID -> stored argon2id PIN hash ("" = unset)
 
-	duelResults []duelResult // RecordDuelResult calls, for assertions
-	duelErr     error        // forces RecordDuelResult to return this
+	duelResults  []duelResult // RecordDuelResult calls, for assertions
+	duelErr      error        // forces RecordDuelResult to return this
+	questRuntime map[[2]int64]domain.QuestRuntime
+}
+
+func (f *fakeStore) LoadQuestRuntime(_ context.Context, accountID int64, slot int) (domain.QuestRuntime, error) {
+	runtime, ok := f.questRuntime[[2]int64{accountID, int64(slot)}]
+	if !ok {
+		return domain.QuestRuntime{}, store.ErrNotFound
+	}
+	return runtime, nil
+}
+
+func (f *fakeStore) SaveQuestRuntime(_ context.Context, accountID int64, slot int, runtime domain.QuestRuntime) error {
+	if f.questRuntime == nil {
+		f.questRuntime = map[[2]int64]domain.QuestRuntime{}
+	}
+	f.questRuntime[[2]int64{accountID, int64(slot)}] = runtime
+	return nil
+}
+
+func (f *fakeStore) ClearQuestRuntime(_ context.Context, accountID int64, slot int) error {
+	delete(f.questRuntime, [2]int64{accountID, int64(slot)})
+	return nil
 }
 
 type duelResult struct{ winner, loser string }

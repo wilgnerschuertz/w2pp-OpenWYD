@@ -33,8 +33,9 @@ type fakeAPI struct {
 	pinResult  dbv1.PinResult
 	blockedReq *dbv1.SetAccountBlockedRequest
 
-	duelReq  *dbv1.RecordDuelResultRequest
-	duelResp *dbv1.RecordDuelResultResponse
+	duelReq      *dbv1.RecordDuelResultRequest
+	duelResp     *dbv1.RecordDuelResultResponse
+	questRuntime *dbv1.QuestRuntime
 }
 
 func (f *fakeAPI) AccountLogin(_ context.Context, _ *dbv1.AccountLoginRequest, _ ...grpc.CallOption) (*dbv1.AccountLoginResponse, error) {
@@ -49,6 +50,17 @@ func (f *fakeAPI) LoadCharacter(_ context.Context, _ *dbv1.LoadCharacterRequest,
 func (f *fakeAPI) SaveCharacter(_ context.Context, req *dbv1.SaveCharacterRequest, _ ...grpc.CallOption) (*dbv1.SaveCharacterResponse, error) {
 	f.saved = req
 	return &dbv1.SaveCharacterResponse{Ok: true}, nil
+}
+func (f *fakeAPI) LoadQuestRuntime(_ context.Context, _ *dbv1.LoadQuestRuntimeRequest, _ ...grpc.CallOption) (*dbv1.LoadQuestRuntimeResponse, error) {
+	return &dbv1.LoadQuestRuntimeResponse{Runtime: f.questRuntime}, nil
+}
+func (f *fakeAPI) SaveQuestRuntime(_ context.Context, req *dbv1.SaveQuestRuntimeRequest, _ ...grpc.CallOption) (*dbv1.SaveQuestRuntimeResponse, error) {
+	f.questRuntime = req.GetRuntime()
+	return &dbv1.SaveQuestRuntimeResponse{Ok: true}, nil
+}
+func (f *fakeAPI) ClearQuestRuntime(_ context.Context, _ *dbv1.ClearQuestRuntimeRequest, _ ...grpc.CallOption) (*dbv1.ClearQuestRuntimeResponse, error) {
+	f.questRuntime = nil
+	return &dbv1.ClearQuestRuntimeResponse{Ok: true}, nil
 }
 func (f *fakeAPI) CommitSnapshots(_ context.Context, _ *dbv1.CommitSnapshotsRequest, _ ...grpc.CallOption) (*dbv1.CommitSnapshotsResponse, error) {
 	return &dbv1.CommitSnapshotsResponse{Ok: true}, nil
