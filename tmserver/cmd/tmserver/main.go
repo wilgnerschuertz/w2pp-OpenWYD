@@ -647,6 +647,15 @@ func spawnNPCGeneratorList(w *world.World, gens []content.NPCGenerator, dir stri
 	missingLeaderNames := make(map[string]struct{})
 	missingFollowerNames := make(map[string]struct{})
 	for i, g := range gens {
+		// Monster City is currently kept as an empty test map. Disable only its
+		// generator population so the terrain and any future NPC definitions remain
+		// available. The rectangle matches Regions.txt (261..380 on both axes).
+		if g.SegX[0] >= 261 && g.SegX[0] <= 380 &&
+			g.SegY[0] >= 261 && g.SegY[0] <= 380 {
+			g.MinGroup = 0
+			g.MaxGroup = 0
+			g.MaxNumMob = 0
+		}
 		leader := load(g.Leader)
 		if leader.bytes == nil {
 			missingLeaderBlocks++
