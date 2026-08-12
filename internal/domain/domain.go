@@ -183,6 +183,17 @@ type CastleQuestState struct {
 	LeaderName string
 }
 
+// QuestRuntime is the server-authoritative lifetime of a character inside a
+// timed quest area. Only one quest may be active for a character at a time;
+// permanent quest progression remains on Character.
+type QuestRuntime struct {
+	QuestKey          string
+	EnteredAtUnix     int64
+	ExpiresAtUnix     int64
+	ReturnCity        uint8
+	CooldownUntilUnix int64
+}
+
 // Item is a normalized inventory/equip/cargo entry. Slot preserves the array
 // index (positional meaning); empty slots are not represented.
 type Item struct {
