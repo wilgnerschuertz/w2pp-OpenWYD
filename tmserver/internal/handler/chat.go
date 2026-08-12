@@ -186,6 +186,11 @@ func (d *Dispatcher) runCommand(w *world.World, s *world.Session, name string, a
 		d.runAdminCommand(w, s, args)
 		return true
 	}
+	if cmd == "teleport" {
+		// Direct admin-only test command: /teleport x,y.
+		d.runAdminCommand(w, s, []byte("teleport "+strings.TrimSpace(cstr(args))))
+		return true
+	}
 	if cmd == "nick" {
 		d.showNick(w, s, cstr(args))
 		return true
