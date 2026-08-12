@@ -288,6 +288,9 @@ func (d *Dispatcher) attack(w *world.World, s *world.Session, h protocol.Header,
 			if target.HP < 0 {
 				target.HP = 0
 			}
+			if !world.IsPlayer(tid) && target.Summoner != 0 {
+				d.syncBabyMountHP(w, target)
+			}
 			ts := w.Session(tid)
 			// Drop the victim's heal target by the damage, or the regen tick heals
 			// it straight back (_MSG_Attack.cpp:1638-1642).

@@ -239,6 +239,37 @@ func mountHP(it world.Item) int16 {
 	return int16(uint16(it.Effects[0].Effect) | uint16(it.Effects[0].Value)<<8)
 }
 
+// syncBabyMountHP mirrors a summoned baby mount's authoritative HP into the
+// equipped item. The two bytes are the legacy STRUCT_ITEM.sValue union, so the
+// item itself—not client memory—is the durable source after every hit.
+func (d *Dispatcher) syncBabyMountHP(w *world.World, pet *world.Entity) {
+	if pet == nil || pet.Summoner == 0 {
+		return
+	}
+	ownerSession := w.Session(pet.Summoner)
+	owner := w.Entity(pet.Summoner)
+	if ownerSession == nil || owner == nil {
+		return
+	}
+	mount := &owner.Equip[mountEquipSlot]
+	if !isBabyMount(*mount) || int(mount.Index)+babyMountSummonAdd != pet.ID {
+		return
+	}
+	hp := pet.HP
+	if hp < 0 {
+		hp = 0
+	}
+	if hp > 32767 {
+		hp = 32767
+	}
+	putShort(&mount.Effects[0], uint16(hp))
+	d.sendSlot(w, ownerSession, world.ItemPlaceEquip, mountEquipSlot, *mount)
+	w.SaveCharacterAsync(ownerSession)
+	if hp == 0 {
+		d.refreshEquip(w, ownerSession, owner)
+	}
+}
+
 func (d *Dispatcher) removeBabyMountSummons(w *world.World, ownerID int, owner *world.Entity) {
 	leaderID := owner.Leader
 	if leaderID == 0 {
