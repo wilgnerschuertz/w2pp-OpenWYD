@@ -194,6 +194,21 @@ type QuestRuntime struct {
 	CooldownUntilUnix int64
 }
 
+// PartyGroup is an account-scoped player group. Members are account ids rather
+// than character ids so changing character preserves the group while the
+// currently selected character supplies the live name, map and status.
+type PartyGroup struct {
+	ID              int64
+	LeaderAccountID int64
+	Members         []PartyGroupMember
+}
+
+// PartyGroupMember is one ordered account slot in a PartyGroup.
+type PartyGroupMember struct {
+	AccountID int64
+	Position  uint8
+}
+
 // Item is a normalized inventory/equip/cargo entry. Slot preserves the array
 // index (positional meaning); empty slots are not represented.
 type Item struct {
