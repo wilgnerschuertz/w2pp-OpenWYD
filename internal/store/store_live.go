@@ -503,7 +503,7 @@ func saveCharacterTx(ctx context.Context, tx pgx.Tx, accountID int64, ch domain.
 			score_bonus=$26, special_bonus=$27, learned_skill=$28, sec_learned_skill=$29, soul=$30, fame=$31,
 			special=$32, skill_bar=$33, short_skill=$34, save_x=$35, save_y=$36,
 			class_master=$37, celestial_lv40=$38, celestial_lv90=$39, celestial_circle=$40, terra_mistica=$41,
-			pk_point=$42, guilty=$43, cur_kill=$44, tot_kill=$45
+			pk_point=$42, guilty=$43, cur_kill=$44, tot_kill=$45, citizen=$46
 		WHERE account_id=$1 AND slot=$2
 		RETURNING id`,
 		accountID, ch.Slot, ch.Clan, ch.GuildID, ch.GuildLevel, ch.Level, ch.Coin, goldOrLegacy(ch.Gold, ch.Coin), ch.AC, ch.Damage,
@@ -514,7 +514,7 @@ func saveCharacterTx(ctx context.Context, tx pgx.Tx, accountID int64, ch domain.
 		ch.Special[:], byteArrToInt16Arr(ch.SkillBar[:]), byteArrToInt16Arr(ch.ShortSkill[:]),
 		ch.SaveX, ch.SaveY,
 		ch.ClassMaster, ch.CelLv40, ch.CelLv90, ch.CelCircle, ch.TerraMistica,
-		ch.PKPoint, ch.Guilty, ch.CurKill, ch.TotKill,
+		ch.PKPoint, ch.Guilty, ch.CurKill, ch.TotKill, ch.Citizen,
 	).Scan(&charID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ErrNotFound

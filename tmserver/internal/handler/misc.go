@@ -159,6 +159,10 @@ func (d *Dispatcher) quest(w *world.World, s *world.Session, _ protocol.Header, 
 		d.helperFoemaBuff(w, s, e)
 		return
 	}
+	if strings.EqualFold(strings.TrimRight(npc.Name, "_"), "Kibita") {
+		d.kibitaCitizenship(w, s, e, npc)
+		return
+	}
 	// PERZEN (Merchant 100, EF_GRADE0 ∈ {7,8,9}): the item exchange.
 	// Quest 256 chain (Coveiro through Elfos): a direct NPC click starts the
 	// grade-selected trial using its matching ticket from the player's inventory.
@@ -214,6 +218,26 @@ func (d *Dispatcher) quest(w *world.World, s *world.Session, _ protocol.Header, 
 		return
 	}
 	d.log.Debug("quest NPC not implemented", "conn", s.Conn, "npc", npcIndex, "merchant", npc.Merchant, "grade", npc.Grade)
+}
+
+const kibitaCitizenshipCost int64 = 4_000_000
+
+// kibitaCitizenship implements the active legacy Kibita branch: a citizen-less
+// player pays 4kk and receives citizenship for this server. The world save is
+// queued immediately so guild creation cannot be lost on relog.
+func (d *Dispatcher) kibitaCitizenship(w *world.World, s *world.Session, e, npc *world.Entity) {
+	if e.Citizen != 0 {
+		d.sendNPCText(w, s, npc, "Voce ja possui cidadania.")
+		return
+	}
+	if !spendGold(e, kibitaCitizenshipCost) {
+		d.notify(w, s, NoticeNotEnoughMoney)
+		return
+	}
+	e.Citizen = uint8(d.serverIndex + 1)
+	d.sendEtc(w, s, e)
+	w.SaveCharacterAsync(s)
+	d.sendNPCText(w, s, npc, "Agora voce e um cidadao desta cidade.")
 }
 
 // quest256NPC starts the grade-selected Quest 256 trial. A ticket can also be

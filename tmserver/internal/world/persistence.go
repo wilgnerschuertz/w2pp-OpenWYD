@@ -208,6 +208,7 @@ type CharacterSave struct {
 	Clan       uint8
 	GuildID    uint16
 	GuildLevel uint8
+	Citizen    uint8
 	Level      int32
 	Exp        int64
 	Coin       int32

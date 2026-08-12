@@ -797,6 +797,7 @@ func characterSaveToProto(s world.CharacterSave) *dbv1.Character {
 		Clan:       int32(s.Clan),
 		GuildId:    uint32(s.GuildID),
 		GuildLevel: int32(s.GuildLevel),
+		Citizen:    int32(s.Citizen),
 		Level:      s.Level,
 		Exp:        s.Exp,
 		Coin:       s.Coin,
