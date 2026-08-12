@@ -1053,7 +1053,13 @@ func (d *Dispatcher) applyManaControl(w *world.World, caster, target *world.Enti
 	if !ok {
 		return dmg
 	}
-	ts.ReqMp -= spent
+	// Clamp the session mirror as well as the entity. A negative ReqMp makes
+	// the legacy client render mana below zero when it receives this update.
+	if ts.ReqMp > spent {
+		ts.ReqMp -= spent
+	} else {
+		ts.ReqMp = 0
+	}
 	setReqMp(ts, target)
 	d.sendSetHpMp(w, ts, target)
 	return reduced
@@ -1096,10 +1102,20 @@ func manaControlDamage(target *world.Entity, dmg int, enhanced bool) (int, int32
 		return dmg, 0, false
 	}
 	spent := int32(dmg)
+	if spent > int32(target.MP) {
+		spent = int32(target.MP)
+	}
+	if spent < 0 {
+		spent = 0
+	}
+	if spent == 0 {
+		return dmg, 0, false
+	}
 	target.MP -= spent
 	if target.MP < 0 {
 		target.MP = 0
 	}
+
 	divisor := int32(55)
 	if enhanced {
 		divisor = 50

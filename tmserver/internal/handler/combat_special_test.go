@@ -138,6 +138,17 @@ func TestManaControlDamage(t *testing.T) {
 	}
 }
 
+func TestManaControlDamageClampsToRemainingMana(t *testing.T) {
+	target := &world.Entity{MP: 150, MaxMP: 1000}
+	target.Affect[0] = world.Affect{Type: 18}
+
+	dmg, spent, ok := manaControlDamage(target, 200, false)
+
+	if !ok || spent != 150 || dmg != 45 || target.MP != 0 {
+		t.Fatalf("mana control clamp = ok %v damage %d spent %d MP %d, want true/45/150/0", ok, dmg, spent, target.MP)
+	}
+}
+
 func TestThunderTargetsSkipProtectedAndDeduplicate(t *testing.T) {
 	d := New(Config{})
 	w := world.New(world.Config{GridDim: 16}, slog.Default(), nil, nil)
