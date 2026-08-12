@@ -232,8 +232,8 @@ func (s *Store) SetModerationBan(ctx context.Context, accountID int64, permanent
 // score preview and equipped gear) for an account, ordered by slot.
 func (s *Store) ListCharacters(ctx context.Context, accountID int64) ([]domain.Character, error) {
 	rows, err := s.pool.Query(ctx,
-		`SELECT id, slot, name, class, skill_class, guild_id, level, exp, coin, gold,
-		        max_hp, hp, max_mp, mp, str, int, dex, con
+		`SELECT id, slot, name, class, skill_class, guild_id, citizen, last_city, level, exp, coin, gold,
+		        score_bonus, special_bonus, skill_bonus, special, max_hp, hp, max_mp, mp, str, int, dex, con
 		   FROM character WHERE account_id = $1 ORDER BY slot`, accountID)
 	if err != nil {
 		return nil, fmt.Errorf("store: list characters: %w", err)
@@ -245,9 +245,15 @@ func (s *Store) ListCharacters(ctx context.Context, accountID int64) ([]domain.C
 	for rows.Next() {
 		var charID int64
 		var ch domain.Character
-		if err := rows.Scan(&charID, &ch.Slot, &ch.Name, &ch.Class, &ch.SkillClass, &ch.GuildID, &ch.Level, &ch.Exp, &ch.Coin, &ch.Gold,
-			&ch.MaxHp, &ch.Hp, &ch.MaxMp, &ch.Mp, &ch.Str, &ch.Int, &ch.Dex, &ch.Con); err != nil {
+		var special []int16
+		if err := rows.Scan(&charID, &ch.Slot, &ch.Name, &ch.Class, &ch.SkillClass, &ch.GuildID, &ch.Citizen, &ch.LastCity, &ch.Level, &ch.Exp, &ch.Coin, &ch.Gold,
+			&ch.ScoreBonus, &ch.SpecialBonus, &ch.SkillBonus, &special, &ch.MaxHp, &ch.Hp, &ch.MaxMp, &ch.Mp, &ch.Str, &ch.Int, &ch.Dex, &ch.Con); err != nil {
 			return nil, fmt.Errorf("store: scan character summary: %w", err)
+		}
+		for j := range ch.Special {
+			if j < len(special) {
+				ch.Special[j] = special[j]
+			}
 		}
 		charIDs = append(charIDs, charID)
 		out = append(out, ch)

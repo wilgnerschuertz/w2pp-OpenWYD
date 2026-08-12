@@ -54,7 +54,10 @@ const (
 	// (BASE_GetItemAbility, Basedef.cpp:1758-1770): stEffect[0].sValue = MOUNTHP,
 	// [1].cEffect = MOUNTSANC, [1].cValue = MOUNTLIFE, [2].cEffect = MOUNTFEED,
 	// [2].cValue = MOUNTKILL.
-	hatchMountHP   = 20000
+	// The legacy item stores mount HP as an unsigned 16-bit value. Keep the
+	// maximum safely inside that representation so the WYD.exe can render and
+	// carry it without an out-of-band server-only field.
+	hatchMountHP   = 30000
 	hatchMountSanc = 1
 	hatchMountFeed = 30
 	hatchMountKill = 1
@@ -339,8 +342,11 @@ func (d *Dispatcher) refineReject(w *world.World, s *world.Session, e *world.Ent
 // sendSlot pushes one item slot to the client (SendItem).
 func (d *Dispatcher) sendSlot(w *world.World, s *world.Session, place, slot int, it world.Item) {
 	w.Send(s, protocol.MsgSendItem, protocol.EncodeSendItemBody(place, slot, itemToSel(it)))
+	w.Send(s, protocol.MsgItemExpiry, protocol.EncodeItemExpiry(place, slot, it.ExpiresAt))
 	if it.LeModifier != 0 {
 		w.Send(s, protocol.MsgItemMetadata, protocol.EncodeItemMetadata(place, slot, it.LeModifier))
+	}
+	if it.LeModifier != 0 {
 		w.Send(s, protocol.MsgItemModifiers, protocol.EncodeItemModifiers(place, slot, leModifierWire(it)))
 	}
 }
@@ -352,14 +358,24 @@ func (d *Dispatcher) sendItemMetadataSnapshot(w *world.World, s *world.Session, 
 		return
 	}
 	for slot, it := range e.Equip {
+		if it.ExpiresAt != 0 {
+			w.Send(s, protocol.MsgItemExpiry, protocol.EncodeItemExpiry(world.ItemPlaceEquip, slot, it.ExpiresAt))
+		}
 		if it.LeModifier != 0 {
 			w.Send(s, protocol.MsgItemMetadata, protocol.EncodeItemMetadata(world.ItemPlaceEquip, slot, it.LeModifier))
+		}
+		if it.LeModifier != 0 {
 			w.Send(s, protocol.MsgItemModifiers, protocol.EncodeItemModifiers(world.ItemPlaceEquip, slot, leModifierWire(it)))
 		}
 	}
 	for slot, it := range e.Carry {
+		if it.ExpiresAt != 0 {
+			w.Send(s, protocol.MsgItemExpiry, protocol.EncodeItemExpiry(world.ItemPlaceCarry, slot, it.ExpiresAt))
+		}
 		if it.LeModifier != 0 {
 			w.Send(s, protocol.MsgItemMetadata, protocol.EncodeItemMetadata(world.ItemPlaceCarry, slot, it.LeModifier))
+		}
+		if it.LeModifier != 0 {
 			w.Send(s, protocol.MsgItemModifiers, protocol.EncodeItemModifiers(world.ItemPlaceCarry, slot, leModifierWire(it)))
 		}
 	}

@@ -125,8 +125,8 @@ func (d *Dispatcher) dropItem(w *world.World, s *world.Session, _ protocol.Heade
 	}
 	e.Carry[slot] = world.Item{} // clear source
 	w.Send(s, protocol.MsgCNFDropItem, slotPayload(slot))
-	// UNVERIFIED: _MSG_CreateItem broadcast (ground spawn in view) — deferred.
 	w.SaveCharacterAsync(s)
+	// UNVERIFIED: _MSG_CreateItem broadcast (ground spawn in view) — deferred.
 }
 
 // getItem handles _MSG_GetItem (0x0270), handlers/_MSG_GetItem.md: pick a floor
@@ -177,8 +177,8 @@ func (d *Dispatcher) getItem(w *world.World, s *world.Session, _ protocol.Header
 	e.Carry[slot] = gi.Item
 	w.RemoveGroundItem(id) // atomic claim point
 	w.Send(s, protocol.MsgCNFGetItem, slotPayload(slot))
-}
 	w.SaveCharacterAsync(s)
+}
 
 // deleteItem handles _MSG_DeleteItem (0x02E4, Basedef.h:2371): destroy a carry
 // item. Like _MSG_DropItem, moving an item mid-trade cancels the trade instead of
@@ -212,12 +212,25 @@ func (d *Dispatcher) deleteItem(w *world.World, s *world.Session, _ protocol.Hea
 	e.Carry[slot] = world.Item{}
 	d.sendSlot(w, s, world.ItemPlaceCarry, slot, e.Carry[slot])
 	d.log.Info("item deleted", "conn", s.Conn, "slot", slot, "index", idx)
-}
 	w.SaveCharacterAsync(s)
+}
 
 // isSplittable reports whether an item may be divided by _MSG_SplitItem
 // (_MSG_SplitItem.cpp:45-52): a fixed set of currency/stackable specials plus the
 // 2390..2419 range (dusts Vol 4/5 — the hot case, feeds refino, issue #103).
+func (d *Dispatcher) isStackable(index int16) bool {
+	if d.itemVolatiles[int(index)] != 0 {
+		return true
+	}
+	switch index {
+	case 412, 413, 414, 416, 419, 420:
+		return true
+	}
+	return isQuestExpItem(index) || (index >= 2390 && index <= 2419)
+}
+
+// isSplittable is retained for legacy unit fixtures. Live requests use
+// Dispatcher.isStackable so every ItemList consumable is eligible.
 func isSplittable(index int16) bool {
 	switch index {
 	case 412, 413, 414, 416, 419, 420:
@@ -226,7 +239,13 @@ func isSplittable(index int16) bool {
 	return isQuestExpItem(index) || (index >= 2390 && index <= 2419)
 }
 
-const maxStackAmount = 120
+// maxExtendedStackAmount is encoded without changing STRUCT_ITEM's fixed
+// eight-byte wire/save layout. EF_AMOUNT stores the low byte and
+// efAmountHigh stores the high byte; only items with a spare effect pair can
+// grow past 255.
+const maxExtendedStackAmount = 9_999
+
+const maxStackAmount = maxExtendedStackAmount
 
 func stackLimit(index int16) int {
 	if isQuestExpItem(index) {
@@ -235,27 +254,50 @@ func stackLimit(index int16) int {
 	return maxStackAmount
 }
 
-// setItemAmount writes n into the item's EF_AMOUNT effect slot (mirrors
-// BASE_SetItemAmount): reuse an existing EF_AMOUNT effect, else claim the first
-// empty effect slot. It is the inverse of itemAmount/consumeOneItem.
+// setItemAmount writes n using EF_AMOUNT plus the private high byte marker.
+// This preserves the legacy eight-byte STRUCT_ITEM used by saves and packets.
 func setItemAmount(it *world.Item, n int) {
+	if n < 0 {
+		n = 0
+	}
+	if n > maxExtendedStackAmount {
+		n = maxExtendedStackAmount
+	}
+	setItemEffect(it, efAmount, uint8(n))
+	if n > 0xFF {
+		setItemEffect(it, efAmountHigh, uint8(n>>8))
+		return
+	}
+	removeItemEffect(it, efAmountHigh)
+}
+
+func setItemEffect(it *world.Item, effect, value uint8) {
 	for i := range it.Effects {
-		if it.Effects[i].Effect == efAmount {
-			it.Effects[i].Value = uint8(n)
+		if it.Effects[i].Effect == effect {
+			it.Effects[i].Value = value
 			return
 		}
 	}
 	for i := range it.Effects {
 		if it.Effects[i].Effect == 0 {
-			it.Effects[i].Effect = efAmount
-			it.Effects[i].Value = uint8(n)
+			it.Effects[i].Effect = effect
+			it.Effects[i].Value = value
 			return
 		}
 	}
 }
 
-func tryMergeItemStacks(src, dst *world.Item) bool {
-	if !sameStackClass(*src, *dst) {
+func removeItemEffect(it *world.Item, effect uint8) {
+	for i := range it.Effects {
+		if it.Effects[i].Effect == effect {
+			it.Effects[i] = world.Effect{}
+			return
+		}
+	}
+}
+
+func (d *Dispatcher) tryMergeItemStacks(src, dst *world.Item) bool {
+	if !d.sameStackClass(*src, *dst) {
 		return false
 	}
 	srcAmount := itemAmount(*src)
@@ -267,14 +309,14 @@ func tryMergeItemStacks(src, dst *world.Item) bool {
 	if dstAmount >= limit {
 		return true
 	}
-	if !canWriteItemAmount(*dst) {
-		return true
-	}
 	move := srcAmount
 	if space := limit - dstAmount; move > space {
 		move = space
 	}
-	if move < srcAmount && !canWriteItemAmount(*src) {
+	if !canWriteItemAmount(*dst, dstAmount+move) {
+		return true
+	}
+	if move < srcAmount && !canWriteItemAmount(*src, srcAmount-move) {
 		return true
 	}
 	setItemAmount(dst, dstAmount+move)
@@ -283,6 +325,49 @@ func tryMergeItemStacks(src, dst *world.Item) bool {
 		return true
 	}
 	setItemAmount(src, srcAmount-move)
+	return true
+}
+
+// tryMergeItemStacks preserves the historical helper for unit fixtures. Runtime
+// item moves use the dispatcher method above, which reads ItemList stackability.
+func tryMergeItemStacks(src, dst *world.Item) bool {
+	if !sameStackClass(*src, *dst) {
+		return false
+	}
+	srcAmount, dstAmount := itemAmount(*src), itemAmount(*dst)
+	if srcAmount <= 0 || dstAmount <= 0 || dstAmount >= stackLimit(dst.Index) {
+		return true
+	}
+	move := srcAmount
+	if space := stackLimit(dst.Index) - dstAmount; move > space {
+		move = space
+	}
+	if !canWriteItemAmount(*dst, dstAmount+move) || (move < srcAmount && !canWriteItemAmount(*src, srcAmount-move)) {
+		return true
+	}
+	setItemAmount(dst, dstAmount+move)
+	if move == srcAmount {
+		*src = world.Item{}
+	} else {
+		setItemAmount(src, srcAmount-move)
+	}
+	return true
+}
+
+func (d *Dispatcher) sameStackClass(a, b world.Item) bool {
+	if a.Empty() || b.Empty() || a.Index != b.Index || !d.isStackable(a.Index) || a.ExpiresAt != b.ExpiresAt {
+		return false
+	}
+	ae, an := nonAmountEffects(a)
+	be, bn := nonAmountEffects(b)
+	if an != bn {
+		return false
+	}
+	for i := 0; i < an; i++ {
+		if ae[i] != be[i] {
+			return false
+		}
+	}
 	return true
 }
 
@@ -303,20 +388,31 @@ func sameStackClass(a, b world.Item) bool {
 	return true
 }
 
-func canWriteItemAmount(it world.Item) bool {
+func canWriteItemAmount(it world.Item, amount int) bool {
+	needAmount := true
+	needHigh := amount > 0xFF
 	for _, ef := range it.Effects {
-		if ef.Effect == 0 || ef.Effect == efAmount {
-			return true
+		switch ef.Effect {
+		case efAmount:
+			needAmount = false
+		case efAmountHigh:
+			needHigh = false
+		case 0:
+			if needAmount {
+				needAmount = false
+			} else if needHigh {
+				needHigh = false
+			}
 		}
 	}
-	return false
+	return !needAmount && !needHigh
 }
 
 func nonAmountEffects(it world.Item) ([3]world.Effect, int) {
 	var out [3]world.Effect
 	n := 0
 	for _, ef := range it.Effects {
-		if ef.Effect == 0 || ef.Effect == efAmount {
+		if ef.Effect == 0 || ef.Effect == efAmount || ef.Effect == efAmountHigh {
 			continue
 		}
 		out[n] = ef
@@ -352,7 +448,7 @@ func (d *Dispatcher) splitItem(w *world.World, s *world.Session, _ protocol.Head
 		return
 	}
 	src := &e.Carry[slot]
-	if src.Empty() || !isSplittable(src.Index) {
+	if src.Empty() || !d.isStackable(src.Index) {
 		return
 	}
 	amount := itemAmount(*src)
@@ -367,15 +463,16 @@ func (d *Dispatcher) splitItem(w *world.World, s *world.Session, _ protocol.Head
 	}
 	e.Carry[dst] = nItem
 	setItemAmount(src, amount-num)
-	w.SaveCharacterAsync(s)
 	d.sendSlot(w, s, world.ItemPlaceCarry, dst, e.Carry[dst])
 	d.sendSlot(w, s, world.ItemPlaceCarry, slot, *src)
+	w.SaveCharacterAsync(s)
 }
 
 // Consumable classes (EF_VOLATILE value). Divine's Affect 34 uses Entity.DivineEnd
 // as the real deadline; the other timed buffs store their duration in Affect.Time.
 const (
 	volHpMpPotion        = 1
+	volMountFeed         = 15
 	volFairyDust         = 7
 	volBuffKappa         = 10
 	volRecallScroll      = 11 // Pergaminho do Retorno: recalls to the last-city spawn
@@ -515,6 +612,8 @@ func (d *Dispatcher) useItem(w *world.World, s *world.Session, _ protocol.Header
 		d.refineItem(w, s, e, body, src, vol)
 	case vol == volHpMpPotion:
 		d.useHealPotion(w, s, e, src)
+	case vol == volMountFeed:
+		d.useMountFeed(w, s, e, src, body)
 	case vol == volRecallScroll:
 		d.useRecallScroll(w, s, e, src)
 	case vol == volGemaEstelar:
@@ -570,6 +669,25 @@ func (d *Dispatcher) useItem(w *world.World, s *world.Session, _ protocol.Header
 		// appears to bring the item back.
 		d.rejectUnimplementedConsumable(w, s, e, src)
 	}
+}
+
+// useMountFeed handles EF_VOLATILE 15.  The client removes a feed item
+// optimistically, so the server must make the same decrement authoritative and
+// send both changed slots back.  Feeding a full/dead/wrong mount consumes
+// nothing.
+func (d *Dispatcher) useMountFeed(w *world.World, s *world.Session, e *world.Entity, src int, body protocol.MsgUseItemBody) {
+	mount := &e.Equip[mountEquipSlot]
+	if int(body.DestType) != world.ItemPlaceEquip || int(body.DestPos) != mountEquipSlot || mount.Empty() ||
+		!isMountFeed(mount.Index, e.Carry[src].Index) || mountHP(*mount) <= 0 || mountHP(*mount) >= legacyMountMaxHP {
+		d.sendSlot(w, s, world.ItemPlaceCarry, src, e.Carry[src])
+		return
+	}
+	consumeOneItem(&e.Carry[src])
+	putShort(&mount.Effects[0], uint16(legacyMountMaxHP))
+	d.sendSlot(w, s, world.ItemPlaceCarry, src, e.Carry[src])
+	d.sendSlot(w, s, world.ItemPlaceEquip, mountEquipSlot, *mount)
+	d.refreshBabyMountSummon(w, s, e)
+	w.SaveCharacterAsync(s)
 }
 
 // useQuest256TicketFromUseItem finds a quest-ticket carry slot in either
@@ -685,7 +803,10 @@ func (d *Dispatcher) rejectUnimplementedConsumable(w *world.World, s *world.Sess
 	d.sendSlot(w, s, world.ItemPlaceCarry, src, e.Carry[src])
 }
 
-const efAmount = 61
+const (
+	efAmount     = 61
+	efAmountHigh = 114 // private high byte for stack counts above 255
+)
 
 // efKeyID is EF_KEYID (ItemEffect.h:96): a gate and its matching key both carry it;
 // a locked gate opens only when a carried item's EF_KEYID equals the gate's (gate.go).
@@ -696,10 +817,19 @@ const efKeyID = 39
 const efQuest = 58
 
 func itemAmount(it world.Item) int {
+	amount := 0
+	found := false
 	for _, ef := range it.Effects {
 		if ef.Effect == efAmount {
-			return int(ef.Value)
+			amount = int(ef.Value)
+			found = true
 		}
+		if ef.Effect == efAmountHigh {
+			amount |= int(ef.Value) << 8
+		}
+	}
+	if found {
+		return amount
 	}
 	return 1
 }
@@ -709,12 +839,7 @@ func consumeOneItem(it *world.Item) {
 		*it = world.Item{}
 		return
 	}
-	for i := range it.Effects {
-		if it.Effects[i].Effect == efAmount {
-			it.Effects[i].Value--
-			return
-		}
-	}
+	setItemAmount(it, itemAmount(*it)-1)
 }
 
 // Sephira skill-book volatile range: Vol 31-38 teaches LearnedSkill bit Vol-7
@@ -847,8 +972,13 @@ func (d *Dispatcher) equipItem(w *world.World, s *world.Session, e *world.Entity
 		return
 	}
 	e.Carry[src], e.Equip[dst] = e.Equip[dst], e.Carry[src]
+	d.startTimedEquipExpiry(&e.Equip[dst], dst)
 	w.Send(s, protocol.MsgUseItem, payload) // echo result
-	d.refreshEquip(w, s, e)                 // update the rendered gear
+	// _MSG_UseItem owns this fast equip path, so publish expiry sidecars here as
+	// well as in the generic drag-and-drop path.
+	w.Send(s, protocol.MsgItemExpiry, protocol.EncodeItemExpiry(world.ItemPlaceCarry, src, e.Carry[src].ExpiresAt))
+	w.Send(s, protocol.MsgItemExpiry, protocol.EncodeItemExpiry(world.ItemPlaceEquip, dst, e.Equip[dst].ExpiresAt))
+	d.refreshEquip(w, s, e) // update the rendered gear
 	if dst == mountEquipSlot {
 		d.refreshBabyMountSummon(w, s, e)
 	}
@@ -1967,12 +2097,11 @@ func (d *Dispatcher) itemResist(it world.Item, i int) int32 {
 	return v * int32(sanc+10) / 10
 }
 
-// weaponDamage is GetCurrentScore's WeaponDamage (CMob.cpp:756-789): the stronger
-// weapon hand at full damage plus the weaker at half (dual-wield), plus a +40 refine
-// threshold per weapon hand at sanc>=9 (captura §E). An explicit instance
-// EF_DAMAGE bonus replaces that generic +40, avoiding double application. It is
-// a SEPARATE field from CurrentScore.Damage, added at hit/display time, so it is
-// not in e.Damage.
+// weaponDamage mirrors TMFieldScene::GetWeaponDamage: the stronger weapon hand
+// at full damage plus one third of the weaker hand (dual-wield). The legacy
+// client additionally grants +40 for each qualifying weapon hand at +9 or above;
+// it stacks with any explicit instance EF_DAMAGE bonus. It is a SEPARATE field
+// from CurrentScore.Damage, added at hit/display time, so it is not in e.Damage.
 func (d *Dispatcher) weaponDamage(e *world.Entity) int32 {
 	weapon := func(it world.Item) int32 {
 		base := d.itemBaseDamage(it)
@@ -1987,15 +2116,32 @@ func (d *Dispatcher) weaponDamage(e *world.Entity) int32 {
 	if w1 < w2 {
 		w1, w2 = w2, w1
 	}
-	offhandDivisor := int32(2)
-	if e.SkillClass == 0 && e.LearnedSkill&(1<<9) != 0 {
-		offhandDivisor = 1 // TK Mestre das Armas: off-hand contributes at full EF_DAMAGE.
+	dmg := w1 + w2/3
+	return dmg + d.weaponRefineDamageBonus(e.Equip[weaponSlotR], e.Equip[weaponSlotL])
+}
+
+// weaponRefineDamageBonus mirrors TMFieldScene::GetWeaponDamage. The +40 is a
+// legacy refine milestone, not an ItemList effect, and consequently must remain
+// independent of a persisted EF_DAMAGE item modifier.
+func (d *Dispatcher) weaponRefineDamageBonus(right, left world.Item) int32 {
+	rightUnique := d.itemUnique[int(right.Index)]
+	leftUnique := d.itemUnique[int(left.Index)]
+	if rightUnique == 44 || leftUnique == 47 {
+		return 0
 	}
-	if e.SkillClass == 3 && e.LearnedSkill&(1<<10) != 0 {
-		offhandDivisor = 1 // HT Pericia do Cacador: off-hand contributes at full EF_DAMAGE.
+
+	bonus := func(it world.Item) int32 {
+		if it.Empty() || itemSanc(it) < refineThreshold {
+			return 0
+		}
+		pos := d.itemPos[int(it.Index)]
+		unique := d.itemUnique[int(it.Index)]
+		if (pos != nPosWeapon1 && pos != nPosWeapon2) || unique == 44 || unique == 47 {
+			return 0
+		}
+		return 40
 	}
-	dmg := w1 + w2/offhandDivisor
-	return dmg
+	return bonus(right) + bonus(left)
 }
 
 // itemInstanceDamage returns a weapon's explicit EF_DAMAGE bonus. Unlike the
@@ -2137,7 +2283,8 @@ func (d *Dispatcher) equipBonus(e *world.Entity) equipBonus {
 			add(be.Eff, value, weaponSlot, dmgJewel, offHand)
 		}
 		for _, ef := range it.Effects { // per-item instance refines/divines
-			add(ef.Effect, int32(ef.Value), weaponSlot, dmgJewel, offHand)
+			value := int32(ef.Value)
+			add(ef.Effect, value, weaponSlot, dmgJewel, offHand)
 		}
 		// Refine (+9) threshold: defense pieces gain +25 AC (weapons' +40 is in
 		// weaponDamage). captura §E.
@@ -2146,16 +2293,39 @@ func (d *Dispatcher) equipBonus(e *world.Entity) equipBonus {
 	return b
 }
 
-// refinedArmorBonus scales an item's own AC by its refine level. At +9 this is
-// 1.9x, so a four-defense Bota Acolchoada contributes seven defense (4*19/10).
-// The catalog stores its unrefined value; refinement is applied at runtime.
+// refinedArmorBonus mirrors BASE_GetBonusItemAbility for armor. Refinement is
+// linear through +10, then uses the client table (220/250/280/320/370/400%)
+// through +16. A linear extension made a +15 Ragion Pants grant 315 rather
+// than the client-correct 466 base defense.
 func (d *Dispatcher) refinedArmorBonus(it world.Item) int32 {
 	sanc := itemSanc(it)
 	if sanc < refineThreshold {
 		return 0
 	}
 	armor := int32(d.itemAbility(it, efAc) + d.itemAbility(it, efAcAdd))
-	return armor*int32(sanc+10)/10 - armor
+	bonus := refinedBonusValue(armor, sanc) - armor
+	// The original status tooltip (SGrid.cpp:4297-4304) and the server score
+	// both grant a separate +25 AC milestone to regular defense positions at
+	// +9. It is not part of the percentage refine curve above.
+	switch d.itemPos[int(it.Index)] {
+	case nPosDef1, nPosDef2, nPosDef3:
+		bonus += 25
+	}
+	return bonus
+}
+
+func refinedBonusValue(value int32, sanc int) int32 {
+	if value == 0 || sanc <= 0 {
+		return value
+	}
+	if sanc <= 10 {
+		return value * int32(sanc+10) / 10
+	}
+	multiplier := [...]int32{0, 220, 250, 280, 320, 370, 400}
+	if sanc-10 < len(multiplier) {
+		return value * multiplier[sanc-10] / 100
+	}
+	return value * multiplier[len(multiplier)-1] / 100
 }
 
 // deriveBaseScore captures the equipment-free BaseScore from the loaded
@@ -2176,24 +2346,38 @@ func (d *Dispatcher) deriveBaseScore(e *world.Entity) {
 	// while preserving valid persisted base stats on later logins.
 	e.BaseAC = max(flatAC, 0)
 	baseDamage := e.Damage - b.damage - d.derivedDamageTotal(e, false)
-	// The HT starter rows were created with the 150/150/150/150 policy but a
-	// pre-score damage cache. Their saved damage is lower than the minimum live
-	// result, so deriving a negative base would cancel weapon and attributes.
-	// Other classes (notably mounted characters) legitimately use a negative
-	// base to offset transient equipment bonuses and must keep that round-trip.
+	// A fresh mortal is granted 25 in every attribute and 250 free points. Older
+	// creation rows persisted Damage=0 before the live CurrentScore existed. That
+	// is not a valid combat score: deriving from it would create a negative base
+	// that cancels the character's natural FOR/DES damage after an unequip.
+	// Preserve normal legacy rows (which can have an intentional negative base),
+	// but normalize only this unambiguous fresh-character shape.
 	minimumHTDamage := b.damage + d.derivedDamageTotal(e, false)
-	if e.Class == 3 && e.Str >= 150 && e.Int >= 150 && e.Dex >= 150 && e.Con >= 150 && e.Damage < minimumHTDamage {
+	if freshStarterScore(e) && e.Damage < minimumHTDamage {
 		baseDamage = 0
 	}
 	e.BaseDamage = baseDamage
-	e.BaseMaxHP = max(e.MaxHP-b.maxHP, 1)
-	e.BaseMaxMP = max(e.MaxMP-b.maxMP, 0)
+	if world.IsPlayer(e.ID) {
+		// BASE_GetHpMp deliberately ignores the saved CurrentScore.  Previous
+		// revisions derived this value by subtraction, which made old rows born
+		// with MaxHP/MP=100 keep that incorrect value forever.
+		e.BaseMaxHP = level.BaseHP(e.Class, e.Level, e.BaseCon)
+		e.BaseMaxMP = level.BaseMP(e.Class, e.Level, e.BaseInt)
+	} else {
+		e.BaseMaxHP = max(e.MaxHP-b.maxHP, 1)
+		e.BaseMaxMP = max(e.MaxMP-b.maxMP, 0)
+	}
 	// Magic (mount bonus + ordinary equipment's EF_MAGIC/EF_MAGICADD): same subtraction
 	// as the fields above so the loaded CurrentScore round-trips.
 	e.BaseMagic = e.Magic - int16(mountMagicScore(b.magicRaw))
 	// Parry/Resist have NO base term at all — see refreshScore's comment: unlike Magic,
 	// they are never persisted, so a subtract-then-add "Base" here would net to zero for
 	// a character who logs in already equipped (issue #211 bug 3).
+}
+
+func freshStarterScore(e *world.Entity) bool {
+	return e.Level == 1 && e.ScoreBonus >= 250 &&
+		e.BaseStr >= 25 && e.BaseInt >= 25 && e.BaseDex >= 25 && e.BaseCon >= 25
 }
 
 // refreshScore recomputes the live CurrentScore = BaseScore + FLAT equipment, after any
@@ -2214,8 +2398,15 @@ func (d *Dispatcher) refreshScore(e *world.Entity) {
 	flatAC := e.BaseAC + b.ac
 	e.AC = flatAC + skillDerivedACBonus(e, flatAC)
 	e.Damage = e.BaseDamage + b.damage + d.derivedDamageBeforeAffects(e)
-	e.MaxHP = e.BaseMaxHP + b.maxHP
-	e.MaxMP = e.BaseMaxMP + b.maxMP
+	if world.IsPlayer(e.ID) {
+		// Attribute effects on equipment participate in BASE_GetHpMp too, hence
+		// use the already refreshed live CON/INT instead of only BaseMaxHP/MP.
+		e.MaxHP = level.BaseHP(e.Class, e.Level, e.Con) + b.maxHP
+		e.MaxMP = level.BaseMP(e.Class, e.Level, e.Int) + b.maxMP
+	} else {
+		e.MaxHP = e.BaseMaxHP + b.maxHP
+		e.MaxMP = e.BaseMaxMP + b.maxMP
+	}
 	e.HpAddPct = b.hpAddPct
 	e.MpAddPct = b.mpAddPct
 	e.RunSpeedBonus = b.runSpeed
@@ -2533,13 +2724,20 @@ func (d *Dispatcher) tradingItem(w *world.World, s *world.Session, _ protocol.He
 		d.notify(w, s, NoticeReqNotMet)
 		return
 	}
-	if srcPlace == world.ItemPlaceCarry && dstPlace == world.ItemPlaceCarry && tryMergeItemStacks(src, dst) {
+	if srcPlace == world.ItemPlaceCarry && dstPlace == world.ItemPlaceCarry && d.tryMergeItemStacks(src, dst) {
 		w.Send(s, protocol.MsgTradingItem, payload) // echo the move
 		w.Send(s, protocol.MsgSendItem, protocol.EncodeSendItemBody(srcPlace, srcSlot, itemToSel(*src)))
 		w.Send(s, protocol.MsgSendItem, protocol.EncodeSendItemBody(dstPlace, dstSlot, itemToSel(*dst)))
+		w.SaveCharacterAsync(s)
 		return
 	}
 	*src, *dst = *dst, *src
+	if dstPlace == world.ItemPlaceEquip {
+		d.startTimedEquipExpiry(dst, dstSlot)
+	}
+	if srcPlace == world.ItemPlaceEquip {
+		d.startTimedEquipExpiry(src, srcSlot)
+	}
 	w.Send(s, protocol.MsgTradingItem, payload) // echo the move
 	w.Send(s, protocol.MsgSendItem, protocol.EncodeSendItemBody(srcPlace, srcSlot, itemToSel(*src)))
 	w.Send(s, protocol.MsgSendItem, protocol.EncodeSendItemBody(dstPlace, dstSlot, itemToSel(*dst)))
@@ -2547,10 +2745,41 @@ func (d *Dispatcher) tradingItem(w *world.World, s *world.Session, _ protocol.He
 	// An equip/unequip changes the rendered gear: refresh the model everywhere.
 	if srcPlace == world.ItemPlaceEquip || dstPlace == world.ItemPlaceEquip {
 		d.refreshEquip(w, s, e)
-		w.SaveCharacterAsync(s)
 	}
 	if (srcPlace == world.ItemPlaceEquip && srcSlot == mountEquipSlot) || (dstPlace == world.ItemPlaceEquip && dstSlot == mountEquipSlot) {
 		d.refreshBabyMountSummon(w, s, e)
+	}
+	// Every accepted move is persisted from the server-owned snapshot. Cargo
+	// moves save both ownership scopes, preventing a client reconnect from
+	// observing a stale copy on either side.
+	w.SaveCharacterAsync(s)
+	if srcPlace == world.ItemPlaceCargo || dstPlace == world.ItemPlaceCargo {
+		w.SaveCargoAsync(s)
+	}
+}
+
+// startTimedEquipExpiry starts the countdown exactly on first equip.  The
+// persisted absolute timestamp means unequipping never pauses or resets it.
+// Fadas carry their native duration in EF_DATE; the current costume families
+// are the 30-day "Conjunto" items requested for Prime.
+func (d *Dispatcher) startTimedEquipExpiry(it *world.Item, slot int) {
+	if it == nil || it.Empty() || it.ExpiresAt != 0 {
+		return
+	}
+	days := 0
+	if slot == fairyEquipSlot {
+		for _, effect := range d.itemEffects[int(it.Index)] {
+			if effect.Eff == 106 { // EF_DATE
+				days = int(effect.Val)
+				break
+			}
+		}
+	}
+	if slot == 15 && ((it.Index >= 4150 && it.Index <= 4189) || (it.Index >= 4300 && it.Index <= 4365)) {
+		days = 30
+	}
+	if days > 0 {
+		it.ExpiresAt = d.now().Add(time.Duration(days) * 24 * time.Hour).Unix()
 	}
 }
 

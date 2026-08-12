@@ -401,6 +401,12 @@ type CharacterSummary struct {
 	Equip         []*Item `protobuf:"bytes,16,rep,name=equip,proto3" json:"equip,omitempty"`
 	SkillClass    int32   `protobuf:"varint,17,opt,name=skill_class,json=skillClass,proto3" json:"skill_class,omitempty"`
 	Gold          int64   `protobuf:"varint,18,opt,name=gold,proto3" json:"gold,omitempty"`
+	Citizen       int32   `protobuf:"varint,19,opt,name=citizen,proto3" json:"citizen,omitempty"`
+	LastCity      int32   `protobuf:"varint,20,opt,name=last_city,json=lastCity,proto3" json:"last_city,omitempty"`
+	ScoreBonus    int32   `protobuf:"varint,21,opt,name=score_bonus,json=scoreBonus,proto3" json:"score_bonus,omitempty"`
+	SpecialBonus  int32   `protobuf:"varint,22,opt,name=special_bonus,json=specialBonus,proto3" json:"special_bonus,omitempty"`
+	SkillBonus    int32   `protobuf:"varint,23,opt,name=skill_bonus,json=skillBonus,proto3" json:"skill_bonus,omitempty"`
+	Special       []int32 `protobuf:"varint,24,rep,packed,name=special,proto3" json:"special,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -559,6 +565,48 @@ func (x *CharacterSummary) GetGold() int64 {
 		return x.Gold
 	}
 	return 0
+}
+
+func (x *CharacterSummary) GetCitizen() int32 {
+	if x != nil {
+		return x.Citizen
+	}
+	return 0
+}
+
+func (x *CharacterSummary) GetLastCity() int32 {
+	if x != nil {
+		return x.LastCity
+	}
+	return 0
+}
+
+func (x *CharacterSummary) GetScoreBonus() int32 {
+	if x != nil {
+		return x.ScoreBonus
+	}
+	return 0
+}
+
+func (x *CharacterSummary) GetSpecialBonus() int32 {
+	if x != nil {
+		return x.SpecialBonus
+	}
+	return 0
+}
+
+func (x *CharacterSummary) GetSkillBonus() int32 {
+	if x != nil {
+		return x.SkillBonus
+	}
+	return 0
+}
+
+func (x *CharacterSummary) GetSpecial() []int32 {
+	if x != nil {
+		return x.Special
+	}
+	return nil
 }
 
 type ListCharactersResponse struct {
@@ -8266,7 +8314,7 @@ const file_api_db_v1_db_proto_rawDesc = "" +
 	"\tvip_until\x18\x05 \x01(\x03R\bvipUntil\"6\n" +
 	"\x15ListCharactersRequest\x12\x1d\n" +
 	"\n" +
-	"account_id\x18\x01 \x01(\x03R\taccountId\"\x95\x03\n" +
+	"account_id\x18\x01 \x01(\x03R\taccountId\"\xcd\x04\n" +
 	"\x10CharacterSummary\x12\x12\n" +
 	"\x04slot\x18\x01 \x01(\x05R\x04slot\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x14\n" +
@@ -8287,7 +8335,15 @@ const file_api_db_v1_db_proto_rawDesc = "" +
 	"\x05equip\x18\x10 \x03(\v2\v.db.v1.ItemR\x05equip\x12\x1f\n" +
 	"\vskill_class\x18\x11 \x01(\x05R\n" +
 	"skillClass\x12\x12\n" +
-	"\x04gold\x18\x12 \x01(\x03R\x04gold\"Q\n" +
+	"\x04gold\x18\x12 \x01(\x03R\x04gold\x12\x18\n" +
+	"\acitizen\x18\x13 \x01(\x05R\acitizen\x12\x1b\n" +
+	"\tlast_city\x18\x14 \x01(\x05R\blastCity\x12\x1f\n" +
+	"\vscore_bonus\x18\x15 \x01(\x05R\n" +
+	"scoreBonus\x12#\n" +
+	"\rspecial_bonus\x18\x16 \x01(\x05R\fspecialBonus\x12\x1f\n" +
+	"\vskill_bonus\x18\x17 \x01(\x05R\n" +
+	"skillBonus\x12\x18\n" +
+	"\aspecial\x18\x18 \x03(\x05R\aspecial\"Q\n" +
 	"\x16ListCharactersResponse\x127\n" +
 	"\n" +
 	"characters\x18\x01 \x03(\v2\x17.db.v1.CharacterSummaryR\n" +

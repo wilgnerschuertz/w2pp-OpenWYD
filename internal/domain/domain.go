@@ -221,7 +221,7 @@ type Item struct {
 	Eff3  uint8
 	EffV3 uint8
 	// ExpiresAt is the Unix-seconds expiry for timed items (0 = permanent).
-	ExpiresAt int64
+	ExpiresAt  int64
 	LeModifier uint8
 }
 

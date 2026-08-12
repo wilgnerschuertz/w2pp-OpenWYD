@@ -78,22 +78,31 @@ func (c *Client) ListCharacters(ctx context.Context, accountID int64) ([]world.C
 	out := make([]world.CharSummary, 0, len(list.GetCharacters()))
 	for _, ch := range list.GetCharacters() {
 		summary := world.CharSummary{
-			Slot:    int(ch.GetSlot()),
-			Name:    ch.GetName(),
-			Class:   int(ch.GetClass()),
-			Level:   int(ch.GetLevel()),
-			Exp:     ch.GetExp(),
-			GuildID: uint16(ch.GetGuildId()),
-			Coin:    ch.GetCoin(),
-			Gold:    ch.GetGold(),
-			MaxHp:   ch.GetMaxHp(),
-			Hp:      ch.GetHp(),
-			MaxMp:   ch.GetMaxMp(),
-			Mp:      ch.GetMp(),
-			Str:     int16(ch.GetStr()),
-			Int:     int16(ch.GetInt()),
-			Dex:     int16(ch.GetDex()),
-			Con:     int16(ch.GetCon()),
+			Slot:         int(ch.GetSlot()),
+			Name:         ch.GetName(),
+			Class:        int(ch.GetClass()),
+			Level:        int(ch.GetLevel()),
+			Exp:          ch.GetExp(),
+			GuildID:      uint16(ch.GetGuildId()),
+			Citizen:      uint8(ch.GetCitizen()),
+			LastCity:     int16(ch.GetLastCity()),
+			Coin:         ch.GetCoin(),
+			Gold:         ch.GetGold(),
+			MaxHp:        ch.GetMaxHp(),
+			Hp:           ch.GetHp(),
+			MaxMp:        ch.GetMaxMp(),
+			Mp:           ch.GetMp(),
+			Str:          int16(ch.GetStr()),
+			Int:          int16(ch.GetInt()),
+			Dex:          int16(ch.GetDex()),
+			Con:          int16(ch.GetCon()),
+			ScoreBonus:   uint16(ch.GetScoreBonus()),
+			SpecialBonus: uint16(ch.GetSpecialBonus()),
+		}
+		for i, value := range ch.GetSpecial() {
+			if i < len(summary.Special) {
+				summary.Special[i] = int16(value)
+			}
 		}
 		for _, it := range ch.GetEquip() {
 			slot := int(it.GetSlot())

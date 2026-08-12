@@ -145,6 +145,12 @@ message CharacterSummary {
   repeated Item equip = 16;
   int32 skill_class = 17;
   int64 gold = 18;
+  int32 citizen = 19;
+  int32 last_city = 20;
+  int32 score_bonus = 21;
+  int32 special_bonus = 22;
+  int32 skill_bonus = 23;
+  repeated int32 special = 24;
 }
 
 message ListCharactersResponse { repeated CharacterSummary characters = 1; }

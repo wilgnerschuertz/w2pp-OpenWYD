@@ -39,23 +39,29 @@ const (
 // per-slot data the selection screen previews, including the score (level, gold,
 // HP/MP, attributes) so the slot shows the real character, not placeholders.
 type CharSummary struct {
-	Slot    int
-	Name    string
-	Class   int
-	Level   int
-	Exp     int64
-	GuildID uint16
-	Coin    int32
-	Gold    int64
-	MaxHp   int32
-	Hp      int32
-	MaxMp   int32
-	Mp      int32
-	Str     int16
-	Int     int16
-	Dex     int16
-	Con     int16
-	Equip   [MaxEquip]Item
+	Slot         int
+	Name         string
+	Class        int
+	Level        int
+	Exp          int64
+	GuildID      uint16
+	Citizen      uint8
+	LastCity     int16
+	Coin         int32
+	Gold         int64
+	ScoreBonus   uint16
+	SpecialBonus uint16
+	SkillBonus   uint16
+	Special      [4]int16
+	MaxHp        int32
+	Hp           int32
+	MaxMp        int32
+	Mp           int32
+	Str          int16
+	Int          int16
+	Dex          int16
+	Con          int16
+	Equip        [MaxEquip]Item
 }
 
 // LoginOutcome is the result of an account-login attempt. On success it also
@@ -176,15 +182,15 @@ type CharacterState struct {
 // SavedItem is one positional inventory/equip slot in a CharacterSave. Slot is
 // the array index (positional meaning preserved); empty slots are omitted.
 type SavedItem struct {
-	Slot      int
-	Index     int16
-	Eff1      uint8
-	EffV1     uint8
-	Eff2      uint8
-	EffV2     uint8
-	Eff3      uint8
-	EffV3     uint8
-	ExpiresAt int64 // Unix-seconds expiry for timed items (0 = permanent)
+	Slot       int
+	Index      int16
+	Eff1       uint8
+	EffV1      uint8
+	Eff2       uint8
+	EffV2      uint8
+	Eff3       uint8
+	EffV3      uint8
+	ExpiresAt  int64 // Unix-seconds expiry for timed items (0 = permanent)
 	LeModifier uint8
 }
 
