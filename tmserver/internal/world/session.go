@@ -179,6 +179,7 @@ type Entity struct {
 	Level    int32 // CurrentScore.Level (drop/exp curves)
 	Exp      int64 // STRUCT_MOB.Exp: players accumulate it; for a mob it's the kill reward
 	Coin     int32 // carried gold
+	Gold     int64 // authoritative extended carried gold; Coin is the legacy wire mirror
 
 	// Mob AI (mobai.go; only meaningful for monsters). EnemyList is the legacy
 	// CMob.EnemyList[MAX_ENEMY=13]; Target is the currently selected entry

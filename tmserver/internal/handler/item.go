@@ -1173,7 +1173,7 @@ func (d *Dispatcher) useFrangoAssado(w *world.World, s *world.Session, e *world.
 
 // silverBarGold returns the gold credited by Vol 185 "Barra de Prata" items
 // (_MSG_UseItem.cpp, "Barra de Prata"). The 4011 path is issue #56's 1Bi bar.
-func silverBarGold(itemIdx int16) (int32, bool) {
+func silverBarGold(itemIdx int16) (int64, bool) {
 	switch itemIdx {
 	case 4026:
 		return 1_000_000, true
@@ -1192,24 +1192,35 @@ func silverBarGold(itemIdx int16) (int32, bool) {
 	}
 }
 
-// useSilverBar consumes a silver-bar item and credits its fixed gold value,
-// preserving the legacy 2G character-gold ceiling.
+const maxExtendedGold int64 = 999_999_999_999
+
+// useSilverBar credits the authoritative extended balance. Coin remains a
+// saturated legacy mirror until every economic client action has its own
+// extended packet.
 func (d *Dispatcher) useSilverBar(w *world.World, s *world.Session, e *world.Entity, src int) {
 	itemIdx := e.Carry[src].Index
 	gold, ok := silverBarGold(itemIdx)
 	if !ok {
 		return
 	}
-	if int64(e.Coin)+int64(gold) > maxCoin {
+	if e.Gold == 0 && e.Coin > 0 {
+		e.Gold = int64(e.Coin)
+	}
+	if e.Gold+gold > maxExtendedGold {
 		d.notify(w, s, NoticeCargoFull)
 		w.Send(s, protocol.MsgSendItem, protocol.EncodeSendItemBody(protocol.ItemPlaceCarry, src, itemToSel(e.Carry[src])))
 		return
 	}
-	e.Coin += gold
+	e.Gold += gold
+	if e.Gold > maxCoin {
+		e.Coin = maxCoin
+	} else {
+		e.Coin = int32(e.Gold)
+	}
 	e.Carry[src] = world.Item{}
 	w.Send(s, protocol.MsgSendItem, protocol.EncodeSendItemBody(protocol.ItemPlaceCarry, src, itemToSel(e.Carry[src])))
 	d.sendEtc(w, s, e)
-	d.log.Info("silver bar used", "conn", s.Conn, "item", itemIdx, "gold", gold, "coin", e.Coin)
+	d.log.Info("silver bar used", "conn", s.Conn, "item", itemIdx, "gold", gold, "balance", e.Gold)
 }
 
 // baseGemVariant maps the four base-change gems to the +10..+15 packed gem
@@ -1723,7 +1734,7 @@ func (d *Dispatcher) meetsEquipReq(e *world.Entity, it world.Item) bool {
 func equipVisual(e *world.Entity) ([16]uint16, [16]uint8) {
 	var v [16]uint16
 	var a [16]uint8
-	for i := range e.Equip {
+	for i := range v {
 		v[i], a[i] = protocol.VisualEquip(itemToSel(e.Equip[i]), i)
 	}
 	if value, _, ok := activeTransform(e); ok {
@@ -1750,8 +1761,20 @@ func (d *Dispatcher) sendEquipVisual(w *world.World, s *world.Session, e *world.
 // score, since equipment changes the character's attributes.
 func (d *Dispatcher) refreshEquip(w *world.World, s *world.Session, e *world.Entity) {
 	d.sendEquipVisual(w, s, e)
+	d.sendJewelry(w, s, e)
 	d.refreshScore(e) // fold the new gear's AC/attributes/HP/MP into CurrentScore
 	d.sendScore(w, s, e)
+}
+
+// sendJewelry synchronizes the two slots outside legacy STRUCT_MOB.Equip[16].
+// The 7.69 client receives necklace (slot 17) as Joias[1] and belt (slot 18)
+// as Joias[0].
+func (d *Dispatcher) sendJewelry(w *world.World, s *world.Session, e *world.Entity) {
+	if e == nil {
+		return
+	}
+	body := protocol.EncodeUpdateJoias(itemToSel(e.Equip[16]), itemToSel(e.Equip[17]))
+	w.SendTo(s, protocol.Header{Type: protocol.MsgUpdateJoias, ID: uint16(s.Conn)}, body)
 }
 
 // Item-effect type bytes (ItemEffect.h) summed into the CurrentScore.

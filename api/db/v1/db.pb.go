@@ -400,6 +400,7 @@ type CharacterSummary struct {
 	// omitted; tmServer falls back to the class BaseMob only when none are present.
 	Equip         []*Item `protobuf:"bytes,16,rep,name=equip,proto3" json:"equip,omitempty"`
 	SkillClass    int32   `protobuf:"varint,17,opt,name=skill_class,json=skillClass,proto3" json:"skill_class,omitempty"`
+	Gold          int64   `protobuf:"varint,18,opt,name=gold,proto3" json:"gold,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -549,6 +550,13 @@ func (x *CharacterSummary) GetEquip() []*Item {
 func (x *CharacterSummary) GetSkillClass() int32 {
 	if x != nil {
 		return x.SkillClass
+	}
+	return 0
+}
+
+func (x *CharacterSummary) GetGold() int64 {
+	if x != nil {
+		return x.Gold
 	}
 	return 0
 }
@@ -712,6 +720,7 @@ type Character struct {
 	// Skill class is independent from class (the body/visual class). It enables
 	// combinations such as a Huntress body using the TransKnight skill tree.
 	SkillClass    int32 `protobuf:"varint,51,opt,name=skill_class,json=skillClass,proto3" json:"skill_class,omitempty"`
+	Gold          int64 `protobuf:"varint,52,opt,name=gold,proto3" json:"gold,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1099,6 +1108,13 @@ func (x *Character) GetResistMagic() int32 {
 func (x *Character) GetSkillClass() int32 {
 	if x != nil {
 		return x.SkillClass
+	}
+	return 0
+}
+
+func (x *Character) GetGold() int64 {
+	if x != nil {
+		return x.Gold
 	}
 	return 0
 }
@@ -7449,7 +7465,7 @@ const file_api_db_v1_db_proto_rawDesc = "" +
 	"\tvip_until\x18\x05 \x01(\x03R\bvipUntil\"6\n" +
 	"\x15ListCharactersRequest\x12\x1d\n" +
 	"\n" +
-	"account_id\x18\x01 \x01(\x03R\taccountId\"\x81\x03\n" +
+	"account_id\x18\x01 \x01(\x03R\taccountId\"\x95\x03\n" +
 	"\x10CharacterSummary\x12\x12\n" +
 	"\x04slot\x18\x01 \x01(\x05R\x04slot\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x14\n" +
@@ -7469,7 +7485,8 @@ const file_api_db_v1_db_proto_rawDesc = "" +
 	"\x03con\x18\x0f \x01(\x05R\x03con\x12!\n" +
 	"\x05equip\x18\x10 \x03(\v2\v.db.v1.ItemR\x05equip\x12\x1f\n" +
 	"\vskill_class\x18\x11 \x01(\x05R\n" +
-	"skillClass\"Q\n" +
+	"skillClass\x12\x12\n" +
+	"\x04gold\x18\x12 \x01(\x03R\x04gold\"Q\n" +
 	"\x16ListCharactersResponse\x127\n" +
 	"\n" +
 	"characters\x18\x01 \x03(\v2\x17.db.v1.CharacterSummaryR\n" +
@@ -7477,7 +7494,7 @@ const file_api_db_v1_db_proto_rawDesc = "" +
 	"\x14LoadCharacterRequest\x12\x1d\n" +
 	"\n" +
 	"account_id\x18\x01 \x01(\x03R\taccountId\x12\x12\n" +
-	"\x04slot\x18\x02 \x01(\x05R\x04slot\"\x92\v\n" +
+	"\x04slot\x18\x02 \x01(\x05R\x04slot\"\xa6\v\n" +
 	"\tCharacter\x12\x12\n" +
 	"\x04slot\x18\x01 \x01(\x05R\x04slot\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x14\n" +
@@ -7536,7 +7553,8 @@ const file_api_db_v1_db_proto_rawDesc = "" +
 	"\x0eresist_thunder\x181 \x01(\x05R\rresistThunder\x12!\n" +
 	"\fresist_magic\x182 \x01(\x05R\vresistMagic\x12\x1f\n" +
 	"\vskill_class\x183 \x01(\x05R\n" +
-	"skillClass\"\xcd\x01\n" +
+	"skillClass\x12\x12\n" +
+	"\x04gold\x184 \x01(\x03R\x04gold\"\xcd\x01\n" +
 	"\x04Item\x12\x12\n" +
 	"\x04slot\x18\x01 \x01(\x05R\x04slot\x12\x14\n" +
 	"\x05index\x18\x02 \x01(\x05R\x05index\x12\x12\n" +

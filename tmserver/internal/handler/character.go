@@ -316,7 +316,7 @@ func (d *Dispatcher) completeCharacterLogin(w *world.World, s *world.Session, st
 		// Critical is a save-side cache only: refreshScore below re-derives it from the
 		// equipment (Basedef.cpp:3209), so the stored value never survives login.
 		e.Damage, e.AC, e.Master, e.Critical, e.Resist = st.Damage, st.AC, st.Master, st.Critical, st.Resist
-		e.Level, e.Coin, e.Exp = int32(st.Level), st.Coin, st.Exp
+		e.Level, e.Coin, e.Gold, e.Exp = int32(st.Level), st.Coin, st.Gold, st.Exp
 		e.Clan, e.Guild, e.GuildLevel, e.Citizen, e.ClassMaster, e.Soul = st.Clan, st.GuildID, st.GuildLevel, st.Citizen, st.ClassMaster, st.Soul
 		e.Fame = st.Fame
 		// Older rows created before ClassMaster was persisted may still carry 0.

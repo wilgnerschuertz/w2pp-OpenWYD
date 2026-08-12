@@ -168,6 +168,7 @@ func (s *Server) ListCharacters(ctx context.Context, req *dbv1.ListCharactersReq
 			Exp:        ch.Exp,
 			GuildId:    uint32(ch.GuildID),
 			Coin:       ch.Coin,
+			Gold:       ch.Gold,
 			MaxHp:      ch.MaxHp,
 			Hp:         ch.Hp,
 			MaxMp:      ch.MaxMp,

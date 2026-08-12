@@ -23,14 +23,15 @@ import (
 // Capacity limits (Basedef.h via domain-model.md §6). The index space is shared:
 // pMob[0..MaxUser) are players, pMob[MaxUser..MaxMob) are mobs/NPCs.
 const (
-	MaxUser        = 1000
-	MaxMob         = 25000
-	MaxItem        = 5000 // ground items (pItem[])
-	MaxCarry       = 64   // inventory slots per entity (MAX_CARRY)
-	MaxEquip       = 16   // equipment slots (MAX_EQUIP)
-	MaxCargo       = 128  // account-shared warehouse slots (MAX_CARGO)
-	MaxAutoTrade   = 12   // personal-shop item slots (MAX_AUTOTRADE, issue #115)
-	MaxParty       = 12   // party members (MAX_PARTY)
+	MaxUser  = 1000
+	MaxMob   = 25000
+	MaxItem  = 5000 // ground items (pItem[])
+	MaxCarry = 64   // inventory slots per entity (MAX_CARRY)
+	// The 7.69 client keeps 16 legacy slots plus necklace (17) and belt (18).
+	MaxEquip       = 18
+	MaxCargo       = 128 // account-shared warehouse slots (MAX_CARGO)
+	MaxAutoTrade   = 12  // personal-shop item slots (MAX_AUTOTRADE, issue #115)
+	MaxParty       = 12  // party members (MAX_PARTY)
 	DefaultGridDim = 4096
 
 	// KefraBossGenIndex is KEFRA_BOSS (Basedef.h:475), the NPCGener block with
@@ -363,7 +364,7 @@ func (w *World) characterSave(s *Session) CharacterSave {
 	cs.TerraMistica = e.TerraMistica
 	cs.LastCity = e.LastCity
 	cs.SaveX, cs.SaveY = e.SaveX, e.SaveY
-	cs.Level, cs.Exp, cs.Coin = e.Level, e.Exp, e.Coin
+	cs.Level, cs.Exp, cs.Coin, cs.Gold = e.Level, e.Exp, e.Coin, e.Gold
 	cs.Str, cs.Int, cs.Dex, cs.Con = e.Str, e.Int, e.Dex, e.Con
 	cs.AC, cs.Damage, cs.Critical, cs.Resist = e.AC, e.Damage, e.Critical, e.Resist
 	cs.HP, cs.MaxHP = e.HP, e.MaxHP

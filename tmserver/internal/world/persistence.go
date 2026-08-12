@@ -46,6 +46,7 @@ type CharSummary struct {
 	Exp     int64
 	GuildID uint16
 	Coin    int32
+	Gold    int64
 	MaxHp   int32
 	Hp      int32
 	MaxMp   int32
@@ -125,6 +126,7 @@ type CharacterState struct {
 	Critical     uint8
 	Resist       [4]int16
 	Coin         int32
+	Gold         int64
 	Clan         uint8
 	GuildID      uint16
 	GuildLevel   uint8
@@ -204,6 +206,7 @@ type CharacterSave struct {
 	Level      int32
 	Exp        int64
 	Coin       int32
+	Gold       int64
 	Str        int16
 	Int        int16
 	Dex        int16

@@ -131,6 +131,7 @@ message CharacterSummary {
   // omitted; tmServer falls back to the class BaseMob only when none are present.
   repeated Item equip = 16;
   int32 skill_class = 17;
+  int64 gold = 18;
 }
 
 message ListCharactersResponse { repeated CharacterSummary characters = 1; }
@@ -205,6 +206,7 @@ message Character {
   // Skill class is independent from class (the body/visual class). It enables
   // combinations such as a Huntress body using the TransKnight skill tree.
   int32 skill_class = 51;
+  int64 gold = 52;
 }
 
 message Item {
