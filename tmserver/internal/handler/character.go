@@ -205,7 +205,22 @@ func (d *Dispatcher) characterLogin(w *world.World, s *world.Session, _ protocol
 			return func(w *world.World, s *world.Session) { d.billingDenied(w, s) }
 		}
 		st, err := p.LoadCharacter(context.Background(), accID, slot)
-		return func(w *world.World, s *world.Session) { d.completeCharacterLogin(w, s, st, err) }
+		if err != nil {
+			return func(w *world.World, s *world.Session) { d.completeCharacterLogin(w, s, st, world.QuestRuntime{}, err) }
+		}
+		runtime, runtimeErr := p.LoadQuestRuntime(context.Background(), accID, slot)
+		if runtimeErr != nil {
+			// A quest-runtime read failure must never manufacture admission. The
+			// character can still safely enter its normal city spawn.
+			runtime = world.QuestRuntime{}
+		}
+		if runtime.ExpiresAtUnix != 0 && runtime.ExpiresAtUnix <= d.now().Unix() {
+			// Cleanup happens before the player is injected, so an expired row
+			// cannot be revived by reconnecting during a busy world tick.
+			_ = p.ClearQuestRuntime(context.Background(), accID, slot)
+			runtime = world.QuestRuntime{}
+		}
+		return func(w *world.World, s *world.Session) { d.completeCharacterLogin(w, s, st, runtime, err) }
 	})
 }
 
@@ -224,7 +239,7 @@ func (d *Dispatcher) billingFailed(w *world.World, s *world.Session, err error) 
 	d.notify(w, s, NoticeDBError)
 }
 
-func (d *Dispatcher) completeCharacterLogin(w *world.World, s *world.Session, st world.CharacterState, err error) {
+func (d *Dispatcher) completeCharacterLogin(w *world.World, s *world.Session, st world.CharacterState, runtime world.QuestRuntime, err error) {
 	if err != nil {
 		d.log.Error("load character failed", "conn", s.Conn, "slot", s.Slot, "err", err)
 		s.Mode = world.UserSelChar
@@ -233,7 +248,7 @@ func (d *Dispatcher) completeCharacterLogin(w *world.World, s *world.Session, st
 	}
 	// Drop any timed items (e.g. an expired 30-day Perzen mount) before injecting
 	// the character — the expiry is enforced here on load.
-	now := time.Now().Unix()
+	now := d.now().Unix()
 	dropExpired(st.Equip[:], now)
 	dropExpired(st.Carry[:], now)
 	grantUniversalWandererBags(&st.Carry)
@@ -288,6 +303,24 @@ func (d *Dispatcher) completeCharacterLogin(w *world.World, s *world.Session, st
 		loginX, loginY = trainingFieldExitX, trainingFieldExitY
 		st.LastCity = 0
 	}
+	questStep, resumeQuest := quest256StepForRuntimeKey(runtime.QuestKey)
+	if resumeQuest {
+		// The runtime was validated off-loop. Re-enter the matching arena only
+		// for the same level band; otherwise discard it and use the city spawn.
+		if runtime.ExpiresAtUnix <= now || int32(st.Level) < questStep.minLevel || int32(st.Level) >= questStep.maxLevel {
+			resumeQuest = false
+			runtime = world.QuestRuntime{}
+			p := w.Persistence()
+			accountID, slot := s.AccountID, s.Slot
+			w.Go(s, func() func(*world.World, *world.Session) {
+				_ = p.ClearQuestRuntime(context.Background(), accountID, slot)
+				return nil
+			})
+		} else {
+			loginX = questStep.x + int16(w.Rand().Intn(5)-3)
+			loginY = questStep.y + int16(w.Rand().Intn(5)-3)
+		}
+	}
 	s.LoginSpawnX, s.LoginSpawnY = loginX, loginY
 	s.LoginTick = w.Now()
 	s.LoggedFirstAction = false
@@ -306,6 +339,14 @@ func (d *Dispatcher) completeCharacterLogin(w *world.World, s *world.Session, st
 			e.SkillClass = e.Class
 		}
 		e.LastCity = st.LastCity
+		// Entity instances are per TCP connection and survive character switches;
+		// never leak a prior character's quest pass into this login.
+		e.QuestFlag, e.QuestKey, e.QuestExpiresAt = 0, "", 0
+		if resumeQuest {
+			e.QuestFlag = questStep.flag
+			e.QuestKey = runtime.QuestKey
+			e.QuestExpiresAt = runtime.ExpiresAtUnix
+		}
 		e.SaveX, e.SaveY = st.SaveX, st.SaveY
 		// Register the player in the spatial grid, not just the entity fields —
 		// mob aggro (FindEnemyFromView) and the view reconciliation scan the
@@ -412,7 +453,7 @@ func (d *Dispatcher) completeCharacterLogin(w *world.World, s *world.Session, st
 	// → correct class model and no client crash); patch name + position.
 	if tmpl, ok := d.baseMobs[st.Class]; ok && len(tmpl) == content.BaseMobSize {
 		var equip [16]protocol.SelItem
-		for i := range st.Equip {
+		for i := range equip {
 			equip[i] = itemToSel(st.Equip[i])
 		}
 		var carry [64]protocol.SelItem
@@ -427,11 +468,16 @@ func (d *Dispatcher) completeCharacterLogin(w *world.World, s *world.Session, st
 		body := protocol.EncodeCNFCharacterLoginRaw(tmpl, st.Name, st.Coin, st.Exp, equip, carry, loginX, loginY, saveX, saveY, s.Slot, s.Conn, uint16(d.currentWeather()), shortSkill, skill, loginPKPoint)
 		d.logCNFCharacterLogin("template", s, st, loginX, loginY, body)
 		w.SendTo(s, protocol.Header{Type: protocol.MsgCNFCharacterLogin, ID: protocol.IDScene}, body)
+		if resumeQuest && questStep.flag == quest256Steps[coveiroQuestStep].flag {
+			d.startCoveiroTimer(w, s)
+		}
+		d.sendJewelry(w, s, w.Entity(s.Conn))
 		d.enterWorldView(w, s)
 		if e := w.Entity(s.Conn); e != nil {
 			d.refreshBabyMountSummon(w, s, e)
 		}
 		d.sendLoginAffects(w, s)
+		d.sendEtc(w, s, w.Entity(s.Conn))
 		return
 	}
 	d.log.Info("char login: sending CNFCharacterLogin (fallback, no template)",
@@ -474,12 +520,17 @@ func (d *Dispatcher) completeCharacterLogin(w *world.World, s *world.Session, st
 	body := protocol.EncodeCNFCharacterLoginBody(s.Slot, s.Conn, uint16(d.currentWeather()), loginX, loginY, m, shortSkill)
 	d.logCNFCharacterLogin("fallback", s, st, loginX, loginY, body)
 	w.SendTo(s, protocol.Header{Type: protocol.MsgCNFCharacterLogin, ID: protocol.IDScene}, body)
+	if resumeQuest && questStep.flag == quest256Steps[coveiroQuestStep].flag {
+		d.startCoveiroTimer(w, s)
+	}
+	d.sendJewelry(w, s, w.Entity(s.Conn))
 	d.enterWorldView(w, s)
 	if e := w.Entity(s.Conn); e != nil {
 		d.syncPartyRoster(w, e)
 		d.refreshBabyMountSummon(w, s, e)
 	}
 	d.sendLoginAffects(w, s)
+	d.sendEtc(w, s, w.Entity(s.Conn))
 }
 
 func (d *Dispatcher) logCNFCharacterLogin(path string, s *world.Session, st world.CharacterState, spawnX, spawnY int16, body []byte) {

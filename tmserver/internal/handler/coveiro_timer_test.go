@@ -51,3 +51,15 @@ func TestQuest256ExpiryCapsEveryAdmissionAtFifteenMinutes(t *testing.T) {
 		t.Fatalf("coveiro expiry = %v, want %v", got, want)
 	}
 }
+
+func TestQuest256RuntimeKeyRoundTrip(t *testing.T) {
+	for _, step := range quest256Steps {
+		got, ok := quest256StepForRuntimeKey(quest256RuntimeKey(step))
+		if !ok || got.flag != step.flag {
+			t.Fatalf("runtime key for quest %d did not resolve", step.flag)
+		}
+	}
+	if _, ok := quest256StepForRuntimeKey("quest256-99"); ok {
+		t.Fatal("unknown runtime key was accepted")
+	}
+}

@@ -786,6 +786,15 @@ func quest256RuntimeKey(step quest256Step) string {
 	return fmt.Sprintf("quest256-%d", step.flag)
 }
 
+func quest256StepForRuntimeKey(key string) (quest256Step, bool) {
+	for _, step := range quest256Steps {
+		if key == quest256RuntimeKey(step) {
+			return step, true
+		}
+	}
+	return quest256Step{}, false
+}
+
 func quest256ExpiresAt(step quest256Step, now time.Time) time.Time {
 	if step.flag == quest256Steps[coveiroQuestStep].flag {
 		return now.Add(time.Duration(coveiroSecondsRemaining(now)) * time.Second)

@@ -159,6 +159,7 @@ func (d *Dispatcher) guardQuest256Areas(w *world.World) {
 		}
 		for _, step := range quest256Steps {
 			if step.area.contains(e.X, e.Y) && e.QuestFlag != step.flag {
+				d.clearQuestRuntime(w, s, e)
 				d.recall(w, s, e)
 				return
 			}
