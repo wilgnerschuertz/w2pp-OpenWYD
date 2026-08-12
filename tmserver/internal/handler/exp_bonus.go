@@ -29,6 +29,34 @@ func (d *Dispatcher) equipExpBonus(e *world.Entity) int32 {
 	return bonus
 }
 
+// equipDropBonus is the passive Drop bonus of the Diamond base gem.  Like the
+// existing Coral EXP bonus, every eligible equipped gem contributes two percent
+// and the result is evaluated by the server at the moment a configured rule is
+// rolled.  It never trusts a client-side tooltip or drop packet.
+func equipDropBonus(e *world.Entity) int32 {
+	if e == nil {
+		return 0
+	}
+	var bonus int32
+	for _, it := range e.Equip {
+		if itemGem(it) == 0 {
+			bonus += 2
+		}
+	}
+	return bonus
+}
+
+func modifiedDropChanceBPS(base int32, bonusPct int32) int32 {
+	if base == 0 || bonusPct <= 0 {
+		return base
+	}
+	chance := int64(base) * int64(100+bonusPct) / 100
+	if chance > 10_000 {
+		chance = 10_000
+	}
+	return int32(chance)
+}
+
 func fairyExpBonus(idx int16) int32 {
 	switch idx {
 	case 3900:

@@ -40,6 +40,18 @@ func TestEquipGemSapphireExpBonus(t *testing.T) {
 	}
 }
 
+func TestDiamondGemDropBonus(t *testing.T) {
+	e := &world.Entity{}
+	e.Equip[1] = world.Item{Index: 100, Effects: [3]world.Effect{{Effect: efSanc, Value: 230}}}
+	e.Equip[2] = world.Item{Index: 101, Effects: [3]world.Effect{{Effect: efSanc, Value: 234}}}
+	if got := equipDropBonus(e); got != 4 {
+		t.Fatalf("diamond drop bonus = %d, want 4", got)
+	}
+	if got := modifiedDropChanceBPS(1_500, equipDropBonus(e)); got != 1_560 {
+		t.Fatalf("modified chance = %d, want 1560", got)
+	}
+}
+
 func TestExpBonusCombined(t *testing.T) {
 	d := New(Config{ItemGrades: map[int]int{900: 7}})
 	e := &world.Entity{}

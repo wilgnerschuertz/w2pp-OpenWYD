@@ -95,8 +95,10 @@ func (d *Dispatcher) mobKilled(w *world.World, killer, mob *world.Entity) {
 	// Each published rule is an independent server-authoritative roll. An empty
 	// rule list deliberately means no item drop until an administrator registers
 	// one in mob_drop_rule.
+	dropBonus := equipDropBonus(reward)
 	for _, rule := range mob.DropRules {
-		if rule.ChanceBPS > 0 && w.Rand().Intn(10_000) < int(rule.ChanceBPS) {
+		chance := modifiedDropChanceBPS(rule.ChanceBPS, dropBonus)
+		if chance > 0 && w.Rand().Intn(10_000) < int(chance) {
 			d.deliverMobDrop(w, ks, reward, rule.Item, mob.Name)
 		}
 	}
