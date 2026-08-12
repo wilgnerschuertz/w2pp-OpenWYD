@@ -35,8 +35,9 @@ func isCoveiroCloseMinute(now time.Time) bool {
 }
 
 func (d *Dispatcher) startCoveiroTimer(w *world.World, s *world.Session) {
-	// SendClientSignalParm uses ESCENE_FIELD (30000) for StartTime. Its value is
-	// in half-second client ticks: legacy Water Scroll rooms send seconds * 2.
+	// MSG_StartTime's Parm is seconds. The maintained WYD.exe decrements it
+	// directly in TMFieldScene::OnPacketStartTime; sending half-second ticks made
+	// the 15-minute Coveiro window render as 30:00 on screen.
 	seconds := coveiroSecondsRemaining(d.now())
 	if e := w.Entity(s.Conn); e != nil && e.QuestExpiresAt > 0 {
 		remaining := e.QuestExpiresAt - d.now().Unix()
@@ -46,7 +47,7 @@ func (d *Dispatcher) startCoveiroTimer(w *world.World, s *world.Session) {
 		seconds = int32(remaining)
 	}
 	w.SendTo(s, protocol.Header{Type: protocol.MsgStartTime, ID: protocol.IDScene},
-		protocol.EncodeStandardParm(seconds*2))
+		protocol.EncodeStandardParm(seconds))
 }
 
 // tickCoveiroTimer closes the arena once per configured wall-clock minute. The
