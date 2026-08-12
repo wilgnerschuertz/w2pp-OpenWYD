@@ -50,6 +50,21 @@ As coordenadas abaixo são os centros das regiões definidas em
 | Big Cubo | `1337,1479` |
 | Nova Guerra Noatun | `1020,1471` |
 
+## Mapas especiais
+
+- Duelo 1×1: área `142,4007` até `195,4082`.
+- Spawn do desafiante: `147,4044`.
+- Spawn do oponente: `189,4044`.
+- Saída do duelo: `2572,1752`.
+- Pistas `+0` a `+6`: ficam dentro da área ampla `3330,1025` até
+  `3602,1659`, composta pelos campos `Field2608` até `Field2711`.
+- Pontos conhecidos da Pista: `3358,1582` (Pista +2) e `3390,1439`
+  (Amon da Pista +2).
+
+Os mapas de Pista são um conjunto de salas dentro da mesma região de campos,
+não sete arquivos `Field` isolados. Os graus `+0` a `+6` são diferenciados
+principalmente pela geometria/rotas e pelos geradores de monstros.
+
 ## Observação
 
 Algumas regiões aparecem mais de uma vez no arquivo por terem áreas contíguas
