@@ -104,6 +104,13 @@ func applyMp(s *world.Session, e *world.Entity) bool {
 func (d *Dispatcher) sendSetHpMp(w *world.World, s *world.Session, e *world.Entity) {
 	setReqHp(s, e)
 	setReqMp(s, e)
+	d.log.Info("set hp/mp",
+		"conn", s.Conn,
+		"entity", e.ID,
+		"hp", e.HP,
+		"mp", e.MP,
+		"req_hp", s.ReqHp,
+		"req_mp", s.ReqMp)
 	w.SendTo(s, protocol.Header{Type: protocol.MsgSetHpMp, ID: uint16(s.Conn)},
 		protocol.EncodeSetHpMp(e.HP, e.MP, s.ReqHp, s.ReqMp))
 }
