@@ -1437,6 +1437,102 @@ func (x *SaveCharacterResponse) GetOk() bool {
 	return false
 }
 
+type CommitSnapshotsRequest struct {
+	state         protoimpl.MessageState  `protogen:"open.v1"`
+	Characters    []*SaveCharacterRequest `protobuf:"bytes,1,rep,name=characters,proto3" json:"characters,omitempty"`
+	Cargoes       []*SaveCargoRequest     `protobuf:"bytes,2,rep,name=cargoes,proto3" json:"cargoes,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CommitSnapshotsRequest) Reset() {
+	*x = CommitSnapshotsRequest{}
+	mi := &file_api_db_v1_db_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CommitSnapshotsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CommitSnapshotsRequest) ProtoMessage() {}
+
+func (x *CommitSnapshotsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_api_db_v1_db_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CommitSnapshotsRequest.ProtoReflect.Descriptor instead.
+func (*CommitSnapshotsRequest) Descriptor() ([]byte, []int) {
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *CommitSnapshotsRequest) GetCharacters() []*SaveCharacterRequest {
+	if x != nil {
+		return x.Characters
+	}
+	return nil
+}
+
+func (x *CommitSnapshotsRequest) GetCargoes() []*SaveCargoRequest {
+	if x != nil {
+		return x.Cargoes
+	}
+	return nil
+}
+
+type CommitSnapshotsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Ok            bool                   `protobuf:"varint,1,opt,name=ok,proto3" json:"ok,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CommitSnapshotsResponse) Reset() {
+	*x = CommitSnapshotsResponse{}
+	mi := &file_api_db_v1_db_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CommitSnapshotsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CommitSnapshotsResponse) ProtoMessage() {}
+
+func (x *CommitSnapshotsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_api_db_v1_db_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CommitSnapshotsResponse.ProtoReflect.Descriptor instead.
+func (*CommitSnapshotsResponse) Descriptor() ([]byte, []int) {
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *CommitSnapshotsResponse) GetOk() bool {
+	if x != nil {
+		return x.Ok
+	}
+	return false
+}
+
 type CreateCharacterRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	AccountId     int64                  `protobuf:"varint,1,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
@@ -1449,7 +1545,7 @@ type CreateCharacterRequest struct {
 
 func (x *CreateCharacterRequest) Reset() {
 	*x = CreateCharacterRequest{}
-	mi := &file_api_db_v1_db_proto_msgTypes[12]
+	mi := &file_api_db_v1_db_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1461,7 +1557,7 @@ func (x *CreateCharacterRequest) String() string {
 func (*CreateCharacterRequest) ProtoMessage() {}
 
 func (x *CreateCharacterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[12]
+	mi := &file_api_db_v1_db_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1474,7 +1570,7 @@ func (x *CreateCharacterRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateCharacterRequest.ProtoReflect.Descriptor instead.
 func (*CreateCharacterRequest) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{12}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *CreateCharacterRequest) GetAccountId() int64 {
@@ -1515,7 +1611,7 @@ type CreateCharacterResponse struct {
 
 func (x *CreateCharacterResponse) Reset() {
 	*x = CreateCharacterResponse{}
-	mi := &file_api_db_v1_db_proto_msgTypes[13]
+	mi := &file_api_db_v1_db_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1527,7 +1623,7 @@ func (x *CreateCharacterResponse) String() string {
 func (*CreateCharacterResponse) ProtoMessage() {}
 
 func (x *CreateCharacterResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[13]
+	mi := &file_api_db_v1_db_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1540,7 +1636,7 @@ func (x *CreateCharacterResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateCharacterResponse.ProtoReflect.Descriptor instead.
 func (*CreateCharacterResponse) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{13}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *CreateCharacterResponse) GetOk() bool {
@@ -1570,7 +1666,7 @@ type CreateArchCharacterRequest struct {
 
 func (x *CreateArchCharacterRequest) Reset() {
 	*x = CreateArchCharacterRequest{}
-	mi := &file_api_db_v1_db_proto_msgTypes[14]
+	mi := &file_api_db_v1_db_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1582,7 +1678,7 @@ func (x *CreateArchCharacterRequest) String() string {
 func (*CreateArchCharacterRequest) ProtoMessage() {}
 
 func (x *CreateArchCharacterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[14]
+	mi := &file_api_db_v1_db_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1595,7 +1691,7 @@ func (x *CreateArchCharacterRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateArchCharacterRequest.ProtoReflect.Descriptor instead.
 func (*CreateArchCharacterRequest) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{14}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *CreateArchCharacterRequest) GetAccountId() int64 {
@@ -1644,7 +1740,7 @@ type CreateArchCharacterResponse struct {
 
 func (x *CreateArchCharacterResponse) Reset() {
 	*x = CreateArchCharacterResponse{}
-	mi := &file_api_db_v1_db_proto_msgTypes[15]
+	mi := &file_api_db_v1_db_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1656,7 +1752,7 @@ func (x *CreateArchCharacterResponse) String() string {
 func (*CreateArchCharacterResponse) ProtoMessage() {}
 
 func (x *CreateArchCharacterResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[15]
+	mi := &file_api_db_v1_db_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1669,7 +1765,7 @@ func (x *CreateArchCharacterResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateArchCharacterResponse.ProtoReflect.Descriptor instead.
 func (*CreateArchCharacterResponse) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{15}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *CreateArchCharacterResponse) GetOk() bool {
@@ -1704,7 +1800,7 @@ type DeleteCharacterRequest struct {
 
 func (x *DeleteCharacterRequest) Reset() {
 	*x = DeleteCharacterRequest{}
-	mi := &file_api_db_v1_db_proto_msgTypes[16]
+	mi := &file_api_db_v1_db_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1716,7 +1812,7 @@ func (x *DeleteCharacterRequest) String() string {
 func (*DeleteCharacterRequest) ProtoMessage() {}
 
 func (x *DeleteCharacterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[16]
+	mi := &file_api_db_v1_db_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1729,7 +1825,7 @@ func (x *DeleteCharacterRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteCharacterRequest.ProtoReflect.Descriptor instead.
 func (*DeleteCharacterRequest) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{16}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *DeleteCharacterRequest) GetAccountId() int64 {
@@ -1762,7 +1858,7 @@ type DeleteCharacterResponse struct {
 
 func (x *DeleteCharacterResponse) Reset() {
 	*x = DeleteCharacterResponse{}
-	mi := &file_api_db_v1_db_proto_msgTypes[17]
+	mi := &file_api_db_v1_db_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1774,7 +1870,7 @@ func (x *DeleteCharacterResponse) String() string {
 func (*DeleteCharacterResponse) ProtoMessage() {}
 
 func (x *DeleteCharacterResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[17]
+	mi := &file_api_db_v1_db_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1787,7 +1883,7 @@ func (x *DeleteCharacterResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteCharacterResponse.ProtoReflect.Descriptor instead.
 func (*DeleteCharacterResponse) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{17}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *DeleteCharacterResponse) GetOk() bool {
@@ -1807,7 +1903,7 @@ type SetPinRequest struct {
 
 func (x *SetPinRequest) Reset() {
 	*x = SetPinRequest{}
-	mi := &file_api_db_v1_db_proto_msgTypes[18]
+	mi := &file_api_db_v1_db_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1819,7 +1915,7 @@ func (x *SetPinRequest) String() string {
 func (*SetPinRequest) ProtoMessage() {}
 
 func (x *SetPinRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[18]
+	mi := &file_api_db_v1_db_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1832,7 +1928,7 @@ func (x *SetPinRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetPinRequest.ProtoReflect.Descriptor instead.
 func (*SetPinRequest) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{18}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *SetPinRequest) GetAccountId() int64 {
@@ -1858,7 +1954,7 @@ type SetPinResponse struct {
 
 func (x *SetPinResponse) Reset() {
 	*x = SetPinResponse{}
-	mi := &file_api_db_v1_db_proto_msgTypes[19]
+	mi := &file_api_db_v1_db_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1870,7 +1966,7 @@ func (x *SetPinResponse) String() string {
 func (*SetPinResponse) ProtoMessage() {}
 
 func (x *SetPinResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[19]
+	mi := &file_api_db_v1_db_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1883,7 +1979,7 @@ func (x *SetPinResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetPinResponse.ProtoReflect.Descriptor instead.
 func (*SetPinResponse) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{19}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *SetPinResponse) GetOk() bool {
@@ -1903,7 +1999,7 @@ type VerifyPinRequest struct {
 
 func (x *VerifyPinRequest) Reset() {
 	*x = VerifyPinRequest{}
-	mi := &file_api_db_v1_db_proto_msgTypes[20]
+	mi := &file_api_db_v1_db_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1915,7 +2011,7 @@ func (x *VerifyPinRequest) String() string {
 func (*VerifyPinRequest) ProtoMessage() {}
 
 func (x *VerifyPinRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[20]
+	mi := &file_api_db_v1_db_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1928,7 +2024,7 @@ func (x *VerifyPinRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VerifyPinRequest.ProtoReflect.Descriptor instead.
 func (*VerifyPinRequest) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{20}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *VerifyPinRequest) GetAccountId() int64 {
@@ -1954,7 +2050,7 @@ type VerifyPinResponse struct {
 
 func (x *VerifyPinResponse) Reset() {
 	*x = VerifyPinResponse{}
-	mi := &file_api_db_v1_db_proto_msgTypes[21]
+	mi := &file_api_db_v1_db_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1966,7 +2062,7 @@ func (x *VerifyPinResponse) String() string {
 func (*VerifyPinResponse) ProtoMessage() {}
 
 func (x *VerifyPinResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[21]
+	mi := &file_api_db_v1_db_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1979,7 +2075,7 @@ func (x *VerifyPinResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VerifyPinResponse.ProtoReflect.Descriptor instead.
 func (*VerifyPinResponse) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{21}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *VerifyPinResponse) GetResult() PinResult {
@@ -2001,7 +2097,7 @@ type LoadCargoRequest struct {
 
 func (x *LoadCargoRequest) Reset() {
 	*x = LoadCargoRequest{}
-	mi := &file_api_db_v1_db_proto_msgTypes[22]
+	mi := &file_api_db_v1_db_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2013,7 +2109,7 @@ func (x *LoadCargoRequest) String() string {
 func (*LoadCargoRequest) ProtoMessage() {}
 
 func (x *LoadCargoRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[22]
+	mi := &file_api_db_v1_db_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2026,7 +2122,7 @@ func (x *LoadCargoRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LoadCargoRequest.ProtoReflect.Descriptor instead.
 func (*LoadCargoRequest) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{22}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *LoadCargoRequest) GetAccountId() int64 {
@@ -2048,7 +2144,7 @@ type LoadCargoResponse struct {
 
 func (x *LoadCargoResponse) Reset() {
 	*x = LoadCargoResponse{}
-	mi := &file_api_db_v1_db_proto_msgTypes[23]
+	mi := &file_api_db_v1_db_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2060,7 +2156,7 @@ func (x *LoadCargoResponse) String() string {
 func (*LoadCargoResponse) ProtoMessage() {}
 
 func (x *LoadCargoResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[23]
+	mi := &file_api_db_v1_db_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2073,7 +2169,7 @@ func (x *LoadCargoResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LoadCargoResponse.ProtoReflect.Descriptor instead.
 func (*LoadCargoResponse) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{23}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *LoadCargoResponse) GetCargoCoin() int32 {
@@ -2110,7 +2206,7 @@ type SaveCargoRequest struct {
 
 func (x *SaveCargoRequest) Reset() {
 	*x = SaveCargoRequest{}
-	mi := &file_api_db_v1_db_proto_msgTypes[24]
+	mi := &file_api_db_v1_db_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2122,7 +2218,7 @@ func (x *SaveCargoRequest) String() string {
 func (*SaveCargoRequest) ProtoMessage() {}
 
 func (x *SaveCargoRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[24]
+	mi := &file_api_db_v1_db_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2135,7 +2231,7 @@ func (x *SaveCargoRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveCargoRequest.ProtoReflect.Descriptor instead.
 func (*SaveCargoRequest) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{24}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *SaveCargoRequest) GetAccountId() int64 {
@@ -2175,7 +2271,7 @@ type SaveCargoResponse struct {
 
 func (x *SaveCargoResponse) Reset() {
 	*x = SaveCargoResponse{}
-	mi := &file_api_db_v1_db_proto_msgTypes[25]
+	mi := &file_api_db_v1_db_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2187,7 +2283,7 @@ func (x *SaveCargoResponse) String() string {
 func (*SaveCargoResponse) ProtoMessage() {}
 
 func (x *SaveCargoResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[25]
+	mi := &file_api_db_v1_db_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2200,7 +2296,7 @@ func (x *SaveCargoResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveCargoResponse.ProtoReflect.Descriptor instead.
 func (*SaveCargoResponse) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{25}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *SaveCargoResponse) GetOk() bool {
@@ -2223,7 +2319,7 @@ type Delivery struct {
 
 func (x *Delivery) Reset() {
 	*x = Delivery{}
-	mi := &file_api_db_v1_db_proto_msgTypes[26]
+	mi := &file_api_db_v1_db_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2235,7 +2331,7 @@ func (x *Delivery) String() string {
 func (*Delivery) ProtoMessage() {}
 
 func (x *Delivery) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[26]
+	mi := &file_api_db_v1_db_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2248,7 +2344,7 @@ func (x *Delivery) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Delivery.ProtoReflect.Descriptor instead.
 func (*Delivery) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{26}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *Delivery) GetId() int64 {
@@ -2274,7 +2370,7 @@ type ListPendingDeliveriesRequest struct {
 
 func (x *ListPendingDeliveriesRequest) Reset() {
 	*x = ListPendingDeliveriesRequest{}
-	mi := &file_api_db_v1_db_proto_msgTypes[27]
+	mi := &file_api_db_v1_db_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2286,7 +2382,7 @@ func (x *ListPendingDeliveriesRequest) String() string {
 func (*ListPendingDeliveriesRequest) ProtoMessage() {}
 
 func (x *ListPendingDeliveriesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[27]
+	mi := &file_api_db_v1_db_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2299,7 +2395,7 @@ func (x *ListPendingDeliveriesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPendingDeliveriesRequest.ProtoReflect.Descriptor instead.
 func (*ListPendingDeliveriesRequest) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{27}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *ListPendingDeliveriesRequest) GetAccountId() int64 {
@@ -2318,7 +2414,7 @@ type ListPendingDeliveriesResponse struct {
 
 func (x *ListPendingDeliveriesResponse) Reset() {
 	*x = ListPendingDeliveriesResponse{}
-	mi := &file_api_db_v1_db_proto_msgTypes[28]
+	mi := &file_api_db_v1_db_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2330,7 +2426,7 @@ func (x *ListPendingDeliveriesResponse) String() string {
 func (*ListPendingDeliveriesResponse) ProtoMessage() {}
 
 func (x *ListPendingDeliveriesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[28]
+	mi := &file_api_db_v1_db_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2343,7 +2439,7 @@ func (x *ListPendingDeliveriesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPendingDeliveriesResponse.ProtoReflect.Descriptor instead.
 func (*ListPendingDeliveriesResponse) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{28}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *ListPendingDeliveriesResponse) GetDeliveries() []*Delivery {
@@ -2367,7 +2463,7 @@ type SaveCargoWithDeliveriesRequest struct {
 
 func (x *SaveCargoWithDeliveriesRequest) Reset() {
 	*x = SaveCargoWithDeliveriesRequest{}
-	mi := &file_api_db_v1_db_proto_msgTypes[29]
+	mi := &file_api_db_v1_db_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2379,7 +2475,7 @@ func (x *SaveCargoWithDeliveriesRequest) String() string {
 func (*SaveCargoWithDeliveriesRequest) ProtoMessage() {}
 
 func (x *SaveCargoWithDeliveriesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[29]
+	mi := &file_api_db_v1_db_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2392,7 +2488,7 @@ func (x *SaveCargoWithDeliveriesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveCargoWithDeliveriesRequest.ProtoReflect.Descriptor instead.
 func (*SaveCargoWithDeliveriesRequest) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{29}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *SaveCargoWithDeliveriesRequest) GetAccountId() int64 {
@@ -2447,7 +2543,7 @@ type SetAccountBlockedRequest struct {
 
 func (x *SetAccountBlockedRequest) Reset() {
 	*x = SetAccountBlockedRequest{}
-	mi := &file_api_db_v1_db_proto_msgTypes[30]
+	mi := &file_api_db_v1_db_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2459,7 +2555,7 @@ func (x *SetAccountBlockedRequest) String() string {
 func (*SetAccountBlockedRequest) ProtoMessage() {}
 
 func (x *SetAccountBlockedRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[30]
+	mi := &file_api_db_v1_db_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2472,7 +2568,7 @@ func (x *SetAccountBlockedRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetAccountBlockedRequest.ProtoReflect.Descriptor instead.
 func (*SetAccountBlockedRequest) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{30}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *SetAccountBlockedRequest) GetAccountName() string {
@@ -2499,7 +2595,7 @@ type SetAccountBlockedResponse struct {
 
 func (x *SetAccountBlockedResponse) Reset() {
 	*x = SetAccountBlockedResponse{}
-	mi := &file_api_db_v1_db_proto_msgTypes[31]
+	mi := &file_api_db_v1_db_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2511,7 +2607,7 @@ func (x *SetAccountBlockedResponse) String() string {
 func (*SetAccountBlockedResponse) ProtoMessage() {}
 
 func (x *SetAccountBlockedResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[31]
+	mi := &file_api_db_v1_db_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2524,7 +2620,7 @@ func (x *SetAccountBlockedResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetAccountBlockedResponse.ProtoReflect.Descriptor instead.
 func (*SetAccountBlockedResponse) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{31}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *SetAccountBlockedResponse) GetOk() bool {
@@ -2544,7 +2640,7 @@ type RecordDuelResultRequest struct {
 
 func (x *RecordDuelResultRequest) Reset() {
 	*x = RecordDuelResultRequest{}
-	mi := &file_api_db_v1_db_proto_msgTypes[32]
+	mi := &file_api_db_v1_db_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2556,7 +2652,7 @@ func (x *RecordDuelResultRequest) String() string {
 func (*RecordDuelResultRequest) ProtoMessage() {}
 
 func (x *RecordDuelResultRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[32]
+	mi := &file_api_db_v1_db_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2569,7 +2665,7 @@ func (x *RecordDuelResultRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RecordDuelResultRequest.ProtoReflect.Descriptor instead.
 func (*RecordDuelResultRequest) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{32}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *RecordDuelResultRequest) GetWinnerName() string {
@@ -2596,7 +2692,7 @@ type RecordDuelResultResponse struct {
 
 func (x *RecordDuelResultResponse) Reset() {
 	*x = RecordDuelResultResponse{}
-	mi := &file_api_db_v1_db_proto_msgTypes[33]
+	mi := &file_api_db_v1_db_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2608,7 +2704,7 @@ func (x *RecordDuelResultResponse) String() string {
 func (*RecordDuelResultResponse) ProtoMessage() {}
 
 func (x *RecordDuelResultResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[33]
+	mi := &file_api_db_v1_db_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2621,7 +2717,7 @@ func (x *RecordDuelResultResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RecordDuelResultResponse.ProtoReflect.Descriptor instead.
 func (*RecordDuelResultResponse) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{33}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *RecordDuelResultResponse) GetOk() bool {
@@ -2644,7 +2740,7 @@ type Guild struct {
 
 func (x *Guild) Reset() {
 	*x = Guild{}
-	mi := &file_api_db_v1_db_proto_msgTypes[34]
+	mi := &file_api_db_v1_db_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2656,7 +2752,7 @@ func (x *Guild) String() string {
 func (*Guild) ProtoMessage() {}
 
 func (x *Guild) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[34]
+	mi := &file_api_db_v1_db_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2669,7 +2765,7 @@ func (x *Guild) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Guild.ProtoReflect.Descriptor instead.
 func (*Guild) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{34}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *Guild) GetId() uint32 {
@@ -2718,7 +2814,7 @@ type GuildRelation struct {
 
 func (x *GuildRelation) Reset() {
 	*x = GuildRelation{}
-	mi := &file_api_db_v1_db_proto_msgTypes[35]
+	mi := &file_api_db_v1_db_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2730,7 +2826,7 @@ func (x *GuildRelation) String() string {
 func (*GuildRelation) ProtoMessage() {}
 
 func (x *GuildRelation) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[35]
+	mi := &file_api_db_v1_db_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2743,7 +2839,7 @@ func (x *GuildRelation) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GuildRelation.ProtoReflect.Descriptor instead.
 func (*GuildRelation) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{35}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *GuildRelation) GetGuildId() uint32 {
@@ -2783,7 +2879,7 @@ type CreateGuildRequest struct {
 
 func (x *CreateGuildRequest) Reset() {
 	*x = CreateGuildRequest{}
-	mi := &file_api_db_v1_db_proto_msgTypes[36]
+	mi := &file_api_db_v1_db_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2795,7 +2891,7 @@ func (x *CreateGuildRequest) String() string {
 func (*CreateGuildRequest) ProtoMessage() {}
 
 func (x *CreateGuildRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[36]
+	mi := &file_api_db_v1_db_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2808,7 +2904,7 @@ func (x *CreateGuildRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateGuildRequest.ProtoReflect.Descriptor instead.
 func (*CreateGuildRequest) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{36}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *CreateGuildRequest) GetAccountId() int64 {
@@ -2877,7 +2973,7 @@ type CreateGuildResponse struct {
 
 func (x *CreateGuildResponse) Reset() {
 	*x = CreateGuildResponse{}
-	mi := &file_api_db_v1_db_proto_msgTypes[37]
+	mi := &file_api_db_v1_db_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2889,7 +2985,7 @@ func (x *CreateGuildResponse) String() string {
 func (*CreateGuildResponse) ProtoMessage() {}
 
 func (x *CreateGuildResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[37]
+	mi := &file_api_db_v1_db_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2902,7 +2998,7 @@ func (x *CreateGuildResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateGuildResponse.ProtoReflect.Descriptor instead.
 func (*CreateGuildResponse) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{37}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *CreateGuildResponse) GetOk() bool {
@@ -2932,7 +3028,7 @@ type SetGuildMemberRequest struct {
 
 func (x *SetGuildMemberRequest) Reset() {
 	*x = SetGuildMemberRequest{}
-	mi := &file_api_db_v1_db_proto_msgTypes[38]
+	mi := &file_api_db_v1_db_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2944,7 +3040,7 @@ func (x *SetGuildMemberRequest) String() string {
 func (*SetGuildMemberRequest) ProtoMessage() {}
 
 func (x *SetGuildMemberRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[38]
+	mi := &file_api_db_v1_db_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2957,7 +3053,7 @@ func (x *SetGuildMemberRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetGuildMemberRequest.ProtoReflect.Descriptor instead.
 func (*SetGuildMemberRequest) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{38}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *SetGuildMemberRequest) GetAccountId() int64 {
@@ -3004,7 +3100,7 @@ type SetGuildMemberResponse struct {
 
 func (x *SetGuildMemberResponse) Reset() {
 	*x = SetGuildMemberResponse{}
-	mi := &file_api_db_v1_db_proto_msgTypes[39]
+	mi := &file_api_db_v1_db_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3016,7 +3112,7 @@ func (x *SetGuildMemberResponse) String() string {
 func (*SetGuildMemberResponse) ProtoMessage() {}
 
 func (x *SetGuildMemberResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[39]
+	mi := &file_api_db_v1_db_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3029,7 +3125,7 @@ func (x *SetGuildMemberResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetGuildMemberResponse.ProtoReflect.Descriptor instead.
 func (*SetGuildMemberResponse) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{39}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *SetGuildMemberResponse) GetOk() bool {
@@ -3049,7 +3145,7 @@ type LeaveGuildRequest struct {
 
 func (x *LeaveGuildRequest) Reset() {
 	*x = LeaveGuildRequest{}
-	mi := &file_api_db_v1_db_proto_msgTypes[40]
+	mi := &file_api_db_v1_db_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3061,7 +3157,7 @@ func (x *LeaveGuildRequest) String() string {
 func (*LeaveGuildRequest) ProtoMessage() {}
 
 func (x *LeaveGuildRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[40]
+	mi := &file_api_db_v1_db_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3074,7 +3170,7 @@ func (x *LeaveGuildRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LeaveGuildRequest.ProtoReflect.Descriptor instead.
 func (*LeaveGuildRequest) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{40}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *LeaveGuildRequest) GetAccountId() int64 {
@@ -3105,7 +3201,7 @@ type PromoteGuildMemberRequest struct {
 
 func (x *PromoteGuildMemberRequest) Reset() {
 	*x = PromoteGuildMemberRequest{}
-	mi := &file_api_db_v1_db_proto_msgTypes[41]
+	mi := &file_api_db_v1_db_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3117,7 +3213,7 @@ func (x *PromoteGuildMemberRequest) String() string {
 func (*PromoteGuildMemberRequest) ProtoMessage() {}
 
 func (x *PromoteGuildMemberRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[41]
+	mi := &file_api_db_v1_db_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3130,7 +3226,7 @@ func (x *PromoteGuildMemberRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PromoteGuildMemberRequest.ProtoReflect.Descriptor instead.
 func (*PromoteGuildMemberRequest) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{41}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *PromoteGuildMemberRequest) GetGuildId() uint32 {
@@ -3185,7 +3281,7 @@ type PromoteGuildMemberResponse struct {
 
 func (x *PromoteGuildMemberResponse) Reset() {
 	*x = PromoteGuildMemberResponse{}
-	mi := &file_api_db_v1_db_proto_msgTypes[42]
+	mi := &file_api_db_v1_db_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3197,7 +3293,7 @@ func (x *PromoteGuildMemberResponse) String() string {
 func (*PromoteGuildMemberResponse) ProtoMessage() {}
 
 func (x *PromoteGuildMemberResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[42]
+	mi := &file_api_db_v1_db_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3210,7 +3306,7 @@ func (x *PromoteGuildMemberResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PromoteGuildMemberResponse.ProtoReflect.Descriptor instead.
 func (*PromoteGuildMemberResponse) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{42}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *PromoteGuildMemberResponse) GetOk() bool {
@@ -3240,7 +3336,7 @@ type TransferGuildLeaderRequest struct {
 
 func (x *TransferGuildLeaderRequest) Reset() {
 	*x = TransferGuildLeaderRequest{}
-	mi := &file_api_db_v1_db_proto_msgTypes[43]
+	mi := &file_api_db_v1_db_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3252,7 +3348,7 @@ func (x *TransferGuildLeaderRequest) String() string {
 func (*TransferGuildLeaderRequest) ProtoMessage() {}
 
 func (x *TransferGuildLeaderRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[43]
+	mi := &file_api_db_v1_db_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3265,7 +3361,7 @@ func (x *TransferGuildLeaderRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TransferGuildLeaderRequest.ProtoReflect.Descriptor instead.
 func (*TransferGuildLeaderRequest) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{43}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *TransferGuildLeaderRequest) GetGuildId() uint32 {
@@ -3314,7 +3410,7 @@ type SetGuildRelationRequest struct {
 
 func (x *SetGuildRelationRequest) Reset() {
 	*x = SetGuildRelationRequest{}
-	mi := &file_api_db_v1_db_proto_msgTypes[44]
+	mi := &file_api_db_v1_db_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3326,7 +3422,7 @@ func (x *SetGuildRelationRequest) String() string {
 func (*SetGuildRelationRequest) ProtoMessage() {}
 
 func (x *SetGuildRelationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[44]
+	mi := &file_api_db_v1_db_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3339,7 +3435,7 @@ func (x *SetGuildRelationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetGuildRelationRequest.ProtoReflect.Descriptor instead.
 func (*SetGuildRelationRequest) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{44}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *SetGuildRelationRequest) GetGuildId() uint32 {
@@ -3372,7 +3468,7 @@ type SetGuildRelationResponse struct {
 
 func (x *SetGuildRelationResponse) Reset() {
 	*x = SetGuildRelationResponse{}
-	mi := &file_api_db_v1_db_proto_msgTypes[45]
+	mi := &file_api_db_v1_db_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3384,7 +3480,7 @@ func (x *SetGuildRelationResponse) String() string {
 func (*SetGuildRelationResponse) ProtoMessage() {}
 
 func (x *SetGuildRelationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[45]
+	mi := &file_api_db_v1_db_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3397,7 +3493,7 @@ func (x *SetGuildRelationResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetGuildRelationResponse.ProtoReflect.Descriptor instead.
 func (*SetGuildRelationResponse) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{45}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *SetGuildRelationResponse) GetOk() bool {
@@ -3415,7 +3511,7 @@ type ListGuildsRequest struct {
 
 func (x *ListGuildsRequest) Reset() {
 	*x = ListGuildsRequest{}
-	mi := &file_api_db_v1_db_proto_msgTypes[46]
+	mi := &file_api_db_v1_db_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3427,7 +3523,7 @@ func (x *ListGuildsRequest) String() string {
 func (*ListGuildsRequest) ProtoMessage() {}
 
 func (x *ListGuildsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[46]
+	mi := &file_api_db_v1_db_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3440,7 +3536,7 @@ func (x *ListGuildsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListGuildsRequest.ProtoReflect.Descriptor instead.
 func (*ListGuildsRequest) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{46}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{48}
 }
 
 type ListGuildsResponse struct {
@@ -3452,7 +3548,7 @@ type ListGuildsResponse struct {
 
 func (x *ListGuildsResponse) Reset() {
 	*x = ListGuildsResponse{}
-	mi := &file_api_db_v1_db_proto_msgTypes[47]
+	mi := &file_api_db_v1_db_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3464,7 +3560,7 @@ func (x *ListGuildsResponse) String() string {
 func (*ListGuildsResponse) ProtoMessage() {}
 
 func (x *ListGuildsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[47]
+	mi := &file_api_db_v1_db_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3477,7 +3573,7 @@ func (x *ListGuildsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListGuildsResponse.ProtoReflect.Descriptor instead.
 func (*ListGuildsResponse) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{47}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *ListGuildsResponse) GetGuilds() []*Guild {
@@ -3495,7 +3591,7 @@ type ListGuildRelationsRequest struct {
 
 func (x *ListGuildRelationsRequest) Reset() {
 	*x = ListGuildRelationsRequest{}
-	mi := &file_api_db_v1_db_proto_msgTypes[48]
+	mi := &file_api_db_v1_db_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3507,7 +3603,7 @@ func (x *ListGuildRelationsRequest) String() string {
 func (*ListGuildRelationsRequest) ProtoMessage() {}
 
 func (x *ListGuildRelationsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[48]
+	mi := &file_api_db_v1_db_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3520,7 +3616,7 @@ func (x *ListGuildRelationsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListGuildRelationsRequest.ProtoReflect.Descriptor instead.
 func (*ListGuildRelationsRequest) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{48}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{50}
 }
 
 type ListGuildRelationsResponse struct {
@@ -3532,7 +3628,7 @@ type ListGuildRelationsResponse struct {
 
 func (x *ListGuildRelationsResponse) Reset() {
 	*x = ListGuildRelationsResponse{}
-	mi := &file_api_db_v1_db_proto_msgTypes[49]
+	mi := &file_api_db_v1_db_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3544,7 +3640,7 @@ func (x *ListGuildRelationsResponse) String() string {
 func (*ListGuildRelationsResponse) ProtoMessage() {}
 
 func (x *ListGuildRelationsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[49]
+	mi := &file_api_db_v1_db_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3557,7 +3653,7 @@ func (x *ListGuildRelationsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListGuildRelationsResponse.ProtoReflect.Descriptor instead.
 func (*ListGuildRelationsResponse) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{49}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *ListGuildRelationsResponse) GetRelations() []*GuildRelation {
@@ -3583,7 +3679,7 @@ type GuildZone struct {
 
 func (x *GuildZone) Reset() {
 	*x = GuildZone{}
-	mi := &file_api_db_v1_db_proto_msgTypes[50]
+	mi := &file_api_db_v1_db_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3595,7 +3691,7 @@ func (x *GuildZone) String() string {
 func (*GuildZone) ProtoMessage() {}
 
 func (x *GuildZone) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[50]
+	mi := &file_api_db_v1_db_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3608,7 +3704,7 @@ func (x *GuildZone) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GuildZone.ProtoReflect.Descriptor instead.
 func (*GuildZone) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{50}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *GuildZone) GetZone() int32 {
@@ -3675,7 +3771,7 @@ type LoadGuildZonesRequest struct {
 
 func (x *LoadGuildZonesRequest) Reset() {
 	*x = LoadGuildZonesRequest{}
-	mi := &file_api_db_v1_db_proto_msgTypes[51]
+	mi := &file_api_db_v1_db_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3687,7 +3783,7 @@ func (x *LoadGuildZonesRequest) String() string {
 func (*LoadGuildZonesRequest) ProtoMessage() {}
 
 func (x *LoadGuildZonesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[51]
+	mi := &file_api_db_v1_db_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3700,7 +3796,7 @@ func (x *LoadGuildZonesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LoadGuildZonesRequest.ProtoReflect.Descriptor instead.
 func (*LoadGuildZonesRequest) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{51}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{53}
 }
 
 type LoadGuildZonesResponse struct {
@@ -3712,7 +3808,7 @@ type LoadGuildZonesResponse struct {
 
 func (x *LoadGuildZonesResponse) Reset() {
 	*x = LoadGuildZonesResponse{}
-	mi := &file_api_db_v1_db_proto_msgTypes[52]
+	mi := &file_api_db_v1_db_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3724,7 +3820,7 @@ func (x *LoadGuildZonesResponse) String() string {
 func (*LoadGuildZonesResponse) ProtoMessage() {}
 
 func (x *LoadGuildZonesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[52]
+	mi := &file_api_db_v1_db_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3737,7 +3833,7 @@ func (x *LoadGuildZonesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LoadGuildZonesResponse.ProtoReflect.Descriptor instead.
 func (*LoadGuildZonesResponse) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{52}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *LoadGuildZonesResponse) GetZones() []*GuildZone {
@@ -3756,7 +3852,7 @@ type SaveGuildZoneRequest struct {
 
 func (x *SaveGuildZoneRequest) Reset() {
 	*x = SaveGuildZoneRequest{}
-	mi := &file_api_db_v1_db_proto_msgTypes[53]
+	mi := &file_api_db_v1_db_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3768,7 +3864,7 @@ func (x *SaveGuildZoneRequest) String() string {
 func (*SaveGuildZoneRequest) ProtoMessage() {}
 
 func (x *SaveGuildZoneRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[53]
+	mi := &file_api_db_v1_db_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3781,7 +3877,7 @@ func (x *SaveGuildZoneRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveGuildZoneRequest.ProtoReflect.Descriptor instead.
 func (*SaveGuildZoneRequest) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{53}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *SaveGuildZoneRequest) GetZone() *GuildZone {
@@ -3800,7 +3896,7 @@ type SaveGuildZoneResponse struct {
 
 func (x *SaveGuildZoneResponse) Reset() {
 	*x = SaveGuildZoneResponse{}
-	mi := &file_api_db_v1_db_proto_msgTypes[54]
+	mi := &file_api_db_v1_db_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3812,7 +3908,7 @@ func (x *SaveGuildZoneResponse) String() string {
 func (*SaveGuildZoneResponse) ProtoMessage() {}
 
 func (x *SaveGuildZoneResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[54]
+	mi := &file_api_db_v1_db_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3825,7 +3921,7 @@ func (x *SaveGuildZoneResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveGuildZoneResponse.ProtoReflect.Descriptor instead.
 func (*SaveGuildZoneResponse) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{54}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{56}
 }
 
 func (x *SaveGuildZoneResponse) GetOk() bool {
@@ -3845,7 +3941,7 @@ type GuildTowerState struct {
 
 func (x *GuildTowerState) Reset() {
 	*x = GuildTowerState{}
-	mi := &file_api_db_v1_db_proto_msgTypes[55]
+	mi := &file_api_db_v1_db_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3857,7 +3953,7 @@ func (x *GuildTowerState) String() string {
 func (*GuildTowerState) ProtoMessage() {}
 
 func (x *GuildTowerState) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[55]
+	mi := &file_api_db_v1_db_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3870,7 +3966,7 @@ func (x *GuildTowerState) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GuildTowerState.ProtoReflect.Descriptor instead.
 func (*GuildTowerState) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{55}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{57}
 }
 
 func (x *GuildTowerState) GetOwnerGuild() uint32 {
@@ -3895,7 +3991,7 @@ type LoadGuildTowerStateRequest struct {
 
 func (x *LoadGuildTowerStateRequest) Reset() {
 	*x = LoadGuildTowerStateRequest{}
-	mi := &file_api_db_v1_db_proto_msgTypes[56]
+	mi := &file_api_db_v1_db_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3907,7 +4003,7 @@ func (x *LoadGuildTowerStateRequest) String() string {
 func (*LoadGuildTowerStateRequest) ProtoMessage() {}
 
 func (x *LoadGuildTowerStateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[56]
+	mi := &file_api_db_v1_db_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3920,7 +4016,7 @@ func (x *LoadGuildTowerStateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LoadGuildTowerStateRequest.ProtoReflect.Descriptor instead.
 func (*LoadGuildTowerStateRequest) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{56}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{58}
 }
 
 type LoadGuildTowerStateResponse struct {
@@ -3932,7 +4028,7 @@ type LoadGuildTowerStateResponse struct {
 
 func (x *LoadGuildTowerStateResponse) Reset() {
 	*x = LoadGuildTowerStateResponse{}
-	mi := &file_api_db_v1_db_proto_msgTypes[57]
+	mi := &file_api_db_v1_db_proto_msgTypes[59]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3944,7 +4040,7 @@ func (x *LoadGuildTowerStateResponse) String() string {
 func (*LoadGuildTowerStateResponse) ProtoMessage() {}
 
 func (x *LoadGuildTowerStateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[57]
+	mi := &file_api_db_v1_db_proto_msgTypes[59]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3957,7 +4053,7 @@ func (x *LoadGuildTowerStateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LoadGuildTowerStateResponse.ProtoReflect.Descriptor instead.
 func (*LoadGuildTowerStateResponse) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{57}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{59}
 }
 
 func (x *LoadGuildTowerStateResponse) GetState() *GuildTowerState {
@@ -3976,7 +4072,7 @@ type SaveGuildTowerStateRequest struct {
 
 func (x *SaveGuildTowerStateRequest) Reset() {
 	*x = SaveGuildTowerStateRequest{}
-	mi := &file_api_db_v1_db_proto_msgTypes[58]
+	mi := &file_api_db_v1_db_proto_msgTypes[60]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3988,7 +4084,7 @@ func (x *SaveGuildTowerStateRequest) String() string {
 func (*SaveGuildTowerStateRequest) ProtoMessage() {}
 
 func (x *SaveGuildTowerStateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[58]
+	mi := &file_api_db_v1_db_proto_msgTypes[60]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4001,7 +4097,7 @@ func (x *SaveGuildTowerStateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveGuildTowerStateRequest.ProtoReflect.Descriptor instead.
 func (*SaveGuildTowerStateRequest) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{58}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{60}
 }
 
 func (x *SaveGuildTowerStateRequest) GetState() *GuildTowerState {
@@ -4020,7 +4116,7 @@ type SaveGuildTowerStateResponse struct {
 
 func (x *SaveGuildTowerStateResponse) Reset() {
 	*x = SaveGuildTowerStateResponse{}
-	mi := &file_api_db_v1_db_proto_msgTypes[59]
+	mi := &file_api_db_v1_db_proto_msgTypes[61]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4032,7 +4128,7 @@ func (x *SaveGuildTowerStateResponse) String() string {
 func (*SaveGuildTowerStateResponse) ProtoMessage() {}
 
 func (x *SaveGuildTowerStateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[59]
+	mi := &file_api_db_v1_db_proto_msgTypes[61]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4045,7 +4141,7 @@ func (x *SaveGuildTowerStateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveGuildTowerStateResponse.ProtoReflect.Descriptor instead.
 func (*SaveGuildTowerStateResponse) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{59}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{61}
 }
 
 func (x *SaveGuildTowerStateResponse) GetOk() bool {
@@ -4067,7 +4163,7 @@ type CastleQuestState struct {
 
 func (x *CastleQuestState) Reset() {
 	*x = CastleQuestState{}
-	mi := &file_api_db_v1_db_proto_msgTypes[60]
+	mi := &file_api_db_v1_db_proto_msgTypes[62]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4079,7 +4175,7 @@ func (x *CastleQuestState) String() string {
 func (*CastleQuestState) ProtoMessage() {}
 
 func (x *CastleQuestState) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[60]
+	mi := &file_api_db_v1_db_proto_msgTypes[62]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4092,7 +4188,7 @@ func (x *CastleQuestState) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CastleQuestState.ProtoReflect.Descriptor instead.
 func (*CastleQuestState) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{60}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{62}
 }
 
 func (x *CastleQuestState) GetLevel() int32 {
@@ -4131,7 +4227,7 @@ type LoadCastleQuestStateRequest struct {
 
 func (x *LoadCastleQuestStateRequest) Reset() {
 	*x = LoadCastleQuestStateRequest{}
-	mi := &file_api_db_v1_db_proto_msgTypes[61]
+	mi := &file_api_db_v1_db_proto_msgTypes[63]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4143,7 +4239,7 @@ func (x *LoadCastleQuestStateRequest) String() string {
 func (*LoadCastleQuestStateRequest) ProtoMessage() {}
 
 func (x *LoadCastleQuestStateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[61]
+	mi := &file_api_db_v1_db_proto_msgTypes[63]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4156,7 +4252,7 @@ func (x *LoadCastleQuestStateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LoadCastleQuestStateRequest.ProtoReflect.Descriptor instead.
 func (*LoadCastleQuestStateRequest) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{61}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{63}
 }
 
 type LoadCastleQuestStateResponse struct {
@@ -4168,7 +4264,7 @@ type LoadCastleQuestStateResponse struct {
 
 func (x *LoadCastleQuestStateResponse) Reset() {
 	*x = LoadCastleQuestStateResponse{}
-	mi := &file_api_db_v1_db_proto_msgTypes[62]
+	mi := &file_api_db_v1_db_proto_msgTypes[64]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4180,7 +4276,7 @@ func (x *LoadCastleQuestStateResponse) String() string {
 func (*LoadCastleQuestStateResponse) ProtoMessage() {}
 
 func (x *LoadCastleQuestStateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[62]
+	mi := &file_api_db_v1_db_proto_msgTypes[64]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4193,7 +4289,7 @@ func (x *LoadCastleQuestStateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LoadCastleQuestStateResponse.ProtoReflect.Descriptor instead.
 func (*LoadCastleQuestStateResponse) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{62}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{64}
 }
 
 func (x *LoadCastleQuestStateResponse) GetState() *CastleQuestState {
@@ -4212,7 +4308,7 @@ type SaveCastleQuestStateRequest struct {
 
 func (x *SaveCastleQuestStateRequest) Reset() {
 	*x = SaveCastleQuestStateRequest{}
-	mi := &file_api_db_v1_db_proto_msgTypes[63]
+	mi := &file_api_db_v1_db_proto_msgTypes[65]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4224,7 +4320,7 @@ func (x *SaveCastleQuestStateRequest) String() string {
 func (*SaveCastleQuestStateRequest) ProtoMessage() {}
 
 func (x *SaveCastleQuestStateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[63]
+	mi := &file_api_db_v1_db_proto_msgTypes[65]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4237,7 +4333,7 @@ func (x *SaveCastleQuestStateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveCastleQuestStateRequest.ProtoReflect.Descriptor instead.
 func (*SaveCastleQuestStateRequest) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{63}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{65}
 }
 
 func (x *SaveCastleQuestStateRequest) GetState() *CastleQuestState {
@@ -4256,7 +4352,7 @@ type SaveCastleQuestStateResponse struct {
 
 func (x *SaveCastleQuestStateResponse) Reset() {
 	*x = SaveCastleQuestStateResponse{}
-	mi := &file_api_db_v1_db_proto_msgTypes[64]
+	mi := &file_api_db_v1_db_proto_msgTypes[66]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4268,7 +4364,7 @@ func (x *SaveCastleQuestStateResponse) String() string {
 func (*SaveCastleQuestStateResponse) ProtoMessage() {}
 
 func (x *SaveCastleQuestStateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[64]
+	mi := &file_api_db_v1_db_proto_msgTypes[66]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4281,7 +4377,7 @@ func (x *SaveCastleQuestStateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveCastleQuestStateResponse.ProtoReflect.Descriptor instead.
 func (*SaveCastleQuestStateResponse) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{64}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{66}
 }
 
 func (x *SaveCastleQuestStateResponse) GetOk() bool {
@@ -4299,7 +4395,7 @@ type ListCombineRatesRequest struct {
 
 func (x *ListCombineRatesRequest) Reset() {
 	*x = ListCombineRatesRequest{}
-	mi := &file_api_db_v1_db_proto_msgTypes[65]
+	mi := &file_api_db_v1_db_proto_msgTypes[67]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4311,7 +4407,7 @@ func (x *ListCombineRatesRequest) String() string {
 func (*ListCombineRatesRequest) ProtoMessage() {}
 
 func (x *ListCombineRatesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[65]
+	mi := &file_api_db_v1_db_proto_msgTypes[67]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4324,7 +4420,7 @@ func (x *ListCombineRatesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListCombineRatesRequest.ProtoReflect.Descriptor instead.
 func (*ListCombineRatesRequest) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{65}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{67}
 }
 
 type ListCombineRatesResponse struct {
@@ -4336,7 +4432,7 @@ type ListCombineRatesResponse struct {
 
 func (x *ListCombineRatesResponse) Reset() {
 	*x = ListCombineRatesResponse{}
-	mi := &file_api_db_v1_db_proto_msgTypes[66]
+	mi := &file_api_db_v1_db_proto_msgTypes[68]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4348,7 +4444,7 @@ func (x *ListCombineRatesResponse) String() string {
 func (*ListCombineRatesResponse) ProtoMessage() {}
 
 func (x *ListCombineRatesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[66]
+	mi := &file_api_db_v1_db_proto_msgTypes[68]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4361,7 +4457,7 @@ func (x *ListCombineRatesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListCombineRatesResponse.ProtoReflect.Descriptor instead.
 func (*ListCombineRatesResponse) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{66}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{68}
 }
 
 func (x *ListCombineRatesResponse) GetRates() []*CombineRate {
@@ -4382,7 +4478,7 @@ type CombineRate struct {
 
 func (x *CombineRate) Reset() {
 	*x = CombineRate{}
-	mi := &file_api_db_v1_db_proto_msgTypes[67]
+	mi := &file_api_db_v1_db_proto_msgTypes[69]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4394,7 +4490,7 @@ func (x *CombineRate) String() string {
 func (*CombineRate) ProtoMessage() {}
 
 func (x *CombineRate) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[67]
+	mi := &file_api_db_v1_db_proto_msgTypes[69]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4407,7 +4503,7 @@ func (x *CombineRate) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CombineRate.ProtoReflect.Descriptor instead.
 func (*CombineRate) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{67}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{69}
 }
 
 func (x *CombineRate) GetFamily() string {
@@ -4439,7 +4535,7 @@ type ListRefineRatesRequest struct {
 
 func (x *ListRefineRatesRequest) Reset() {
 	*x = ListRefineRatesRequest{}
-	mi := &file_api_db_v1_db_proto_msgTypes[68]
+	mi := &file_api_db_v1_db_proto_msgTypes[70]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4451,7 +4547,7 @@ func (x *ListRefineRatesRequest) String() string {
 func (*ListRefineRatesRequest) ProtoMessage() {}
 
 func (x *ListRefineRatesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[68]
+	mi := &file_api_db_v1_db_proto_msgTypes[70]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4464,7 +4560,7 @@ func (x *ListRefineRatesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRefineRatesRequest.ProtoReflect.Descriptor instead.
 func (*ListRefineRatesRequest) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{68}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{70}
 }
 
 type ListRefineRatesResponse struct {
@@ -4476,7 +4572,7 @@ type ListRefineRatesResponse struct {
 
 func (x *ListRefineRatesResponse) Reset() {
 	*x = ListRefineRatesResponse{}
-	mi := &file_api_db_v1_db_proto_msgTypes[69]
+	mi := &file_api_db_v1_db_proto_msgTypes[71]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4488,7 +4584,7 @@ func (x *ListRefineRatesResponse) String() string {
 func (*ListRefineRatesResponse) ProtoMessage() {}
 
 func (x *ListRefineRatesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[69]
+	mi := &file_api_db_v1_db_proto_msgTypes[71]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4501,7 +4597,7 @@ func (x *ListRefineRatesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRefineRatesResponse.ProtoReflect.Descriptor instead.
 func (*ListRefineRatesResponse) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{69}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{71}
 }
 
 func (x *ListRefineRatesResponse) GetRates() []*RefineRate {
@@ -4522,7 +4618,7 @@ type RefineRate struct {
 
 func (x *RefineRate) Reset() {
 	*x = RefineRate{}
-	mi := &file_api_db_v1_db_proto_msgTypes[70]
+	mi := &file_api_db_v1_db_proto_msgTypes[72]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4534,7 +4630,7 @@ func (x *RefineRate) String() string {
 func (*RefineRate) ProtoMessage() {}
 
 func (x *RefineRate) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[70]
+	mi := &file_api_db_v1_db_proto_msgTypes[72]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4547,7 +4643,7 @@ func (x *RefineRate) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RefineRate.ProtoReflect.Descriptor instead.
 func (*RefineRate) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{70}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{72}
 }
 
 func (x *RefineRate) GetAnvil() string {
@@ -4579,7 +4675,7 @@ type ListMobSpawnGeneratorsRequest struct {
 
 func (x *ListMobSpawnGeneratorsRequest) Reset() {
 	*x = ListMobSpawnGeneratorsRequest{}
-	mi := &file_api_db_v1_db_proto_msgTypes[71]
+	mi := &file_api_db_v1_db_proto_msgTypes[73]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4591,7 +4687,7 @@ func (x *ListMobSpawnGeneratorsRequest) String() string {
 func (*ListMobSpawnGeneratorsRequest) ProtoMessage() {}
 
 func (x *ListMobSpawnGeneratorsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[71]
+	mi := &file_api_db_v1_db_proto_msgTypes[73]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4604,7 +4700,7 @@ func (x *ListMobSpawnGeneratorsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMobSpawnGeneratorsRequest.ProtoReflect.Descriptor instead.
 func (*ListMobSpawnGeneratorsRequest) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{71}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{73}
 }
 
 type ListMobSpawnGeneratorsResponse struct {
@@ -4616,7 +4712,7 @@ type ListMobSpawnGeneratorsResponse struct {
 
 func (x *ListMobSpawnGeneratorsResponse) Reset() {
 	*x = ListMobSpawnGeneratorsResponse{}
-	mi := &file_api_db_v1_db_proto_msgTypes[72]
+	mi := &file_api_db_v1_db_proto_msgTypes[74]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4628,7 +4724,7 @@ func (x *ListMobSpawnGeneratorsResponse) String() string {
 func (*ListMobSpawnGeneratorsResponse) ProtoMessage() {}
 
 func (x *ListMobSpawnGeneratorsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[72]
+	mi := &file_api_db_v1_db_proto_msgTypes[74]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4641,7 +4737,7 @@ func (x *ListMobSpawnGeneratorsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMobSpawnGeneratorsResponse.ProtoReflect.Descriptor instead.
 func (*ListMobSpawnGeneratorsResponse) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{72}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{74}
 }
 
 func (x *ListMobSpawnGeneratorsResponse) GetGenerators() []*MobSpawnGenerator {
@@ -4670,7 +4766,7 @@ type MobSpawnGenerator struct {
 
 func (x *MobSpawnGenerator) Reset() {
 	*x = MobSpawnGenerator{}
-	mi := &file_api_db_v1_db_proto_msgTypes[73]
+	mi := &file_api_db_v1_db_proto_msgTypes[75]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4682,7 +4778,7 @@ func (x *MobSpawnGenerator) String() string {
 func (*MobSpawnGenerator) ProtoMessage() {}
 
 func (x *MobSpawnGenerator) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[73]
+	mi := &file_api_db_v1_db_proto_msgTypes[75]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4695,7 +4791,7 @@ func (x *MobSpawnGenerator) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MobSpawnGenerator.ProtoReflect.Descriptor instead.
 func (*MobSpawnGenerator) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{73}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{75}
 }
 
 func (x *MobSpawnGenerator) GetGeneratorId() int32 {
@@ -4788,7 +4884,7 @@ type MobSpawnWaypoint struct {
 
 func (x *MobSpawnWaypoint) Reset() {
 	*x = MobSpawnWaypoint{}
-	mi := &file_api_db_v1_db_proto_msgTypes[74]
+	mi := &file_api_db_v1_db_proto_msgTypes[76]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4800,7 +4896,7 @@ func (x *MobSpawnWaypoint) String() string {
 func (*MobSpawnWaypoint) ProtoMessage() {}
 
 func (x *MobSpawnWaypoint) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[74]
+	mi := &file_api_db_v1_db_proto_msgTypes[76]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4813,7 +4909,7 @@ func (x *MobSpawnWaypoint) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MobSpawnWaypoint.ProtoReflect.Descriptor instead.
 func (*MobSpawnWaypoint) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{74}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{76}
 }
 
 func (x *MobSpawnWaypoint) GetWaypoint() int32 {
@@ -4862,7 +4958,7 @@ type MobSpawnAction struct {
 
 func (x *MobSpawnAction) Reset() {
 	*x = MobSpawnAction{}
-	mi := &file_api_db_v1_db_proto_msgTypes[75]
+	mi := &file_api_db_v1_db_proto_msgTypes[77]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4874,7 +4970,7 @@ func (x *MobSpawnAction) String() string {
 func (*MobSpawnAction) ProtoMessage() {}
 
 func (x *MobSpawnAction) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[75]
+	mi := &file_api_db_v1_db_proto_msgTypes[77]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4887,7 +4983,7 @@ func (x *MobSpawnAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MobSpawnAction.ProtoReflect.Descriptor instead.
 func (*MobSpawnAction) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{75}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{77}
 }
 
 func (x *MobSpawnAction) GetPhase() string {
@@ -4919,7 +5015,7 @@ type ListStaticWorldItemsRequest struct {
 
 func (x *ListStaticWorldItemsRequest) Reset() {
 	*x = ListStaticWorldItemsRequest{}
-	mi := &file_api_db_v1_db_proto_msgTypes[76]
+	mi := &file_api_db_v1_db_proto_msgTypes[78]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4931,7 +5027,7 @@ func (x *ListStaticWorldItemsRequest) String() string {
 func (*ListStaticWorldItemsRequest) ProtoMessage() {}
 
 func (x *ListStaticWorldItemsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[76]
+	mi := &file_api_db_v1_db_proto_msgTypes[78]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4944,7 +5040,7 @@ func (x *ListStaticWorldItemsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListStaticWorldItemsRequest.ProtoReflect.Descriptor instead.
 func (*ListStaticWorldItemsRequest) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{76}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{78}
 }
 
 type ListStaticWorldItemsResponse struct {
@@ -4956,7 +5052,7 @@ type ListStaticWorldItemsResponse struct {
 
 func (x *ListStaticWorldItemsResponse) Reset() {
 	*x = ListStaticWorldItemsResponse{}
-	mi := &file_api_db_v1_db_proto_msgTypes[77]
+	mi := &file_api_db_v1_db_proto_msgTypes[79]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4968,7 +5064,7 @@ func (x *ListStaticWorldItemsResponse) String() string {
 func (*ListStaticWorldItemsResponse) ProtoMessage() {}
 
 func (x *ListStaticWorldItemsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[77]
+	mi := &file_api_db_v1_db_proto_msgTypes[79]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4981,7 +5077,7 @@ func (x *ListStaticWorldItemsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListStaticWorldItemsResponse.ProtoReflect.Descriptor instead.
 func (*ListStaticWorldItemsResponse) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{77}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{79}
 }
 
 func (x *ListStaticWorldItemsResponse) GetItems() []*StaticWorldItem {
@@ -5003,7 +5099,7 @@ type StaticWorldItem struct {
 
 func (x *StaticWorldItem) Reset() {
 	*x = StaticWorldItem{}
-	mi := &file_api_db_v1_db_proto_msgTypes[78]
+	mi := &file_api_db_v1_db_proto_msgTypes[80]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5015,7 +5111,7 @@ func (x *StaticWorldItem) String() string {
 func (*StaticWorldItem) ProtoMessage() {}
 
 func (x *StaticWorldItem) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[78]
+	mi := &file_api_db_v1_db_proto_msgTypes[80]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5028,7 +5124,7 @@ func (x *StaticWorldItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StaticWorldItem.ProtoReflect.Descriptor instead.
 func (*StaticWorldItem) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{78}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{80}
 }
 
 func (x *StaticWorldItem) GetItemIndex() int32 {
@@ -5067,7 +5163,7 @@ type ListItemCatalogRowsRequest struct {
 
 func (x *ListItemCatalogRowsRequest) Reset() {
 	*x = ListItemCatalogRowsRequest{}
-	mi := &file_api_db_v1_db_proto_msgTypes[79]
+	mi := &file_api_db_v1_db_proto_msgTypes[81]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5079,7 +5175,7 @@ func (x *ListItemCatalogRowsRequest) String() string {
 func (*ListItemCatalogRowsRequest) ProtoMessage() {}
 
 func (x *ListItemCatalogRowsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[79]
+	mi := &file_api_db_v1_db_proto_msgTypes[81]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5092,7 +5188,7 @@ func (x *ListItemCatalogRowsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListItemCatalogRowsRequest.ProtoReflect.Descriptor instead.
 func (*ListItemCatalogRowsRequest) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{79}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{81}
 }
 
 type ListItemCatalogRowsResponse struct {
@@ -5104,7 +5200,7 @@ type ListItemCatalogRowsResponse struct {
 
 func (x *ListItemCatalogRowsResponse) Reset() {
 	*x = ListItemCatalogRowsResponse{}
-	mi := &file_api_db_v1_db_proto_msgTypes[80]
+	mi := &file_api_db_v1_db_proto_msgTypes[82]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5116,7 +5212,7 @@ func (x *ListItemCatalogRowsResponse) String() string {
 func (*ListItemCatalogRowsResponse) ProtoMessage() {}
 
 func (x *ListItemCatalogRowsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[80]
+	mi := &file_api_db_v1_db_proto_msgTypes[82]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5129,7 +5225,7 @@ func (x *ListItemCatalogRowsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListItemCatalogRowsResponse.ProtoReflect.Descriptor instead.
 func (*ListItemCatalogRowsResponse) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{80}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{82}
 }
 
 func (x *ListItemCatalogRowsResponse) GetSourceRows() []string {
@@ -5148,7 +5244,7 @@ type GetContentDocumentRequest struct {
 
 func (x *GetContentDocumentRequest) Reset() {
 	*x = GetContentDocumentRequest{}
-	mi := &file_api_db_v1_db_proto_msgTypes[81]
+	mi := &file_api_db_v1_db_proto_msgTypes[83]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5160,7 +5256,7 @@ func (x *GetContentDocumentRequest) String() string {
 func (*GetContentDocumentRequest) ProtoMessage() {}
 
 func (x *GetContentDocumentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[81]
+	mi := &file_api_db_v1_db_proto_msgTypes[83]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5173,7 +5269,7 @@ func (x *GetContentDocumentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetContentDocumentRequest.ProtoReflect.Descriptor instead.
 func (*GetContentDocumentRequest) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{81}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{83}
 }
 
 func (x *GetContentDocumentRequest) GetDocumentKey() string {
@@ -5193,7 +5289,7 @@ type GetContentDocumentResponse struct {
 
 func (x *GetContentDocumentResponse) Reset() {
 	*x = GetContentDocumentResponse{}
-	mi := &file_api_db_v1_db_proto_msgTypes[82]
+	mi := &file_api_db_v1_db_proto_msgTypes[84]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5205,7 +5301,7 @@ func (x *GetContentDocumentResponse) String() string {
 func (*GetContentDocumentResponse) ProtoMessage() {}
 
 func (x *GetContentDocumentResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[82]
+	mi := &file_api_db_v1_db_proto_msgTypes[84]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5218,7 +5314,7 @@ func (x *GetContentDocumentResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetContentDocumentResponse.ProtoReflect.Descriptor instead.
 func (*GetContentDocumentResponse) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{82}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{84}
 }
 
 func (x *GetContentDocumentResponse) GetBody() string {
@@ -5244,7 +5340,7 @@ type ListMobBinaryTemplatesRequest struct {
 
 func (x *ListMobBinaryTemplatesRequest) Reset() {
 	*x = ListMobBinaryTemplatesRequest{}
-	mi := &file_api_db_v1_db_proto_msgTypes[83]
+	mi := &file_api_db_v1_db_proto_msgTypes[85]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5256,7 +5352,7 @@ func (x *ListMobBinaryTemplatesRequest) String() string {
 func (*ListMobBinaryTemplatesRequest) ProtoMessage() {}
 
 func (x *ListMobBinaryTemplatesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[83]
+	mi := &file_api_db_v1_db_proto_msgTypes[85]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5269,7 +5365,7 @@ func (x *ListMobBinaryTemplatesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMobBinaryTemplatesRequest.ProtoReflect.Descriptor instead.
 func (*ListMobBinaryTemplatesRequest) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{83}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{85}
 }
 
 func (x *ListMobBinaryTemplatesRequest) GetTemplateKind() string {
@@ -5288,7 +5384,7 @@ type ListMobBinaryTemplatesResponse struct {
 
 func (x *ListMobBinaryTemplatesResponse) Reset() {
 	*x = ListMobBinaryTemplatesResponse{}
-	mi := &file_api_db_v1_db_proto_msgTypes[84]
+	mi := &file_api_db_v1_db_proto_msgTypes[86]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5300,7 +5396,7 @@ func (x *ListMobBinaryTemplatesResponse) String() string {
 func (*ListMobBinaryTemplatesResponse) ProtoMessage() {}
 
 func (x *ListMobBinaryTemplatesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[84]
+	mi := &file_api_db_v1_db_proto_msgTypes[86]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5313,7 +5409,7 @@ func (x *ListMobBinaryTemplatesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMobBinaryTemplatesResponse.ProtoReflect.Descriptor instead.
 func (*ListMobBinaryTemplatesResponse) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{84}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{86}
 }
 
 func (x *ListMobBinaryTemplatesResponse) GetTemplates() []*MobBinaryTemplate {
@@ -5333,7 +5429,7 @@ type MobBinaryTemplate struct {
 
 func (x *MobBinaryTemplate) Reset() {
 	*x = MobBinaryTemplate{}
-	mi := &file_api_db_v1_db_proto_msgTypes[85]
+	mi := &file_api_db_v1_db_proto_msgTypes[87]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5345,7 +5441,7 @@ func (x *MobBinaryTemplate) String() string {
 func (*MobBinaryTemplate) ProtoMessage() {}
 
 func (x *MobBinaryTemplate) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[85]
+	mi := &file_api_db_v1_db_proto_msgTypes[87]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5358,7 +5454,7 @@ func (x *MobBinaryTemplate) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MobBinaryTemplate.ProtoReflect.Descriptor instead.
 func (*MobBinaryTemplate) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{85}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{87}
 }
 
 func (x *MobBinaryTemplate) GetTemplateKey() string {
@@ -5383,7 +5479,7 @@ type ListSkillDefinitionsRequest struct {
 
 func (x *ListSkillDefinitionsRequest) Reset() {
 	*x = ListSkillDefinitionsRequest{}
-	mi := &file_api_db_v1_db_proto_msgTypes[86]
+	mi := &file_api_db_v1_db_proto_msgTypes[88]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5395,7 +5491,7 @@ func (x *ListSkillDefinitionsRequest) String() string {
 func (*ListSkillDefinitionsRequest) ProtoMessage() {}
 
 func (x *ListSkillDefinitionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[86]
+	mi := &file_api_db_v1_db_proto_msgTypes[88]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5408,7 +5504,7 @@ func (x *ListSkillDefinitionsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSkillDefinitionsRequest.ProtoReflect.Descriptor instead.
 func (*ListSkillDefinitionsRequest) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{86}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{88}
 }
 
 type ListSkillDefinitionsResponse struct {
@@ -5420,7 +5516,7 @@ type ListSkillDefinitionsResponse struct {
 
 func (x *ListSkillDefinitionsResponse) Reset() {
 	*x = ListSkillDefinitionsResponse{}
-	mi := &file_api_db_v1_db_proto_msgTypes[87]
+	mi := &file_api_db_v1_db_proto_msgTypes[89]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5432,7 +5528,7 @@ func (x *ListSkillDefinitionsResponse) String() string {
 func (*ListSkillDefinitionsResponse) ProtoMessage() {}
 
 func (x *ListSkillDefinitionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[87]
+	mi := &file_api_db_v1_db_proto_msgTypes[89]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5445,7 +5541,7 @@ func (x *ListSkillDefinitionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSkillDefinitionsResponse.ProtoReflect.Descriptor instead.
 func (*ListSkillDefinitionsResponse) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{87}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{89}
 }
 
 func (x *ListSkillDefinitionsResponse) GetSkills() []*SkillDefinition {
@@ -5484,7 +5580,7 @@ type SkillDefinition struct {
 
 func (x *SkillDefinition) Reset() {
 	*x = SkillDefinition{}
-	mi := &file_api_db_v1_db_proto_msgTypes[88]
+	mi := &file_api_db_v1_db_proto_msgTypes[90]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5496,7 +5592,7 @@ func (x *SkillDefinition) String() string {
 func (*SkillDefinition) ProtoMessage() {}
 
 func (x *SkillDefinition) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[88]
+	mi := &file_api_db_v1_db_proto_msgTypes[90]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5509,7 +5605,7 @@ func (x *SkillDefinition) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SkillDefinition.ProtoReflect.Descriptor instead.
 func (*SkillDefinition) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{88}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{90}
 }
 
 func (x *SkillDefinition) GetSkillIndex() int32 {
@@ -5667,7 +5763,7 @@ type ListMobDropRulesRequest struct {
 
 func (x *ListMobDropRulesRequest) Reset() {
 	*x = ListMobDropRulesRequest{}
-	mi := &file_api_db_v1_db_proto_msgTypes[89]
+	mi := &file_api_db_v1_db_proto_msgTypes[91]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5679,7 +5775,7 @@ func (x *ListMobDropRulesRequest) String() string {
 func (*ListMobDropRulesRequest) ProtoMessage() {}
 
 func (x *ListMobDropRulesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[89]
+	mi := &file_api_db_v1_db_proto_msgTypes[91]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5692,7 +5788,7 @@ func (x *ListMobDropRulesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMobDropRulesRequest.ProtoReflect.Descriptor instead.
 func (*ListMobDropRulesRequest) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{89}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{91}
 }
 
 type ListMobDropRulesResponse struct {
@@ -5704,7 +5800,7 @@ type ListMobDropRulesResponse struct {
 
 func (x *ListMobDropRulesResponse) Reset() {
 	*x = ListMobDropRulesResponse{}
-	mi := &file_api_db_v1_db_proto_msgTypes[90]
+	mi := &file_api_db_v1_db_proto_msgTypes[92]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5716,7 +5812,7 @@ func (x *ListMobDropRulesResponse) String() string {
 func (*ListMobDropRulesResponse) ProtoMessage() {}
 
 func (x *ListMobDropRulesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[90]
+	mi := &file_api_db_v1_db_proto_msgTypes[92]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5729,7 +5825,7 @@ func (x *ListMobDropRulesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMobDropRulesResponse.ProtoReflect.Descriptor instead.
 func (*ListMobDropRulesResponse) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{90}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{92}
 }
 
 func (x *ListMobDropRulesResponse) GetRules() []*MobDropRule {
@@ -5759,7 +5855,7 @@ type MobDropRule struct {
 
 func (x *MobDropRule) Reset() {
 	*x = MobDropRule{}
-	mi := &file_api_db_v1_db_proto_msgTypes[91]
+	mi := &file_api_db_v1_db_proto_msgTypes[93]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5771,7 +5867,7 @@ func (x *MobDropRule) String() string {
 func (*MobDropRule) ProtoMessage() {}
 
 func (x *MobDropRule) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[91]
+	mi := &file_api_db_v1_db_proto_msgTypes[93]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5784,7 +5880,7 @@ func (x *MobDropRule) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MobDropRule.ProtoReflect.Descriptor instead.
 func (*MobDropRule) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{91}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{93}
 }
 
 func (x *MobDropRule) GetTemplateName() string {
@@ -5879,7 +5975,7 @@ type ListMobBehaviorRulesRequest struct {
 
 func (x *ListMobBehaviorRulesRequest) Reset() {
 	*x = ListMobBehaviorRulesRequest{}
-	mi := &file_api_db_v1_db_proto_msgTypes[92]
+	mi := &file_api_db_v1_db_proto_msgTypes[94]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5891,7 +5987,7 @@ func (x *ListMobBehaviorRulesRequest) String() string {
 func (*ListMobBehaviorRulesRequest) ProtoMessage() {}
 
 func (x *ListMobBehaviorRulesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[92]
+	mi := &file_api_db_v1_db_proto_msgTypes[94]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5904,7 +6000,7 @@ func (x *ListMobBehaviorRulesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMobBehaviorRulesRequest.ProtoReflect.Descriptor instead.
 func (*ListMobBehaviorRulesRequest) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{92}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{94}
 }
 
 type ListMobBehaviorRulesResponse struct {
@@ -5916,7 +6012,7 @@ type ListMobBehaviorRulesResponse struct {
 
 func (x *ListMobBehaviorRulesResponse) Reset() {
 	*x = ListMobBehaviorRulesResponse{}
-	mi := &file_api_db_v1_db_proto_msgTypes[93]
+	mi := &file_api_db_v1_db_proto_msgTypes[95]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5928,7 +6024,7 @@ func (x *ListMobBehaviorRulesResponse) String() string {
 func (*ListMobBehaviorRulesResponse) ProtoMessage() {}
 
 func (x *ListMobBehaviorRulesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[93]
+	mi := &file_api_db_v1_db_proto_msgTypes[95]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5941,7 +6037,7 @@ func (x *ListMobBehaviorRulesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMobBehaviorRulesResponse.ProtoReflect.Descriptor instead.
 func (*ListMobBehaviorRulesResponse) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{93}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{95}
 }
 
 func (x *ListMobBehaviorRulesResponse) GetRules() []*MobBehaviorRule {
@@ -5965,7 +6061,7 @@ type MobBehaviorRule struct {
 
 func (x *MobBehaviorRule) Reset() {
 	*x = MobBehaviorRule{}
-	mi := &file_api_db_v1_db_proto_msgTypes[94]
+	mi := &file_api_db_v1_db_proto_msgTypes[96]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5977,7 +6073,7 @@ func (x *MobBehaviorRule) String() string {
 func (*MobBehaviorRule) ProtoMessage() {}
 
 func (x *MobBehaviorRule) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[94]
+	mi := &file_api_db_v1_db_proto_msgTypes[96]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5990,7 +6086,7 @@ func (x *MobBehaviorRule) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MobBehaviorRule.ProtoReflect.Descriptor instead.
 func (*MobBehaviorRule) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{94}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{96}
 }
 
 func (x *MobBehaviorRule) GetTemplateName() string {
@@ -6043,7 +6139,7 @@ type NpcConfigVersionRequest struct {
 
 func (x *NpcConfigVersionRequest) Reset() {
 	*x = NpcConfigVersionRequest{}
-	mi := &file_api_db_v1_db_proto_msgTypes[95]
+	mi := &file_api_db_v1_db_proto_msgTypes[97]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6055,7 +6151,7 @@ func (x *NpcConfigVersionRequest) String() string {
 func (*NpcConfigVersionRequest) ProtoMessage() {}
 
 func (x *NpcConfigVersionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[95]
+	mi := &file_api_db_v1_db_proto_msgTypes[97]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6068,7 +6164,7 @@ func (x *NpcConfigVersionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NpcConfigVersionRequest.ProtoReflect.Descriptor instead.
 func (*NpcConfigVersionRequest) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{95}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{97}
 }
 
 type NpcConfigVersionResponse struct {
@@ -6080,7 +6176,7 @@ type NpcConfigVersionResponse struct {
 
 func (x *NpcConfigVersionResponse) Reset() {
 	*x = NpcConfigVersionResponse{}
-	mi := &file_api_db_v1_db_proto_msgTypes[96]
+	mi := &file_api_db_v1_db_proto_msgTypes[98]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6092,7 +6188,7 @@ func (x *NpcConfigVersionResponse) String() string {
 func (*NpcConfigVersionResponse) ProtoMessage() {}
 
 func (x *NpcConfigVersionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[96]
+	mi := &file_api_db_v1_db_proto_msgTypes[98]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6105,7 +6201,7 @@ func (x *NpcConfigVersionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NpcConfigVersionResponse.ProtoReflect.Descriptor instead.
 func (*NpcConfigVersionResponse) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{96}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{98}
 }
 
 func (x *NpcConfigVersionResponse) GetVersion() int64 {
@@ -6123,7 +6219,7 @@ type ListNpcDefinitionsRequest struct {
 
 func (x *ListNpcDefinitionsRequest) Reset() {
 	*x = ListNpcDefinitionsRequest{}
-	mi := &file_api_db_v1_db_proto_msgTypes[97]
+	mi := &file_api_db_v1_db_proto_msgTypes[99]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6135,7 +6231,7 @@ func (x *ListNpcDefinitionsRequest) String() string {
 func (*ListNpcDefinitionsRequest) ProtoMessage() {}
 
 func (x *ListNpcDefinitionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[97]
+	mi := &file_api_db_v1_db_proto_msgTypes[99]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6148,7 +6244,7 @@ func (x *ListNpcDefinitionsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListNpcDefinitionsRequest.ProtoReflect.Descriptor instead.
 func (*ListNpcDefinitionsRequest) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{97}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{99}
 }
 
 type ListNpcDefinitionsResponse struct {
@@ -6162,7 +6258,7 @@ type ListNpcDefinitionsResponse struct {
 
 func (x *ListNpcDefinitionsResponse) Reset() {
 	*x = ListNpcDefinitionsResponse{}
-	mi := &file_api_db_v1_db_proto_msgTypes[98]
+	mi := &file_api_db_v1_db_proto_msgTypes[100]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6174,7 +6270,7 @@ func (x *ListNpcDefinitionsResponse) String() string {
 func (*ListNpcDefinitionsResponse) ProtoMessage() {}
 
 func (x *ListNpcDefinitionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[98]
+	mi := &file_api_db_v1_db_proto_msgTypes[100]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6187,7 +6283,7 @@ func (x *ListNpcDefinitionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListNpcDefinitionsResponse.ProtoReflect.Descriptor instead.
 func (*ListNpcDefinitionsResponse) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{98}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{100}
 }
 
 func (x *ListNpcDefinitionsResponse) GetVersion() int64 {
@@ -6232,7 +6328,7 @@ type NpcShopItem struct {
 
 func (x *NpcShopItem) Reset() {
 	*x = NpcShopItem{}
-	mi := &file_api_db_v1_db_proto_msgTypes[99]
+	mi := &file_api_db_v1_db_proto_msgTypes[101]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6244,7 +6340,7 @@ func (x *NpcShopItem) String() string {
 func (*NpcShopItem) ProtoMessage() {}
 
 func (x *NpcShopItem) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[99]
+	mi := &file_api_db_v1_db_proto_msgTypes[101]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6257,7 +6353,7 @@ func (x *NpcShopItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NpcShopItem.ProtoReflect.Descriptor instead.
 func (*NpcShopItem) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{99}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{101}
 }
 
 func (x *NpcShopItem) GetSlot() int32 {
@@ -6342,7 +6438,7 @@ type NpcDefinition struct {
 
 func (x *NpcDefinition) Reset() {
 	*x = NpcDefinition{}
-	mi := &file_api_db_v1_db_proto_msgTypes[100]
+	mi := &file_api_db_v1_db_proto_msgTypes[102]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6354,7 +6450,7 @@ func (x *NpcDefinition) String() string {
 func (*NpcDefinition) ProtoMessage() {}
 
 func (x *NpcDefinition) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[100]
+	mi := &file_api_db_v1_db_proto_msgTypes[102]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6367,7 +6463,7 @@ func (x *NpcDefinition) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NpcDefinition.ProtoReflect.Descriptor instead.
 func (*NpcDefinition) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{100}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{102}
 }
 
 func (x *NpcDefinition) GetId() int64 {
@@ -6457,7 +6553,7 @@ type ItemPrice struct {
 
 func (x *ItemPrice) Reset() {
 	*x = ItemPrice{}
-	mi := &file_api_db_v1_db_proto_msgTypes[101]
+	mi := &file_api_db_v1_db_proto_msgTypes[103]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6469,7 +6565,7 @@ func (x *ItemPrice) String() string {
 func (*ItemPrice) ProtoMessage() {}
 
 func (x *ItemPrice) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[101]
+	mi := &file_api_db_v1_db_proto_msgTypes[103]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6482,7 +6578,7 @@ func (x *ItemPrice) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ItemPrice.ProtoReflect.Descriptor instead.
 func (*ItemPrice) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{101}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{103}
 }
 
 func (x *ItemPrice) GetItemIndex() int32 {
@@ -6507,7 +6603,7 @@ type WorldEventConfigVersionRequest struct {
 
 func (x *WorldEventConfigVersionRequest) Reset() {
 	*x = WorldEventConfigVersionRequest{}
-	mi := &file_api_db_v1_db_proto_msgTypes[102]
+	mi := &file_api_db_v1_db_proto_msgTypes[104]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6519,7 +6615,7 @@ func (x *WorldEventConfigVersionRequest) String() string {
 func (*WorldEventConfigVersionRequest) ProtoMessage() {}
 
 func (x *WorldEventConfigVersionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[102]
+	mi := &file_api_db_v1_db_proto_msgTypes[104]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6532,7 +6628,7 @@ func (x *WorldEventConfigVersionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorldEventConfigVersionRequest.ProtoReflect.Descriptor instead.
 func (*WorldEventConfigVersionRequest) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{102}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{104}
 }
 
 type WorldEventConfigVersionResponse struct {
@@ -6544,7 +6640,7 @@ type WorldEventConfigVersionResponse struct {
 
 func (x *WorldEventConfigVersionResponse) Reset() {
 	*x = WorldEventConfigVersionResponse{}
-	mi := &file_api_db_v1_db_proto_msgTypes[103]
+	mi := &file_api_db_v1_db_proto_msgTypes[105]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6556,7 +6652,7 @@ func (x *WorldEventConfigVersionResponse) String() string {
 func (*WorldEventConfigVersionResponse) ProtoMessage() {}
 
 func (x *WorldEventConfigVersionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[103]
+	mi := &file_api_db_v1_db_proto_msgTypes[105]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6569,7 +6665,7 @@ func (x *WorldEventConfigVersionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorldEventConfigVersionResponse.ProtoReflect.Descriptor instead.
 func (*WorldEventConfigVersionResponse) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{103}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{105}
 }
 
 func (x *WorldEventConfigVersionResponse) GetVersion() int64 {
@@ -6587,7 +6683,7 @@ type GetWorldEventConfigRequest struct {
 
 func (x *GetWorldEventConfigRequest) Reset() {
 	*x = GetWorldEventConfigRequest{}
-	mi := &file_api_db_v1_db_proto_msgTypes[104]
+	mi := &file_api_db_v1_db_proto_msgTypes[106]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6599,7 +6695,7 @@ func (x *GetWorldEventConfigRequest) String() string {
 func (*GetWorldEventConfigRequest) ProtoMessage() {}
 
 func (x *GetWorldEventConfigRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[104]
+	mi := &file_api_db_v1_db_proto_msgTypes[106]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6612,7 +6708,7 @@ func (x *GetWorldEventConfigRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetWorldEventConfigRequest.ProtoReflect.Descriptor instead.
 func (*GetWorldEventConfigRequest) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{104}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{106}
 }
 
 type GetWorldEventConfigResponse struct {
@@ -6625,7 +6721,7 @@ type GetWorldEventConfigResponse struct {
 
 func (x *GetWorldEventConfigResponse) Reset() {
 	*x = GetWorldEventConfigResponse{}
-	mi := &file_api_db_v1_db_proto_msgTypes[105]
+	mi := &file_api_db_v1_db_proto_msgTypes[107]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6637,7 +6733,7 @@ func (x *GetWorldEventConfigResponse) String() string {
 func (*GetWorldEventConfigResponse) ProtoMessage() {}
 
 func (x *GetWorldEventConfigResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[105]
+	mi := &file_api_db_v1_db_proto_msgTypes[107]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6650,7 +6746,7 @@ func (x *GetWorldEventConfigResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetWorldEventConfigResponse.ProtoReflect.Descriptor instead.
 func (*GetWorldEventConfigResponse) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{105}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{107}
 }
 
 func (x *GetWorldEventConfigResponse) GetVersion() int64 {
@@ -6677,7 +6773,7 @@ type UpdateWorldEventProgressRequest struct {
 
 func (x *UpdateWorldEventProgressRequest) Reset() {
 	*x = UpdateWorldEventProgressRequest{}
-	mi := &file_api_db_v1_db_proto_msgTypes[106]
+	mi := &file_api_db_v1_db_proto_msgTypes[108]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6689,7 +6785,7 @@ func (x *UpdateWorldEventProgressRequest) String() string {
 func (*UpdateWorldEventProgressRequest) ProtoMessage() {}
 
 func (x *UpdateWorldEventProgressRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[106]
+	mi := &file_api_db_v1_db_proto_msgTypes[108]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6702,7 +6798,7 @@ func (x *UpdateWorldEventProgressRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateWorldEventProgressRequest.ProtoReflect.Descriptor instead.
 func (*UpdateWorldEventProgressRequest) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{106}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{108}
 }
 
 func (x *UpdateWorldEventProgressRequest) GetExpectedVersion() int64 {
@@ -6728,7 +6824,7 @@ type UpdateWorldEventProgressResponse struct {
 
 func (x *UpdateWorldEventProgressResponse) Reset() {
 	*x = UpdateWorldEventProgressResponse{}
-	mi := &file_api_db_v1_db_proto_msgTypes[107]
+	mi := &file_api_db_v1_db_proto_msgTypes[109]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6740,7 +6836,7 @@ func (x *UpdateWorldEventProgressResponse) String() string {
 func (*UpdateWorldEventProgressResponse) ProtoMessage() {}
 
 func (x *UpdateWorldEventProgressResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[107]
+	mi := &file_api_db_v1_db_proto_msgTypes[109]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6753,7 +6849,7 @@ func (x *UpdateWorldEventProgressResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateWorldEventProgressResponse.ProtoReflect.Descriptor instead.
 func (*UpdateWorldEventProgressResponse) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{107}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{109}
 }
 
 func (x *UpdateWorldEventProgressResponse) GetApplied() bool {
@@ -6781,7 +6877,7 @@ type WorldEventConfig struct {
 
 func (x *WorldEventConfig) Reset() {
 	*x = WorldEventConfig{}
-	mi := &file_api_db_v1_db_proto_msgTypes[108]
+	mi := &file_api_db_v1_db_proto_msgTypes[110]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6793,7 +6889,7 @@ func (x *WorldEventConfig) String() string {
 func (*WorldEventConfig) ProtoMessage() {}
 
 func (x *WorldEventConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[108]
+	mi := &file_api_db_v1_db_proto_msgTypes[110]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6806,7 +6902,7 @@ func (x *WorldEventConfig) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorldEventConfig.ProtoReflect.Descriptor instead.
 func (*WorldEventConfig) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{108}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{110}
 }
 
 func (x *WorldEventConfig) GetEnabled() bool {
@@ -6887,7 +6983,7 @@ type ListMobTemplateStatsRequest struct {
 
 func (x *ListMobTemplateStatsRequest) Reset() {
 	*x = ListMobTemplateStatsRequest{}
-	mi := &file_api_db_v1_db_proto_msgTypes[109]
+	mi := &file_api_db_v1_db_proto_msgTypes[111]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6899,7 +6995,7 @@ func (x *ListMobTemplateStatsRequest) String() string {
 func (*ListMobTemplateStatsRequest) ProtoMessage() {}
 
 func (x *ListMobTemplateStatsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[109]
+	mi := &file_api_db_v1_db_proto_msgTypes[111]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6912,7 +7008,7 @@ func (x *ListMobTemplateStatsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMobTemplateStatsRequest.ProtoReflect.Descriptor instead.
 func (*ListMobTemplateStatsRequest) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{109}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{111}
 }
 
 type ListMobTemplateStatsResponse struct {
@@ -6924,7 +7020,7 @@ type ListMobTemplateStatsResponse struct {
 
 func (x *ListMobTemplateStatsResponse) Reset() {
 	*x = ListMobTemplateStatsResponse{}
-	mi := &file_api_db_v1_db_proto_msgTypes[110]
+	mi := &file_api_db_v1_db_proto_msgTypes[112]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6936,7 +7032,7 @@ func (x *ListMobTemplateStatsResponse) String() string {
 func (*ListMobTemplateStatsResponse) ProtoMessage() {}
 
 func (x *ListMobTemplateStatsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[110]
+	mi := &file_api_db_v1_db_proto_msgTypes[112]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6949,7 +7045,7 @@ func (x *ListMobTemplateStatsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMobTemplateStatsResponse.ProtoReflect.Descriptor instead.
 func (*ListMobTemplateStatsResponse) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{110}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{112}
 }
 
 func (x *ListMobTemplateStatsResponse) GetOverrides() []*MobTemplateStat {
@@ -6978,7 +7074,7 @@ type MobTemplateEquipItem struct {
 
 func (x *MobTemplateEquipItem) Reset() {
 	*x = MobTemplateEquipItem{}
-	mi := &file_api_db_v1_db_proto_msgTypes[111]
+	mi := &file_api_db_v1_db_proto_msgTypes[113]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6990,7 +7086,7 @@ func (x *MobTemplateEquipItem) String() string {
 func (*MobTemplateEquipItem) ProtoMessage() {}
 
 func (x *MobTemplateEquipItem) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[111]
+	mi := &file_api_db_v1_db_proto_msgTypes[113]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7003,7 +7099,7 @@ func (x *MobTemplateEquipItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MobTemplateEquipItem.ProtoReflect.Descriptor instead.
 func (*MobTemplateEquipItem) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{111}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{113}
 }
 
 func (x *MobTemplateEquipItem) GetSlot() int32 {
@@ -7122,7 +7218,7 @@ type MobTemplateStat struct {
 
 func (x *MobTemplateStat) Reset() {
 	*x = MobTemplateStat{}
-	mi := &file_api_db_v1_db_proto_msgTypes[112]
+	mi := &file_api_db_v1_db_proto_msgTypes[114]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7134,7 +7230,7 @@ func (x *MobTemplateStat) String() string {
 func (*MobTemplateStat) ProtoMessage() {}
 
 func (x *MobTemplateStat) ProtoReflect() protoreflect.Message {
-	mi := &file_api_db_v1_db_proto_msgTypes[112]
+	mi := &file_api_db_v1_db_proto_msgTypes[114]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7147,7 +7243,7 @@ func (x *MobTemplateStat) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MobTemplateStat.ProtoReflect.Descriptor instead.
 func (*MobTemplateStat) Descriptor() ([]byte, []int) {
-	return file_api_db_v1_db_proto_rawDescGZIP(), []int{112}
+	return file_api_db_v1_db_proto_rawDescGZIP(), []int{114}
 }
 
 func (x *MobTemplateStat) GetTemplateName() string {
@@ -7604,6 +7700,13 @@ const file_api_db_v1_db_proto_rawDesc = "" +
 	"account_id\x18\x01 \x01(\x03R\taccountId\x12.\n" +
 	"\tcharacter\x18\x02 \x01(\v2\x10.db.v1.CharacterR\tcharacter\"'\n" +
 	"\x15SaveCharacterResponse\x12\x0e\n" +
+	"\x02ok\x18\x01 \x01(\bR\x02ok\"\x88\x01\n" +
+	"\x16CommitSnapshotsRequest\x12;\n" +
+	"\n" +
+	"characters\x18\x01 \x03(\v2\x1b.db.v1.SaveCharacterRequestR\n" +
+	"characters\x121\n" +
+	"\acargoes\x18\x02 \x03(\v2\x17.db.v1.SaveCargoRequestR\acargoes\")\n" +
+	"\x17CommitSnapshotsResponse\x12\x0e\n" +
 	"\x02ok\x18\x01 \x01(\bR\x02ok\"u\n" +
 	"\x16CreateCharacterRequest\x12\x1d\n" +
 	"\n" +
@@ -8092,12 +8195,13 @@ const file_api_db_v1_db_proto_rawDesc = "" +
 	"\x11GuildRelationKind\x12\x1c\n" +
 	"\x18GUILD_RELATION_KIND_NONE\x10\x00\x12\x1c\n" +
 	"\x18GUILD_RELATION_KIND_ALLY\x10\x01\x12\x1b\n" +
-	"\x17GUILD_RELATION_KIND_WAR\x10\x022\xc2\x12\n" +
+	"\x17GUILD_RELATION_KIND_WAR\x10\x022\x94\x13\n" +
 	"\x0eAccountService\x12G\n" +
 	"\fAccountLogin\x12\x1a.db.v1.AccountLoginRequest\x1a\x1b.db.v1.AccountLoginResponse\x12M\n" +
 	"\x0eListCharacters\x12\x1c.db.v1.ListCharactersRequest\x1a\x1d.db.v1.ListCharactersResponse\x12J\n" +
 	"\rLoadCharacter\x12\x1b.db.v1.LoadCharacterRequest\x1a\x1c.db.v1.LoadCharacterResponse\x12J\n" +
 	"\rSaveCharacter\x12\x1b.db.v1.SaveCharacterRequest\x1a\x1c.db.v1.SaveCharacterResponse\x12P\n" +
+	"\x0fCommitSnapshots\x12\x1d.db.v1.CommitSnapshotsRequest\x1a\x1e.db.v1.CommitSnapshotsResponse\x12P\n" +
 	"\x0fCreateCharacter\x12\x1d.db.v1.CreateCharacterRequest\x1a\x1e.db.v1.CreateCharacterResponse\x12\\\n" +
 	"\x13CreateArchCharacter\x12!.db.v1.CreateArchCharacterRequest\x1a\".db.v1.CreateArchCharacterResponse\x12P\n" +
 	"\x0fDeleteCharacter\x12\x1d.db.v1.DeleteCharacterRequest\x1a\x1e.db.v1.DeleteCharacterResponse\x125\n" +
@@ -8160,7 +8264,7 @@ func file_api_db_v1_db_proto_rawDescGZIP() []byte {
 }
 
 var file_api_db_v1_db_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_api_db_v1_db_proto_msgTypes = make([]protoimpl.MessageInfo, 113)
+var file_api_db_v1_db_proto_msgTypes = make([]protoimpl.MessageInfo, 115)
 var file_api_db_v1_db_proto_goTypes = []any{
 	(LoginResult)(0),                         // 0: db.v1.LoginResult
 	(PinResult)(0),                           // 1: db.v1.PinResult
@@ -8177,107 +8281,109 @@ var file_api_db_v1_db_proto_goTypes = []any{
 	(*LoadCharacterResponse)(nil),            // 12: db.v1.LoadCharacterResponse
 	(*SaveCharacterRequest)(nil),             // 13: db.v1.SaveCharacterRequest
 	(*SaveCharacterResponse)(nil),            // 14: db.v1.SaveCharacterResponse
-	(*CreateCharacterRequest)(nil),           // 15: db.v1.CreateCharacterRequest
-	(*CreateCharacterResponse)(nil),          // 16: db.v1.CreateCharacterResponse
-	(*CreateArchCharacterRequest)(nil),       // 17: db.v1.CreateArchCharacterRequest
-	(*CreateArchCharacterResponse)(nil),      // 18: db.v1.CreateArchCharacterResponse
-	(*DeleteCharacterRequest)(nil),           // 19: db.v1.DeleteCharacterRequest
-	(*DeleteCharacterResponse)(nil),          // 20: db.v1.DeleteCharacterResponse
-	(*SetPinRequest)(nil),                    // 21: db.v1.SetPinRequest
-	(*SetPinResponse)(nil),                   // 22: db.v1.SetPinResponse
-	(*VerifyPinRequest)(nil),                 // 23: db.v1.VerifyPinRequest
-	(*VerifyPinResponse)(nil),                // 24: db.v1.VerifyPinResponse
-	(*LoadCargoRequest)(nil),                 // 25: db.v1.LoadCargoRequest
-	(*LoadCargoResponse)(nil),                // 26: db.v1.LoadCargoResponse
-	(*SaveCargoRequest)(nil),                 // 27: db.v1.SaveCargoRequest
-	(*SaveCargoResponse)(nil),                // 28: db.v1.SaveCargoResponse
-	(*Delivery)(nil),                         // 29: db.v1.Delivery
-	(*ListPendingDeliveriesRequest)(nil),     // 30: db.v1.ListPendingDeliveriesRequest
-	(*ListPendingDeliveriesResponse)(nil),    // 31: db.v1.ListPendingDeliveriesResponse
-	(*SaveCargoWithDeliveriesRequest)(nil),   // 32: db.v1.SaveCargoWithDeliveriesRequest
-	(*SetAccountBlockedRequest)(nil),         // 33: db.v1.SetAccountBlockedRequest
-	(*SetAccountBlockedResponse)(nil),        // 34: db.v1.SetAccountBlockedResponse
-	(*RecordDuelResultRequest)(nil),          // 35: db.v1.RecordDuelResultRequest
-	(*RecordDuelResultResponse)(nil),         // 36: db.v1.RecordDuelResultResponse
-	(*Guild)(nil),                            // 37: db.v1.Guild
-	(*GuildRelation)(nil),                    // 38: db.v1.GuildRelation
-	(*CreateGuildRequest)(nil),               // 39: db.v1.CreateGuildRequest
-	(*CreateGuildResponse)(nil),              // 40: db.v1.CreateGuildResponse
-	(*SetGuildMemberRequest)(nil),            // 41: db.v1.SetGuildMemberRequest
-	(*SetGuildMemberResponse)(nil),           // 42: db.v1.SetGuildMemberResponse
-	(*LeaveGuildRequest)(nil),                // 43: db.v1.LeaveGuildRequest
-	(*PromoteGuildMemberRequest)(nil),        // 44: db.v1.PromoteGuildMemberRequest
-	(*PromoteGuildMemberResponse)(nil),       // 45: db.v1.PromoteGuildMemberResponse
-	(*TransferGuildLeaderRequest)(nil),       // 46: db.v1.TransferGuildLeaderRequest
-	(*SetGuildRelationRequest)(nil),          // 47: db.v1.SetGuildRelationRequest
-	(*SetGuildRelationResponse)(nil),         // 48: db.v1.SetGuildRelationResponse
-	(*ListGuildsRequest)(nil),                // 49: db.v1.ListGuildsRequest
-	(*ListGuildsResponse)(nil),               // 50: db.v1.ListGuildsResponse
-	(*ListGuildRelationsRequest)(nil),        // 51: db.v1.ListGuildRelationsRequest
-	(*ListGuildRelationsResponse)(nil),       // 52: db.v1.ListGuildRelationsResponse
-	(*GuildZone)(nil),                        // 53: db.v1.GuildZone
-	(*LoadGuildZonesRequest)(nil),            // 54: db.v1.LoadGuildZonesRequest
-	(*LoadGuildZonesResponse)(nil),           // 55: db.v1.LoadGuildZonesResponse
-	(*SaveGuildZoneRequest)(nil),             // 56: db.v1.SaveGuildZoneRequest
-	(*SaveGuildZoneResponse)(nil),            // 57: db.v1.SaveGuildZoneResponse
-	(*GuildTowerState)(nil),                  // 58: db.v1.GuildTowerState
-	(*LoadGuildTowerStateRequest)(nil),       // 59: db.v1.LoadGuildTowerStateRequest
-	(*LoadGuildTowerStateResponse)(nil),      // 60: db.v1.LoadGuildTowerStateResponse
-	(*SaveGuildTowerStateRequest)(nil),       // 61: db.v1.SaveGuildTowerStateRequest
-	(*SaveGuildTowerStateResponse)(nil),      // 62: db.v1.SaveGuildTowerStateResponse
-	(*CastleQuestState)(nil),                 // 63: db.v1.CastleQuestState
-	(*LoadCastleQuestStateRequest)(nil),      // 64: db.v1.LoadCastleQuestStateRequest
-	(*LoadCastleQuestStateResponse)(nil),     // 65: db.v1.LoadCastleQuestStateResponse
-	(*SaveCastleQuestStateRequest)(nil),      // 66: db.v1.SaveCastleQuestStateRequest
-	(*SaveCastleQuestStateResponse)(nil),     // 67: db.v1.SaveCastleQuestStateResponse
-	(*ListCombineRatesRequest)(nil),          // 68: db.v1.ListCombineRatesRequest
-	(*ListCombineRatesResponse)(nil),         // 69: db.v1.ListCombineRatesResponse
-	(*CombineRate)(nil),                      // 70: db.v1.CombineRate
-	(*ListRefineRatesRequest)(nil),           // 71: db.v1.ListRefineRatesRequest
-	(*ListRefineRatesResponse)(nil),          // 72: db.v1.ListRefineRatesResponse
-	(*RefineRate)(nil),                       // 73: db.v1.RefineRate
-	(*ListMobSpawnGeneratorsRequest)(nil),    // 74: db.v1.ListMobSpawnGeneratorsRequest
-	(*ListMobSpawnGeneratorsResponse)(nil),   // 75: db.v1.ListMobSpawnGeneratorsResponse
-	(*MobSpawnGenerator)(nil),                // 76: db.v1.MobSpawnGenerator
-	(*MobSpawnWaypoint)(nil),                 // 77: db.v1.MobSpawnWaypoint
-	(*MobSpawnAction)(nil),                   // 78: db.v1.MobSpawnAction
-	(*ListStaticWorldItemsRequest)(nil),      // 79: db.v1.ListStaticWorldItemsRequest
-	(*ListStaticWorldItemsResponse)(nil),     // 80: db.v1.ListStaticWorldItemsResponse
-	(*StaticWorldItem)(nil),                  // 81: db.v1.StaticWorldItem
-	(*ListItemCatalogRowsRequest)(nil),       // 82: db.v1.ListItemCatalogRowsRequest
-	(*ListItemCatalogRowsResponse)(nil),      // 83: db.v1.ListItemCatalogRowsResponse
-	(*GetContentDocumentRequest)(nil),        // 84: db.v1.GetContentDocumentRequest
-	(*GetContentDocumentResponse)(nil),       // 85: db.v1.GetContentDocumentResponse
-	(*ListMobBinaryTemplatesRequest)(nil),    // 86: db.v1.ListMobBinaryTemplatesRequest
-	(*ListMobBinaryTemplatesResponse)(nil),   // 87: db.v1.ListMobBinaryTemplatesResponse
-	(*MobBinaryTemplate)(nil),                // 88: db.v1.MobBinaryTemplate
-	(*ListSkillDefinitionsRequest)(nil),      // 89: db.v1.ListSkillDefinitionsRequest
-	(*ListSkillDefinitionsResponse)(nil),     // 90: db.v1.ListSkillDefinitionsResponse
-	(*SkillDefinition)(nil),                  // 91: db.v1.SkillDefinition
-	(*ListMobDropRulesRequest)(nil),          // 92: db.v1.ListMobDropRulesRequest
-	(*ListMobDropRulesResponse)(nil),         // 93: db.v1.ListMobDropRulesResponse
-	(*MobDropRule)(nil),                      // 94: db.v1.MobDropRule
-	(*ListMobBehaviorRulesRequest)(nil),      // 95: db.v1.ListMobBehaviorRulesRequest
-	(*ListMobBehaviorRulesResponse)(nil),     // 96: db.v1.ListMobBehaviorRulesResponse
-	(*MobBehaviorRule)(nil),                  // 97: db.v1.MobBehaviorRule
-	(*NpcConfigVersionRequest)(nil),          // 98: db.v1.NpcConfigVersionRequest
-	(*NpcConfigVersionResponse)(nil),         // 99: db.v1.NpcConfigVersionResponse
-	(*ListNpcDefinitionsRequest)(nil),        // 100: db.v1.ListNpcDefinitionsRequest
-	(*ListNpcDefinitionsResponse)(nil),       // 101: db.v1.ListNpcDefinitionsResponse
-	(*NpcShopItem)(nil),                      // 102: db.v1.NpcShopItem
-	(*NpcDefinition)(nil),                    // 103: db.v1.NpcDefinition
-	(*ItemPrice)(nil),                        // 104: db.v1.ItemPrice
-	(*WorldEventConfigVersionRequest)(nil),   // 105: db.v1.WorldEventConfigVersionRequest
-	(*WorldEventConfigVersionResponse)(nil),  // 106: db.v1.WorldEventConfigVersionResponse
-	(*GetWorldEventConfigRequest)(nil),       // 107: db.v1.GetWorldEventConfigRequest
-	(*GetWorldEventConfigResponse)(nil),      // 108: db.v1.GetWorldEventConfigResponse
-	(*UpdateWorldEventProgressRequest)(nil),  // 109: db.v1.UpdateWorldEventProgressRequest
-	(*UpdateWorldEventProgressResponse)(nil), // 110: db.v1.UpdateWorldEventProgressResponse
-	(*WorldEventConfig)(nil),                 // 111: db.v1.WorldEventConfig
-	(*ListMobTemplateStatsRequest)(nil),      // 112: db.v1.ListMobTemplateStatsRequest
-	(*ListMobTemplateStatsResponse)(nil),     // 113: db.v1.ListMobTemplateStatsResponse
-	(*MobTemplateEquipItem)(nil),             // 114: db.v1.MobTemplateEquipItem
-	(*MobTemplateStat)(nil),                  // 115: db.v1.MobTemplateStat
+	(*CommitSnapshotsRequest)(nil),           // 15: db.v1.CommitSnapshotsRequest
+	(*CommitSnapshotsResponse)(nil),          // 16: db.v1.CommitSnapshotsResponse
+	(*CreateCharacterRequest)(nil),           // 17: db.v1.CreateCharacterRequest
+	(*CreateCharacterResponse)(nil),          // 18: db.v1.CreateCharacterResponse
+	(*CreateArchCharacterRequest)(nil),       // 19: db.v1.CreateArchCharacterRequest
+	(*CreateArchCharacterResponse)(nil),      // 20: db.v1.CreateArchCharacterResponse
+	(*DeleteCharacterRequest)(nil),           // 21: db.v1.DeleteCharacterRequest
+	(*DeleteCharacterResponse)(nil),          // 22: db.v1.DeleteCharacterResponse
+	(*SetPinRequest)(nil),                    // 23: db.v1.SetPinRequest
+	(*SetPinResponse)(nil),                   // 24: db.v1.SetPinResponse
+	(*VerifyPinRequest)(nil),                 // 25: db.v1.VerifyPinRequest
+	(*VerifyPinResponse)(nil),                // 26: db.v1.VerifyPinResponse
+	(*LoadCargoRequest)(nil),                 // 27: db.v1.LoadCargoRequest
+	(*LoadCargoResponse)(nil),                // 28: db.v1.LoadCargoResponse
+	(*SaveCargoRequest)(nil),                 // 29: db.v1.SaveCargoRequest
+	(*SaveCargoResponse)(nil),                // 30: db.v1.SaveCargoResponse
+	(*Delivery)(nil),                         // 31: db.v1.Delivery
+	(*ListPendingDeliveriesRequest)(nil),     // 32: db.v1.ListPendingDeliveriesRequest
+	(*ListPendingDeliveriesResponse)(nil),    // 33: db.v1.ListPendingDeliveriesResponse
+	(*SaveCargoWithDeliveriesRequest)(nil),   // 34: db.v1.SaveCargoWithDeliveriesRequest
+	(*SetAccountBlockedRequest)(nil),         // 35: db.v1.SetAccountBlockedRequest
+	(*SetAccountBlockedResponse)(nil),        // 36: db.v1.SetAccountBlockedResponse
+	(*RecordDuelResultRequest)(nil),          // 37: db.v1.RecordDuelResultRequest
+	(*RecordDuelResultResponse)(nil),         // 38: db.v1.RecordDuelResultResponse
+	(*Guild)(nil),                            // 39: db.v1.Guild
+	(*GuildRelation)(nil),                    // 40: db.v1.GuildRelation
+	(*CreateGuildRequest)(nil),               // 41: db.v1.CreateGuildRequest
+	(*CreateGuildResponse)(nil),              // 42: db.v1.CreateGuildResponse
+	(*SetGuildMemberRequest)(nil),            // 43: db.v1.SetGuildMemberRequest
+	(*SetGuildMemberResponse)(nil),           // 44: db.v1.SetGuildMemberResponse
+	(*LeaveGuildRequest)(nil),                // 45: db.v1.LeaveGuildRequest
+	(*PromoteGuildMemberRequest)(nil),        // 46: db.v1.PromoteGuildMemberRequest
+	(*PromoteGuildMemberResponse)(nil),       // 47: db.v1.PromoteGuildMemberResponse
+	(*TransferGuildLeaderRequest)(nil),       // 48: db.v1.TransferGuildLeaderRequest
+	(*SetGuildRelationRequest)(nil),          // 49: db.v1.SetGuildRelationRequest
+	(*SetGuildRelationResponse)(nil),         // 50: db.v1.SetGuildRelationResponse
+	(*ListGuildsRequest)(nil),                // 51: db.v1.ListGuildsRequest
+	(*ListGuildsResponse)(nil),               // 52: db.v1.ListGuildsResponse
+	(*ListGuildRelationsRequest)(nil),        // 53: db.v1.ListGuildRelationsRequest
+	(*ListGuildRelationsResponse)(nil),       // 54: db.v1.ListGuildRelationsResponse
+	(*GuildZone)(nil),                        // 55: db.v1.GuildZone
+	(*LoadGuildZonesRequest)(nil),            // 56: db.v1.LoadGuildZonesRequest
+	(*LoadGuildZonesResponse)(nil),           // 57: db.v1.LoadGuildZonesResponse
+	(*SaveGuildZoneRequest)(nil),             // 58: db.v1.SaveGuildZoneRequest
+	(*SaveGuildZoneResponse)(nil),            // 59: db.v1.SaveGuildZoneResponse
+	(*GuildTowerState)(nil),                  // 60: db.v1.GuildTowerState
+	(*LoadGuildTowerStateRequest)(nil),       // 61: db.v1.LoadGuildTowerStateRequest
+	(*LoadGuildTowerStateResponse)(nil),      // 62: db.v1.LoadGuildTowerStateResponse
+	(*SaveGuildTowerStateRequest)(nil),       // 63: db.v1.SaveGuildTowerStateRequest
+	(*SaveGuildTowerStateResponse)(nil),      // 64: db.v1.SaveGuildTowerStateResponse
+	(*CastleQuestState)(nil),                 // 65: db.v1.CastleQuestState
+	(*LoadCastleQuestStateRequest)(nil),      // 66: db.v1.LoadCastleQuestStateRequest
+	(*LoadCastleQuestStateResponse)(nil),     // 67: db.v1.LoadCastleQuestStateResponse
+	(*SaveCastleQuestStateRequest)(nil),      // 68: db.v1.SaveCastleQuestStateRequest
+	(*SaveCastleQuestStateResponse)(nil),     // 69: db.v1.SaveCastleQuestStateResponse
+	(*ListCombineRatesRequest)(nil),          // 70: db.v1.ListCombineRatesRequest
+	(*ListCombineRatesResponse)(nil),         // 71: db.v1.ListCombineRatesResponse
+	(*CombineRate)(nil),                      // 72: db.v1.CombineRate
+	(*ListRefineRatesRequest)(nil),           // 73: db.v1.ListRefineRatesRequest
+	(*ListRefineRatesResponse)(nil),          // 74: db.v1.ListRefineRatesResponse
+	(*RefineRate)(nil),                       // 75: db.v1.RefineRate
+	(*ListMobSpawnGeneratorsRequest)(nil),    // 76: db.v1.ListMobSpawnGeneratorsRequest
+	(*ListMobSpawnGeneratorsResponse)(nil),   // 77: db.v1.ListMobSpawnGeneratorsResponse
+	(*MobSpawnGenerator)(nil),                // 78: db.v1.MobSpawnGenerator
+	(*MobSpawnWaypoint)(nil),                 // 79: db.v1.MobSpawnWaypoint
+	(*MobSpawnAction)(nil),                   // 80: db.v1.MobSpawnAction
+	(*ListStaticWorldItemsRequest)(nil),      // 81: db.v1.ListStaticWorldItemsRequest
+	(*ListStaticWorldItemsResponse)(nil),     // 82: db.v1.ListStaticWorldItemsResponse
+	(*StaticWorldItem)(nil),                  // 83: db.v1.StaticWorldItem
+	(*ListItemCatalogRowsRequest)(nil),       // 84: db.v1.ListItemCatalogRowsRequest
+	(*ListItemCatalogRowsResponse)(nil),      // 85: db.v1.ListItemCatalogRowsResponse
+	(*GetContentDocumentRequest)(nil),        // 86: db.v1.GetContentDocumentRequest
+	(*GetContentDocumentResponse)(nil),       // 87: db.v1.GetContentDocumentResponse
+	(*ListMobBinaryTemplatesRequest)(nil),    // 88: db.v1.ListMobBinaryTemplatesRequest
+	(*ListMobBinaryTemplatesResponse)(nil),   // 89: db.v1.ListMobBinaryTemplatesResponse
+	(*MobBinaryTemplate)(nil),                // 90: db.v1.MobBinaryTemplate
+	(*ListSkillDefinitionsRequest)(nil),      // 91: db.v1.ListSkillDefinitionsRequest
+	(*ListSkillDefinitionsResponse)(nil),     // 92: db.v1.ListSkillDefinitionsResponse
+	(*SkillDefinition)(nil),                  // 93: db.v1.SkillDefinition
+	(*ListMobDropRulesRequest)(nil),          // 94: db.v1.ListMobDropRulesRequest
+	(*ListMobDropRulesResponse)(nil),         // 95: db.v1.ListMobDropRulesResponse
+	(*MobDropRule)(nil),                      // 96: db.v1.MobDropRule
+	(*ListMobBehaviorRulesRequest)(nil),      // 97: db.v1.ListMobBehaviorRulesRequest
+	(*ListMobBehaviorRulesResponse)(nil),     // 98: db.v1.ListMobBehaviorRulesResponse
+	(*MobBehaviorRule)(nil),                  // 99: db.v1.MobBehaviorRule
+	(*NpcConfigVersionRequest)(nil),          // 100: db.v1.NpcConfigVersionRequest
+	(*NpcConfigVersionResponse)(nil),         // 101: db.v1.NpcConfigVersionResponse
+	(*ListNpcDefinitionsRequest)(nil),        // 102: db.v1.ListNpcDefinitionsRequest
+	(*ListNpcDefinitionsResponse)(nil),       // 103: db.v1.ListNpcDefinitionsResponse
+	(*NpcShopItem)(nil),                      // 104: db.v1.NpcShopItem
+	(*NpcDefinition)(nil),                    // 105: db.v1.NpcDefinition
+	(*ItemPrice)(nil),                        // 106: db.v1.ItemPrice
+	(*WorldEventConfigVersionRequest)(nil),   // 107: db.v1.WorldEventConfigVersionRequest
+	(*WorldEventConfigVersionResponse)(nil),  // 108: db.v1.WorldEventConfigVersionResponse
+	(*GetWorldEventConfigRequest)(nil),       // 109: db.v1.GetWorldEventConfigRequest
+	(*GetWorldEventConfigResponse)(nil),      // 110: db.v1.GetWorldEventConfigResponse
+	(*UpdateWorldEventProgressRequest)(nil),  // 111: db.v1.UpdateWorldEventProgressRequest
+	(*UpdateWorldEventProgressResponse)(nil), // 112: db.v1.UpdateWorldEventProgressResponse
+	(*WorldEventConfig)(nil),                 // 113: db.v1.WorldEventConfig
+	(*ListMobTemplateStatsRequest)(nil),      // 114: db.v1.ListMobTemplateStatsRequest
+	(*ListMobTemplateStatsResponse)(nil),     // 115: db.v1.ListMobTemplateStatsResponse
+	(*MobTemplateEquipItem)(nil),             // 116: db.v1.MobTemplateEquipItem
+	(*MobTemplateStat)(nil),                  // 117: db.v1.MobTemplateStat
 }
 var file_api_db_v1_db_proto_depIdxs = []int32{
 	0,   // 0: db.v1.AccountLoginResponse.result:type_name -> db.v1.LoginResult
@@ -8288,134 +8394,138 @@ var file_api_db_v1_db_proto_depIdxs = []int32{
 	11,  // 5: db.v1.Character.affects:type_name -> db.v1.Affect
 	9,   // 6: db.v1.LoadCharacterResponse.character:type_name -> db.v1.Character
 	9,   // 7: db.v1.SaveCharacterRequest.character:type_name -> db.v1.Character
-	1,   // 8: db.v1.VerifyPinResponse.result:type_name -> db.v1.PinResult
-	10,  // 9: db.v1.LoadCargoResponse.items:type_name -> db.v1.Item
-	10,  // 10: db.v1.SaveCargoRequest.items:type_name -> db.v1.Item
-	10,  // 11: db.v1.Delivery.item:type_name -> db.v1.Item
-	29,  // 12: db.v1.ListPendingDeliveriesResponse.deliveries:type_name -> db.v1.Delivery
-	10,  // 13: db.v1.SaveCargoWithDeliveriesRequest.items:type_name -> db.v1.Item
-	2,   // 14: db.v1.GuildRelation.kind:type_name -> db.v1.GuildRelationKind
-	37,  // 15: db.v1.CreateGuildResponse.guild:type_name -> db.v1.Guild
-	2,   // 16: db.v1.SetGuildRelationRequest.kind:type_name -> db.v1.GuildRelationKind
-	37,  // 17: db.v1.ListGuildsResponse.guilds:type_name -> db.v1.Guild
-	38,  // 18: db.v1.ListGuildRelationsResponse.relations:type_name -> db.v1.GuildRelation
-	53,  // 19: db.v1.LoadGuildZonesResponse.zones:type_name -> db.v1.GuildZone
-	53,  // 20: db.v1.SaveGuildZoneRequest.zone:type_name -> db.v1.GuildZone
-	58,  // 21: db.v1.LoadGuildTowerStateResponse.state:type_name -> db.v1.GuildTowerState
-	58,  // 22: db.v1.SaveGuildTowerStateRequest.state:type_name -> db.v1.GuildTowerState
-	63,  // 23: db.v1.LoadCastleQuestStateResponse.state:type_name -> db.v1.CastleQuestState
-	63,  // 24: db.v1.SaveCastleQuestStateRequest.state:type_name -> db.v1.CastleQuestState
-	70,  // 25: db.v1.ListCombineRatesResponse.rates:type_name -> db.v1.CombineRate
-	73,  // 26: db.v1.ListRefineRatesResponse.rates:type_name -> db.v1.RefineRate
-	76,  // 27: db.v1.ListMobSpawnGeneratorsResponse.generators:type_name -> db.v1.MobSpawnGenerator
-	77,  // 28: db.v1.MobSpawnGenerator.waypoints:type_name -> db.v1.MobSpawnWaypoint
-	78,  // 29: db.v1.MobSpawnGenerator.actions:type_name -> db.v1.MobSpawnAction
-	81,  // 30: db.v1.ListStaticWorldItemsResponse.items:type_name -> db.v1.StaticWorldItem
-	88,  // 31: db.v1.ListMobBinaryTemplatesResponse.templates:type_name -> db.v1.MobBinaryTemplate
-	91,  // 32: db.v1.ListSkillDefinitionsResponse.skills:type_name -> db.v1.SkillDefinition
-	94,  // 33: db.v1.ListMobDropRulesResponse.rules:type_name -> db.v1.MobDropRule
-	97,  // 34: db.v1.ListMobBehaviorRulesResponse.rules:type_name -> db.v1.MobBehaviorRule
-	103, // 35: db.v1.ListNpcDefinitionsResponse.definitions:type_name -> db.v1.NpcDefinition
-	104, // 36: db.v1.ListNpcDefinitionsResponse.price_overrides:type_name -> db.v1.ItemPrice
-	102, // 37: db.v1.NpcDefinition.shop:type_name -> db.v1.NpcShopItem
-	111, // 38: db.v1.GetWorldEventConfigResponse.config:type_name -> db.v1.WorldEventConfig
-	115, // 39: db.v1.ListMobTemplateStatsResponse.overrides:type_name -> db.v1.MobTemplateStat
-	114, // 40: db.v1.MobTemplateStat.equip:type_name -> db.v1.MobTemplateEquipItem
-	3,   // 41: db.v1.AccountService.AccountLogin:input_type -> db.v1.AccountLoginRequest
-	5,   // 42: db.v1.AccountService.ListCharacters:input_type -> db.v1.ListCharactersRequest
-	8,   // 43: db.v1.AccountService.LoadCharacter:input_type -> db.v1.LoadCharacterRequest
-	13,  // 44: db.v1.AccountService.SaveCharacter:input_type -> db.v1.SaveCharacterRequest
-	15,  // 45: db.v1.AccountService.CreateCharacter:input_type -> db.v1.CreateCharacterRequest
-	17,  // 46: db.v1.AccountService.CreateArchCharacter:input_type -> db.v1.CreateArchCharacterRequest
-	19,  // 47: db.v1.AccountService.DeleteCharacter:input_type -> db.v1.DeleteCharacterRequest
-	21,  // 48: db.v1.AccountService.SetPin:input_type -> db.v1.SetPinRequest
-	23,  // 49: db.v1.AccountService.VerifyPin:input_type -> db.v1.VerifyPinRequest
-	25,  // 50: db.v1.AccountService.LoadCargo:input_type -> db.v1.LoadCargoRequest
-	27,  // 51: db.v1.AccountService.SaveCargo:input_type -> db.v1.SaveCargoRequest
-	30,  // 52: db.v1.AccountService.ListPendingDeliveries:input_type -> db.v1.ListPendingDeliveriesRequest
-	32,  // 53: db.v1.AccountService.SaveCargoWithDeliveries:input_type -> db.v1.SaveCargoWithDeliveriesRequest
-	33,  // 54: db.v1.AccountService.SetAccountBlocked:input_type -> db.v1.SetAccountBlockedRequest
-	35,  // 55: db.v1.AccountService.RecordDuelResult:input_type -> db.v1.RecordDuelResultRequest
-	39,  // 56: db.v1.AccountService.CreateGuild:input_type -> db.v1.CreateGuildRequest
-	41,  // 57: db.v1.AccountService.SetGuildMember:input_type -> db.v1.SetGuildMemberRequest
-	43,  // 58: db.v1.AccountService.LeaveGuild:input_type -> db.v1.LeaveGuildRequest
-	44,  // 59: db.v1.AccountService.PromoteGuildMember:input_type -> db.v1.PromoteGuildMemberRequest
-	46,  // 60: db.v1.AccountService.TransferGuildLeader:input_type -> db.v1.TransferGuildLeaderRequest
-	47,  // 61: db.v1.AccountService.SetGuildRelation:input_type -> db.v1.SetGuildRelationRequest
-	49,  // 62: db.v1.AccountService.ListGuilds:input_type -> db.v1.ListGuildsRequest
-	51,  // 63: db.v1.AccountService.ListGuildRelations:input_type -> db.v1.ListGuildRelationsRequest
-	54,  // 64: db.v1.AccountService.LoadGuildZones:input_type -> db.v1.LoadGuildZonesRequest
-	56,  // 65: db.v1.AccountService.SaveGuildZone:input_type -> db.v1.SaveGuildZoneRequest
-	59,  // 66: db.v1.AccountService.LoadGuildTowerState:input_type -> db.v1.LoadGuildTowerStateRequest
-	61,  // 67: db.v1.AccountService.SaveGuildTowerState:input_type -> db.v1.SaveGuildTowerStateRequest
-	64,  // 68: db.v1.AccountService.LoadCastleQuestState:input_type -> db.v1.LoadCastleQuestStateRequest
-	66,  // 69: db.v1.AccountService.SaveCastleQuestState:input_type -> db.v1.SaveCastleQuestStateRequest
-	98,  // 70: db.v1.NpcConfigService.NpcConfigVersion:input_type -> db.v1.NpcConfigVersionRequest
-	100, // 71: db.v1.NpcConfigService.ListNpcDefinitions:input_type -> db.v1.ListNpcDefinitionsRequest
-	112, // 72: db.v1.NpcConfigService.ListMobTemplateStats:input_type -> db.v1.ListMobTemplateStatsRequest
-	89,  // 73: db.v1.SkillConfigService.ListSkillDefinitions:input_type -> db.v1.ListSkillDefinitionsRequest
-	92,  // 74: db.v1.MobRuleConfigService.ListMobDropRules:input_type -> db.v1.ListMobDropRulesRequest
-	95,  // 75: db.v1.MobRuleConfigService.ListMobBehaviorRules:input_type -> db.v1.ListMobBehaviorRulesRequest
-	68,  // 76: db.v1.GameContentService.ListCombineRates:input_type -> db.v1.ListCombineRatesRequest
-	71,  // 77: db.v1.GameContentService.ListRefineRates:input_type -> db.v1.ListRefineRatesRequest
-	74,  // 78: db.v1.GameContentService.ListMobSpawnGenerators:input_type -> db.v1.ListMobSpawnGeneratorsRequest
-	79,  // 79: db.v1.GameContentService.ListStaticWorldItems:input_type -> db.v1.ListStaticWorldItemsRequest
-	82,  // 80: db.v1.GameContentService.ListItemCatalogRows:input_type -> db.v1.ListItemCatalogRowsRequest
-	84,  // 81: db.v1.GameContentService.GetContentDocument:input_type -> db.v1.GetContentDocumentRequest
-	86,  // 82: db.v1.GameContentService.ListMobBinaryTemplates:input_type -> db.v1.ListMobBinaryTemplatesRequest
-	105, // 83: db.v1.WorldEventConfigService.WorldEventConfigVersion:input_type -> db.v1.WorldEventConfigVersionRequest
-	107, // 84: db.v1.WorldEventConfigService.GetWorldEventConfig:input_type -> db.v1.GetWorldEventConfigRequest
-	109, // 85: db.v1.WorldEventConfigService.UpdateWorldEventProgress:input_type -> db.v1.UpdateWorldEventProgressRequest
-	4,   // 86: db.v1.AccountService.AccountLogin:output_type -> db.v1.AccountLoginResponse
-	7,   // 87: db.v1.AccountService.ListCharacters:output_type -> db.v1.ListCharactersResponse
-	12,  // 88: db.v1.AccountService.LoadCharacter:output_type -> db.v1.LoadCharacterResponse
-	14,  // 89: db.v1.AccountService.SaveCharacter:output_type -> db.v1.SaveCharacterResponse
-	16,  // 90: db.v1.AccountService.CreateCharacter:output_type -> db.v1.CreateCharacterResponse
-	18,  // 91: db.v1.AccountService.CreateArchCharacter:output_type -> db.v1.CreateArchCharacterResponse
-	20,  // 92: db.v1.AccountService.DeleteCharacter:output_type -> db.v1.DeleteCharacterResponse
-	22,  // 93: db.v1.AccountService.SetPin:output_type -> db.v1.SetPinResponse
-	24,  // 94: db.v1.AccountService.VerifyPin:output_type -> db.v1.VerifyPinResponse
-	26,  // 95: db.v1.AccountService.LoadCargo:output_type -> db.v1.LoadCargoResponse
-	28,  // 96: db.v1.AccountService.SaveCargo:output_type -> db.v1.SaveCargoResponse
-	31,  // 97: db.v1.AccountService.ListPendingDeliveries:output_type -> db.v1.ListPendingDeliveriesResponse
-	28,  // 98: db.v1.AccountService.SaveCargoWithDeliveries:output_type -> db.v1.SaveCargoResponse
-	34,  // 99: db.v1.AccountService.SetAccountBlocked:output_type -> db.v1.SetAccountBlockedResponse
-	36,  // 100: db.v1.AccountService.RecordDuelResult:output_type -> db.v1.RecordDuelResultResponse
-	40,  // 101: db.v1.AccountService.CreateGuild:output_type -> db.v1.CreateGuildResponse
-	42,  // 102: db.v1.AccountService.SetGuildMember:output_type -> db.v1.SetGuildMemberResponse
-	42,  // 103: db.v1.AccountService.LeaveGuild:output_type -> db.v1.SetGuildMemberResponse
-	45,  // 104: db.v1.AccountService.PromoteGuildMember:output_type -> db.v1.PromoteGuildMemberResponse
-	42,  // 105: db.v1.AccountService.TransferGuildLeader:output_type -> db.v1.SetGuildMemberResponse
-	48,  // 106: db.v1.AccountService.SetGuildRelation:output_type -> db.v1.SetGuildRelationResponse
-	50,  // 107: db.v1.AccountService.ListGuilds:output_type -> db.v1.ListGuildsResponse
-	52,  // 108: db.v1.AccountService.ListGuildRelations:output_type -> db.v1.ListGuildRelationsResponse
-	55,  // 109: db.v1.AccountService.LoadGuildZones:output_type -> db.v1.LoadGuildZonesResponse
-	57,  // 110: db.v1.AccountService.SaveGuildZone:output_type -> db.v1.SaveGuildZoneResponse
-	60,  // 111: db.v1.AccountService.LoadGuildTowerState:output_type -> db.v1.LoadGuildTowerStateResponse
-	62,  // 112: db.v1.AccountService.SaveGuildTowerState:output_type -> db.v1.SaveGuildTowerStateResponse
-	65,  // 113: db.v1.AccountService.LoadCastleQuestState:output_type -> db.v1.LoadCastleQuestStateResponse
-	67,  // 114: db.v1.AccountService.SaveCastleQuestState:output_type -> db.v1.SaveCastleQuestStateResponse
-	99,  // 115: db.v1.NpcConfigService.NpcConfigVersion:output_type -> db.v1.NpcConfigVersionResponse
-	101, // 116: db.v1.NpcConfigService.ListNpcDefinitions:output_type -> db.v1.ListNpcDefinitionsResponse
-	113, // 117: db.v1.NpcConfigService.ListMobTemplateStats:output_type -> db.v1.ListMobTemplateStatsResponse
-	90,  // 118: db.v1.SkillConfigService.ListSkillDefinitions:output_type -> db.v1.ListSkillDefinitionsResponse
-	93,  // 119: db.v1.MobRuleConfigService.ListMobDropRules:output_type -> db.v1.ListMobDropRulesResponse
-	96,  // 120: db.v1.MobRuleConfigService.ListMobBehaviorRules:output_type -> db.v1.ListMobBehaviorRulesResponse
-	69,  // 121: db.v1.GameContentService.ListCombineRates:output_type -> db.v1.ListCombineRatesResponse
-	72,  // 122: db.v1.GameContentService.ListRefineRates:output_type -> db.v1.ListRefineRatesResponse
-	75,  // 123: db.v1.GameContentService.ListMobSpawnGenerators:output_type -> db.v1.ListMobSpawnGeneratorsResponse
-	80,  // 124: db.v1.GameContentService.ListStaticWorldItems:output_type -> db.v1.ListStaticWorldItemsResponse
-	83,  // 125: db.v1.GameContentService.ListItemCatalogRows:output_type -> db.v1.ListItemCatalogRowsResponse
-	85,  // 126: db.v1.GameContentService.GetContentDocument:output_type -> db.v1.GetContentDocumentResponse
-	87,  // 127: db.v1.GameContentService.ListMobBinaryTemplates:output_type -> db.v1.ListMobBinaryTemplatesResponse
-	106, // 128: db.v1.WorldEventConfigService.WorldEventConfigVersion:output_type -> db.v1.WorldEventConfigVersionResponse
-	108, // 129: db.v1.WorldEventConfigService.GetWorldEventConfig:output_type -> db.v1.GetWorldEventConfigResponse
-	110, // 130: db.v1.WorldEventConfigService.UpdateWorldEventProgress:output_type -> db.v1.UpdateWorldEventProgressResponse
-	86,  // [86:131] is the sub-list for method output_type
-	41,  // [41:86] is the sub-list for method input_type
-	41,  // [41:41] is the sub-list for extension type_name
-	41,  // [41:41] is the sub-list for extension extendee
-	0,   // [0:41] is the sub-list for field type_name
+	13,  // 8: db.v1.CommitSnapshotsRequest.characters:type_name -> db.v1.SaveCharacterRequest
+	29,  // 9: db.v1.CommitSnapshotsRequest.cargoes:type_name -> db.v1.SaveCargoRequest
+	1,   // 10: db.v1.VerifyPinResponse.result:type_name -> db.v1.PinResult
+	10,  // 11: db.v1.LoadCargoResponse.items:type_name -> db.v1.Item
+	10,  // 12: db.v1.SaveCargoRequest.items:type_name -> db.v1.Item
+	10,  // 13: db.v1.Delivery.item:type_name -> db.v1.Item
+	31,  // 14: db.v1.ListPendingDeliveriesResponse.deliveries:type_name -> db.v1.Delivery
+	10,  // 15: db.v1.SaveCargoWithDeliveriesRequest.items:type_name -> db.v1.Item
+	2,   // 16: db.v1.GuildRelation.kind:type_name -> db.v1.GuildRelationKind
+	39,  // 17: db.v1.CreateGuildResponse.guild:type_name -> db.v1.Guild
+	2,   // 18: db.v1.SetGuildRelationRequest.kind:type_name -> db.v1.GuildRelationKind
+	39,  // 19: db.v1.ListGuildsResponse.guilds:type_name -> db.v1.Guild
+	40,  // 20: db.v1.ListGuildRelationsResponse.relations:type_name -> db.v1.GuildRelation
+	55,  // 21: db.v1.LoadGuildZonesResponse.zones:type_name -> db.v1.GuildZone
+	55,  // 22: db.v1.SaveGuildZoneRequest.zone:type_name -> db.v1.GuildZone
+	60,  // 23: db.v1.LoadGuildTowerStateResponse.state:type_name -> db.v1.GuildTowerState
+	60,  // 24: db.v1.SaveGuildTowerStateRequest.state:type_name -> db.v1.GuildTowerState
+	65,  // 25: db.v1.LoadCastleQuestStateResponse.state:type_name -> db.v1.CastleQuestState
+	65,  // 26: db.v1.SaveCastleQuestStateRequest.state:type_name -> db.v1.CastleQuestState
+	72,  // 27: db.v1.ListCombineRatesResponse.rates:type_name -> db.v1.CombineRate
+	75,  // 28: db.v1.ListRefineRatesResponse.rates:type_name -> db.v1.RefineRate
+	78,  // 29: db.v1.ListMobSpawnGeneratorsResponse.generators:type_name -> db.v1.MobSpawnGenerator
+	79,  // 30: db.v1.MobSpawnGenerator.waypoints:type_name -> db.v1.MobSpawnWaypoint
+	80,  // 31: db.v1.MobSpawnGenerator.actions:type_name -> db.v1.MobSpawnAction
+	83,  // 32: db.v1.ListStaticWorldItemsResponse.items:type_name -> db.v1.StaticWorldItem
+	90,  // 33: db.v1.ListMobBinaryTemplatesResponse.templates:type_name -> db.v1.MobBinaryTemplate
+	93,  // 34: db.v1.ListSkillDefinitionsResponse.skills:type_name -> db.v1.SkillDefinition
+	96,  // 35: db.v1.ListMobDropRulesResponse.rules:type_name -> db.v1.MobDropRule
+	99,  // 36: db.v1.ListMobBehaviorRulesResponse.rules:type_name -> db.v1.MobBehaviorRule
+	105, // 37: db.v1.ListNpcDefinitionsResponse.definitions:type_name -> db.v1.NpcDefinition
+	106, // 38: db.v1.ListNpcDefinitionsResponse.price_overrides:type_name -> db.v1.ItemPrice
+	104, // 39: db.v1.NpcDefinition.shop:type_name -> db.v1.NpcShopItem
+	113, // 40: db.v1.GetWorldEventConfigResponse.config:type_name -> db.v1.WorldEventConfig
+	117, // 41: db.v1.ListMobTemplateStatsResponse.overrides:type_name -> db.v1.MobTemplateStat
+	116, // 42: db.v1.MobTemplateStat.equip:type_name -> db.v1.MobTemplateEquipItem
+	3,   // 43: db.v1.AccountService.AccountLogin:input_type -> db.v1.AccountLoginRequest
+	5,   // 44: db.v1.AccountService.ListCharacters:input_type -> db.v1.ListCharactersRequest
+	8,   // 45: db.v1.AccountService.LoadCharacter:input_type -> db.v1.LoadCharacterRequest
+	13,  // 46: db.v1.AccountService.SaveCharacter:input_type -> db.v1.SaveCharacterRequest
+	15,  // 47: db.v1.AccountService.CommitSnapshots:input_type -> db.v1.CommitSnapshotsRequest
+	17,  // 48: db.v1.AccountService.CreateCharacter:input_type -> db.v1.CreateCharacterRequest
+	19,  // 49: db.v1.AccountService.CreateArchCharacter:input_type -> db.v1.CreateArchCharacterRequest
+	21,  // 50: db.v1.AccountService.DeleteCharacter:input_type -> db.v1.DeleteCharacterRequest
+	23,  // 51: db.v1.AccountService.SetPin:input_type -> db.v1.SetPinRequest
+	25,  // 52: db.v1.AccountService.VerifyPin:input_type -> db.v1.VerifyPinRequest
+	27,  // 53: db.v1.AccountService.LoadCargo:input_type -> db.v1.LoadCargoRequest
+	29,  // 54: db.v1.AccountService.SaveCargo:input_type -> db.v1.SaveCargoRequest
+	32,  // 55: db.v1.AccountService.ListPendingDeliveries:input_type -> db.v1.ListPendingDeliveriesRequest
+	34,  // 56: db.v1.AccountService.SaveCargoWithDeliveries:input_type -> db.v1.SaveCargoWithDeliveriesRequest
+	35,  // 57: db.v1.AccountService.SetAccountBlocked:input_type -> db.v1.SetAccountBlockedRequest
+	37,  // 58: db.v1.AccountService.RecordDuelResult:input_type -> db.v1.RecordDuelResultRequest
+	41,  // 59: db.v1.AccountService.CreateGuild:input_type -> db.v1.CreateGuildRequest
+	43,  // 60: db.v1.AccountService.SetGuildMember:input_type -> db.v1.SetGuildMemberRequest
+	45,  // 61: db.v1.AccountService.LeaveGuild:input_type -> db.v1.LeaveGuildRequest
+	46,  // 62: db.v1.AccountService.PromoteGuildMember:input_type -> db.v1.PromoteGuildMemberRequest
+	48,  // 63: db.v1.AccountService.TransferGuildLeader:input_type -> db.v1.TransferGuildLeaderRequest
+	49,  // 64: db.v1.AccountService.SetGuildRelation:input_type -> db.v1.SetGuildRelationRequest
+	51,  // 65: db.v1.AccountService.ListGuilds:input_type -> db.v1.ListGuildsRequest
+	53,  // 66: db.v1.AccountService.ListGuildRelations:input_type -> db.v1.ListGuildRelationsRequest
+	56,  // 67: db.v1.AccountService.LoadGuildZones:input_type -> db.v1.LoadGuildZonesRequest
+	58,  // 68: db.v1.AccountService.SaveGuildZone:input_type -> db.v1.SaveGuildZoneRequest
+	61,  // 69: db.v1.AccountService.LoadGuildTowerState:input_type -> db.v1.LoadGuildTowerStateRequest
+	63,  // 70: db.v1.AccountService.SaveGuildTowerState:input_type -> db.v1.SaveGuildTowerStateRequest
+	66,  // 71: db.v1.AccountService.LoadCastleQuestState:input_type -> db.v1.LoadCastleQuestStateRequest
+	68,  // 72: db.v1.AccountService.SaveCastleQuestState:input_type -> db.v1.SaveCastleQuestStateRequest
+	100, // 73: db.v1.NpcConfigService.NpcConfigVersion:input_type -> db.v1.NpcConfigVersionRequest
+	102, // 74: db.v1.NpcConfigService.ListNpcDefinitions:input_type -> db.v1.ListNpcDefinitionsRequest
+	114, // 75: db.v1.NpcConfigService.ListMobTemplateStats:input_type -> db.v1.ListMobTemplateStatsRequest
+	91,  // 76: db.v1.SkillConfigService.ListSkillDefinitions:input_type -> db.v1.ListSkillDefinitionsRequest
+	94,  // 77: db.v1.MobRuleConfigService.ListMobDropRules:input_type -> db.v1.ListMobDropRulesRequest
+	97,  // 78: db.v1.MobRuleConfigService.ListMobBehaviorRules:input_type -> db.v1.ListMobBehaviorRulesRequest
+	70,  // 79: db.v1.GameContentService.ListCombineRates:input_type -> db.v1.ListCombineRatesRequest
+	73,  // 80: db.v1.GameContentService.ListRefineRates:input_type -> db.v1.ListRefineRatesRequest
+	76,  // 81: db.v1.GameContentService.ListMobSpawnGenerators:input_type -> db.v1.ListMobSpawnGeneratorsRequest
+	81,  // 82: db.v1.GameContentService.ListStaticWorldItems:input_type -> db.v1.ListStaticWorldItemsRequest
+	84,  // 83: db.v1.GameContentService.ListItemCatalogRows:input_type -> db.v1.ListItemCatalogRowsRequest
+	86,  // 84: db.v1.GameContentService.GetContentDocument:input_type -> db.v1.GetContentDocumentRequest
+	88,  // 85: db.v1.GameContentService.ListMobBinaryTemplates:input_type -> db.v1.ListMobBinaryTemplatesRequest
+	107, // 86: db.v1.WorldEventConfigService.WorldEventConfigVersion:input_type -> db.v1.WorldEventConfigVersionRequest
+	109, // 87: db.v1.WorldEventConfigService.GetWorldEventConfig:input_type -> db.v1.GetWorldEventConfigRequest
+	111, // 88: db.v1.WorldEventConfigService.UpdateWorldEventProgress:input_type -> db.v1.UpdateWorldEventProgressRequest
+	4,   // 89: db.v1.AccountService.AccountLogin:output_type -> db.v1.AccountLoginResponse
+	7,   // 90: db.v1.AccountService.ListCharacters:output_type -> db.v1.ListCharactersResponse
+	12,  // 91: db.v1.AccountService.LoadCharacter:output_type -> db.v1.LoadCharacterResponse
+	14,  // 92: db.v1.AccountService.SaveCharacter:output_type -> db.v1.SaveCharacterResponse
+	16,  // 93: db.v1.AccountService.CommitSnapshots:output_type -> db.v1.CommitSnapshotsResponse
+	18,  // 94: db.v1.AccountService.CreateCharacter:output_type -> db.v1.CreateCharacterResponse
+	20,  // 95: db.v1.AccountService.CreateArchCharacter:output_type -> db.v1.CreateArchCharacterResponse
+	22,  // 96: db.v1.AccountService.DeleteCharacter:output_type -> db.v1.DeleteCharacterResponse
+	24,  // 97: db.v1.AccountService.SetPin:output_type -> db.v1.SetPinResponse
+	26,  // 98: db.v1.AccountService.VerifyPin:output_type -> db.v1.VerifyPinResponse
+	28,  // 99: db.v1.AccountService.LoadCargo:output_type -> db.v1.LoadCargoResponse
+	30,  // 100: db.v1.AccountService.SaveCargo:output_type -> db.v1.SaveCargoResponse
+	33,  // 101: db.v1.AccountService.ListPendingDeliveries:output_type -> db.v1.ListPendingDeliveriesResponse
+	30,  // 102: db.v1.AccountService.SaveCargoWithDeliveries:output_type -> db.v1.SaveCargoResponse
+	36,  // 103: db.v1.AccountService.SetAccountBlocked:output_type -> db.v1.SetAccountBlockedResponse
+	38,  // 104: db.v1.AccountService.RecordDuelResult:output_type -> db.v1.RecordDuelResultResponse
+	42,  // 105: db.v1.AccountService.CreateGuild:output_type -> db.v1.CreateGuildResponse
+	44,  // 106: db.v1.AccountService.SetGuildMember:output_type -> db.v1.SetGuildMemberResponse
+	44,  // 107: db.v1.AccountService.LeaveGuild:output_type -> db.v1.SetGuildMemberResponse
+	47,  // 108: db.v1.AccountService.PromoteGuildMember:output_type -> db.v1.PromoteGuildMemberResponse
+	44,  // 109: db.v1.AccountService.TransferGuildLeader:output_type -> db.v1.SetGuildMemberResponse
+	50,  // 110: db.v1.AccountService.SetGuildRelation:output_type -> db.v1.SetGuildRelationResponse
+	52,  // 111: db.v1.AccountService.ListGuilds:output_type -> db.v1.ListGuildsResponse
+	54,  // 112: db.v1.AccountService.ListGuildRelations:output_type -> db.v1.ListGuildRelationsResponse
+	57,  // 113: db.v1.AccountService.LoadGuildZones:output_type -> db.v1.LoadGuildZonesResponse
+	59,  // 114: db.v1.AccountService.SaveGuildZone:output_type -> db.v1.SaveGuildZoneResponse
+	62,  // 115: db.v1.AccountService.LoadGuildTowerState:output_type -> db.v1.LoadGuildTowerStateResponse
+	64,  // 116: db.v1.AccountService.SaveGuildTowerState:output_type -> db.v1.SaveGuildTowerStateResponse
+	67,  // 117: db.v1.AccountService.LoadCastleQuestState:output_type -> db.v1.LoadCastleQuestStateResponse
+	69,  // 118: db.v1.AccountService.SaveCastleQuestState:output_type -> db.v1.SaveCastleQuestStateResponse
+	101, // 119: db.v1.NpcConfigService.NpcConfigVersion:output_type -> db.v1.NpcConfigVersionResponse
+	103, // 120: db.v1.NpcConfigService.ListNpcDefinitions:output_type -> db.v1.ListNpcDefinitionsResponse
+	115, // 121: db.v1.NpcConfigService.ListMobTemplateStats:output_type -> db.v1.ListMobTemplateStatsResponse
+	92,  // 122: db.v1.SkillConfigService.ListSkillDefinitions:output_type -> db.v1.ListSkillDefinitionsResponse
+	95,  // 123: db.v1.MobRuleConfigService.ListMobDropRules:output_type -> db.v1.ListMobDropRulesResponse
+	98,  // 124: db.v1.MobRuleConfigService.ListMobBehaviorRules:output_type -> db.v1.ListMobBehaviorRulesResponse
+	71,  // 125: db.v1.GameContentService.ListCombineRates:output_type -> db.v1.ListCombineRatesResponse
+	74,  // 126: db.v1.GameContentService.ListRefineRates:output_type -> db.v1.ListRefineRatesResponse
+	77,  // 127: db.v1.GameContentService.ListMobSpawnGenerators:output_type -> db.v1.ListMobSpawnGeneratorsResponse
+	82,  // 128: db.v1.GameContentService.ListStaticWorldItems:output_type -> db.v1.ListStaticWorldItemsResponse
+	85,  // 129: db.v1.GameContentService.ListItemCatalogRows:output_type -> db.v1.ListItemCatalogRowsResponse
+	87,  // 130: db.v1.GameContentService.GetContentDocument:output_type -> db.v1.GetContentDocumentResponse
+	89,  // 131: db.v1.GameContentService.ListMobBinaryTemplates:output_type -> db.v1.ListMobBinaryTemplatesResponse
+	108, // 132: db.v1.WorldEventConfigService.WorldEventConfigVersion:output_type -> db.v1.WorldEventConfigVersionResponse
+	110, // 133: db.v1.WorldEventConfigService.GetWorldEventConfig:output_type -> db.v1.GetWorldEventConfigResponse
+	112, // 134: db.v1.WorldEventConfigService.UpdateWorldEventProgress:output_type -> db.v1.UpdateWorldEventProgressResponse
+	89,  // [89:135] is the sub-list for method output_type
+	43,  // [43:89] is the sub-list for method input_type
+	43,  // [43:43] is the sub-list for extension type_name
+	43,  // [43:43] is the sub-list for extension extendee
+	0,   // [0:43] is the sub-list for field type_name
 }
 
 func init() { file_api_db_v1_db_proto_init() }
@@ -8429,7 +8539,7 @@ func file_api_db_v1_db_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_api_db_v1_db_proto_rawDesc), len(file_api_db_v1_db_proto_rawDesc)),
 			NumEnums:      3,
-			NumMessages:   113,
+			NumMessages:   115,
 			NumExtensions: 0,
 			NumServices:   6,
 		},

@@ -396,6 +396,47 @@ func (w *World) startCargoSave(cs CargoSave) {
 	}()
 }
 
+// CommitCharactersThen durably commits both sides of a player exchange before
+// exposing its result to clients. A database failure closes the affected
+// sessions, forcing a reload of the last committed state instead of allowing a
+// half-confirmed exchange to continue in memory.
+func (w *World) CommitCharactersThen(a, b *Session, then func(*World, error)) {
+	if a == nil || b == nil {
+		then(w, fmt.Errorf("commit exchange: missing session"))
+		return
+	}
+	characters := []CharacterSave{w.characterSave(a), w.characterSave(b)}
+	p := w.persist
+	w.saveWG.Add(1)
+	go func() {
+		defer w.saveWG.Done()
+		err := p.CommitSnapshots(context.Background(), characters, nil)
+		w.GoDetached(func() func(*World) {
+			return func(w *World) { then(w, err) }
+		})
+	}()
+}
+
+// CommitCharacterCargoThen is the durability boundary for a personal-shop sale:
+// the buyer's carry/gold and seller's account cargo must commit together.
+func (w *World) CommitCharacterCargoThen(character *Session, cargoAccountID int64, then func(*World, error)) {
+	if character == nil || character.AccountID == 0 || w.cargo[cargoAccountID] == nil {
+		then(w, fmt.Errorf("commit character cargo: missing state"))
+		return
+	}
+	characters := []CharacterSave{w.characterSave(character)}
+	cargoes := []CargoSave{w.cargoSave(cargoAccountID)}
+	p := w.persist
+	w.saveWG.Add(1)
+	go func() {
+		defer w.saveWG.Done()
+		err := p.CommitSnapshots(context.Background(), characters, cargoes)
+		w.GoDetached(func() func(*World) {
+			return func(w *World) { then(w, err) }
+		})
+	}()
+}
+
 // SaveCharacterThen persists the character and runs then (back in the loop) only
 // after the save commits. Use it where the client may immediately re-read the
 // character from the DB (logout to character selection): deferring the

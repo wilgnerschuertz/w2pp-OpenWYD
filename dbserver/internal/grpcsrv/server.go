@@ -31,6 +31,7 @@ type Store interface {
 	PinHashByID(ctx context.Context, id int64) (string, error)
 	SetPinHash(ctx context.Context, id int64, hash string) error
 	SaveCharacter(ctx context.Context, accountID int64, ch domain.Character) error
+	CommitSnapshots(ctx context.Context, characters []store.CharacterSnapshot, cargoes []store.CargoSnapshot) error
 	LoadCargo(ctx context.Context, accountID int64) (int64, []domain.Item, error)
 	SaveCargo(ctx context.Context, accountID, gold int64, items []domain.Item) error
 	PendingItemDeliveries(ctx context.Context, accountID int64) ([]domain.Delivery, error)
@@ -206,6 +207,28 @@ func (s *Server) SaveCharacter(ctx context.Context, req *dbv1.SaveCharacterReque
 		return nil, status.Errorf(codes.Internal, "save character: %v", err)
 	}
 	return &dbv1.SaveCharacterResponse{Ok: true}, nil
+}
+
+// CommitSnapshots persists related inventory/economic state in one transaction.
+func (s *Server) CommitSnapshots(ctx context.Context, req *dbv1.CommitSnapshotsRequest) (*dbv1.CommitSnapshotsResponse, error) {
+	characters := make([]store.CharacterSnapshot, 0, len(req.GetCharacters()))
+	for _, character := range req.GetCharacters() {
+		if character.GetCharacter() == nil {
+			return nil, status.Error(codes.InvalidArgument, "snapshot character is required")
+		}
+		characters = append(characters, store.CharacterSnapshot{AccountID: character.GetAccountId(), Character: protoToCharacter(character.GetCharacter())})
+	}
+	cargoes := make([]store.CargoSnapshot, 0, len(req.GetCargoes()))
+	for _, cargo := range req.GetCargoes() {
+		cargoes = append(cargoes, store.CargoSnapshot{AccountID: cargo.GetAccountId(), Gold: goldOrLegacy(cargo.GetCargoGold(), cargo.GetCargoCoin()), Items: protoToItems(cargo.GetItems())})
+	}
+	if err := s.store.CommitSnapshots(ctx, characters, cargoes); err != nil {
+		if errors.Is(err, store.ErrNotFound) {
+			return &dbv1.CommitSnapshotsResponse{Ok: false}, nil
+		}
+		return nil, status.Errorf(codes.Internal, "commit snapshots: %v", err)
+	}
+	return &dbv1.CommitSnapshotsResponse{Ok: true}, nil
 }
 
 // LoadCargo loads the account-shared cargo (gold + items). A missing account

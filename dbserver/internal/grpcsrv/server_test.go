@@ -130,6 +130,17 @@ func (f *fakeStore) SaveCharacter(_ context.Context, _ int64, ch domain.Characte
 	return f.saveResult
 }
 
+func (f *fakeStore) CommitSnapshots(_ context.Context, characters []store.CharacterSnapshot, cargoes []store.CargoSnapshot) error {
+	if len(characters) > 0 {
+		f.savedChar = characters[len(characters)-1].Character
+	}
+	if len(cargoes) > 0 {
+		last := cargoes[len(cargoes)-1]
+		f.savedCargo.accountID, f.savedCargo.coin, f.savedCargo.items = last.AccountID, last.Gold, last.Items
+	}
+	return f.saveResult
+}
+
 // LoadCargo returns the account-shared cargo. An account absent from byName/byID
 // is treated as missing (ErrNotFound), mirroring the live store keying on account.
 func (f *fakeStore) LoadCargo(_ context.Context, accountID int64) (int64, []domain.Item, error) {

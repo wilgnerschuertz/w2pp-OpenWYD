@@ -50,6 +50,9 @@ func (f *fakeAPI) SaveCharacter(_ context.Context, req *dbv1.SaveCharacterReques
 	f.saved = req
 	return &dbv1.SaveCharacterResponse{Ok: true}, nil
 }
+func (f *fakeAPI) CommitSnapshots(_ context.Context, _ *dbv1.CommitSnapshotsRequest, _ ...grpc.CallOption) (*dbv1.CommitSnapshotsResponse, error) {
+	return &dbv1.CommitSnapshotsResponse{Ok: true}, nil
+}
 func (f *fakeAPI) CreateCharacter(_ context.Context, _ *dbv1.CreateCharacterRequest, _ ...grpc.CallOption) (*dbv1.CreateCharacterResponse, error) {
 	return &dbv1.CreateCharacterResponse{Ok: f.createOK, CharacterId: 7}, nil
 }

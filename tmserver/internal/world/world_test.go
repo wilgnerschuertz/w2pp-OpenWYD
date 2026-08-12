@@ -225,6 +225,10 @@ func (f *fakePersistence) SaveOnShutdown(context.Context, CharacterSave) error {
 	return nil
 }
 
+func (f *fakePersistence) CommitSnapshots(context.Context, []CharacterSave, []CargoSave) error {
+	return nil
+}
+
 // cargoCapture records the last SaveCargo it received (ReleaseCargo saves off the
 // loop in a goroutine, so access is mutex-guarded).
 type cargoCapture struct {

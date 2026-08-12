@@ -31,6 +31,7 @@ const (
 	AccountService_ListCharacters_FullMethodName          = "/db.v1.AccountService/ListCharacters"
 	AccountService_LoadCharacter_FullMethodName           = "/db.v1.AccountService/LoadCharacter"
 	AccountService_SaveCharacter_FullMethodName           = "/db.v1.AccountService/SaveCharacter"
+	AccountService_CommitSnapshots_FullMethodName         = "/db.v1.AccountService/CommitSnapshots"
 	AccountService_CreateCharacter_FullMethodName         = "/db.v1.AccountService/CreateCharacter"
 	AccountService_CreateArchCharacter_FullMethodName     = "/db.v1.AccountService/CreateArchCharacter"
 	AccountService_DeleteCharacter_FullMethodName         = "/db.v1.AccountService/DeleteCharacter"
@@ -72,6 +73,10 @@ type AccountServiceClient interface {
 	LoadCharacter(ctx context.Context, in *LoadCharacterRequest, opts ...grpc.CallOption) (*LoadCharacterResponse, error)
 	// SaveCharacter persists one character's state (_MSG_DBSaveMob / SavingQuit).
 	SaveCharacter(ctx context.Context, in *SaveCharacterRequest, opts ...grpc.CallOption) (*SaveCharacterResponse, error)
+	// CommitSnapshots persists related character/cargo mutations in one PostgreSQL
+	// transaction. Used by player trade and personal-shop settlement so a crash
+	// can never persist only one side of an economic exchange.
+	CommitSnapshots(ctx context.Context, in *CommitSnapshotsRequest, opts ...grpc.CallOption) (*CommitSnapshotsResponse, error)
 	// CreateCharacter creates a character in a free slot (_MSG_DBCreateCharacter).
 	CreateCharacter(ctx context.Context, in *CreateCharacterRequest, opts ...grpc.CallOption) (*CreateCharacterResponse, error)
 	// CreateArchCharacter creates the ARCH twin in the first free account slot
@@ -171,6 +176,16 @@ func (c *accountServiceClient) SaveCharacter(ctx context.Context, in *SaveCharac
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(SaveCharacterResponse)
 	err := c.cc.Invoke(ctx, AccountService_SaveCharacter_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *accountServiceClient) CommitSnapshots(ctx context.Context, in *CommitSnapshotsRequest, opts ...grpc.CallOption) (*CommitSnapshotsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CommitSnapshotsResponse)
+	err := c.cc.Invoke(ctx, AccountService_CommitSnapshots_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -441,6 +456,10 @@ type AccountServiceServer interface {
 	LoadCharacter(context.Context, *LoadCharacterRequest) (*LoadCharacterResponse, error)
 	// SaveCharacter persists one character's state (_MSG_DBSaveMob / SavingQuit).
 	SaveCharacter(context.Context, *SaveCharacterRequest) (*SaveCharacterResponse, error)
+	// CommitSnapshots persists related character/cargo mutations in one PostgreSQL
+	// transaction. Used by player trade and personal-shop settlement so a crash
+	// can never persist only one side of an economic exchange.
+	CommitSnapshots(context.Context, *CommitSnapshotsRequest) (*CommitSnapshotsResponse, error)
 	// CreateCharacter creates a character in a free slot (_MSG_DBCreateCharacter).
 	CreateCharacter(context.Context, *CreateCharacterRequest) (*CreateCharacterResponse, error)
 	// CreateArchCharacter creates the ARCH twin in the first free account slot
@@ -517,6 +536,9 @@ func (UnimplementedAccountServiceServer) LoadCharacter(context.Context, *LoadCha
 }
 func (UnimplementedAccountServiceServer) SaveCharacter(context.Context, *SaveCharacterRequest) (*SaveCharacterResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method SaveCharacter not implemented")
+}
+func (UnimplementedAccountServiceServer) CommitSnapshots(context.Context, *CommitSnapshotsRequest) (*CommitSnapshotsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CommitSnapshots not implemented")
 }
 func (UnimplementedAccountServiceServer) CreateCharacter(context.Context, *CreateCharacterRequest) (*CreateCharacterResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method CreateCharacter not implemented")
@@ -682,6 +704,24 @@ func _AccountService_SaveCharacter_Handler(srv interface{}, ctx context.Context,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(AccountServiceServer).SaveCharacter(ctx, req.(*SaveCharacterRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AccountService_CommitSnapshots_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CommitSnapshotsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AccountServiceServer).CommitSnapshots(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AccountService_CommitSnapshots_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AccountServiceServer).CommitSnapshots(ctx, req.(*CommitSnapshotsRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -1158,6 +1198,10 @@ var AccountService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SaveCharacter",
 			Handler:    _AccountService_SaveCharacter_Handler,
+		},
+		{
+			MethodName: "CommitSnapshots",
+			Handler:    _AccountService_CommitSnapshots_Handler,
 		},
 		{
 			MethodName: "CreateCharacter",

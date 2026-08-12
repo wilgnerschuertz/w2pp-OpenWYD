@@ -204,6 +204,28 @@ func (c *Client) SaveOnShutdown(ctx context.Context, save world.CharacterSave) e
 	return nil
 }
 
+// CommitSnapshots persists related economic projections in one dbserver transaction.
+func (c *Client) CommitSnapshots(ctx context.Context, characters []world.CharacterSave, cargoes []world.CargoSave) error {
+	req := &dbv1.CommitSnapshotsRequest{
+		Characters: make([]*dbv1.SaveCharacterRequest, 0, len(characters)),
+		Cargoes:    make([]*dbv1.SaveCargoRequest, 0, len(cargoes)),
+	}
+	for _, character := range characters {
+		req.Characters = append(req.Characters, &dbv1.SaveCharacterRequest{AccountId: character.AccountID, Character: characterSaveToProto(character)})
+	}
+	for _, cargo := range cargoes {
+		req.Cargoes = append(req.Cargoes, &dbv1.SaveCargoRequest{AccountId: cargo.AccountID, CargoCoin: cargo.Coin, CargoGold: cargo.Gold, Items: savedItemsToProto(cargo.Items)})
+	}
+	resp, err := c.api.CommitSnapshots(ctx, req)
+	if err != nil {
+		return fmt.Errorf("dbclient: commit snapshots: %w", err)
+	}
+	if !resp.GetOk() {
+		return fmt.Errorf("dbclient: commit snapshots rejected")
+	}
+	return nil
+}
+
 // LoadCargo loads the account-shared warehouse (gold + items) for world
 // injection. Items are placed positionally into the fixed Cargo array.
 func (c *Client) LoadCargo(ctx context.Context, accountID int64) (world.CargoState, error) {

@@ -108,10 +108,21 @@ func (d *Dispatcher) executeSwap(w *world.World, a, b *world.Session) {
 
 	a.Trade = world.TradeState{}
 	b.Trade = world.TradeState{}
-	d.sendCarry(w, a, ea)
-	d.sendCarry(w, b, eb)
-	w.Send(a, protocol.MsgQuitTrade, nil)
-	w.Send(b, protocol.MsgQuitTrade, nil)
+	// Do not confirm the visual exchange until both character projections commit
+	// together. If PostgreSQL rejects it, closing both sessions reloads the last
+	// durable state and avoids a partial trade surviving in memory.
+	w.CommitCharactersThen(a, b, func(w *world.World, err error) {
+		if err != nil {
+			d.log.Warn("trade commit failed", "left", a.Conn, "right", b.Conn, "err", err)
+			w.Close(a)
+			w.Close(b)
+			return
+		}
+		d.sendCarry(w, a, ea)
+		d.sendCarry(w, b, eb)
+		w.Send(a, protocol.MsgQuitTrade, nil)
+		w.Send(b, protocol.MsgQuitTrade, nil)
+	})
 }
 
 // quitTrade handles _MSG_QuitTrade (0x0384): cancel the trade.

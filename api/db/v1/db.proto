@@ -21,6 +21,10 @@ service AccountService {
   rpc LoadCharacter(LoadCharacterRequest) returns (LoadCharacterResponse);
   // SaveCharacter persists one character's state (_MSG_DBSaveMob / SavingQuit).
   rpc SaveCharacter(SaveCharacterRequest) returns (SaveCharacterResponse);
+  // CommitSnapshots persists related character/cargo mutations in one PostgreSQL
+  // transaction. Used by player trade and personal-shop settlement so a crash
+  // can never persist only one side of an economic exchange.
+  rpc CommitSnapshots(CommitSnapshotsRequest) returns (CommitSnapshotsResponse);
   // CreateCharacter creates a character in a free slot (_MSG_DBCreateCharacter).
   rpc CreateCharacter(CreateCharacterRequest) returns (CreateCharacterResponse);
   // CreateArchCharacter creates the ARCH twin in the first free account slot
@@ -237,6 +241,12 @@ message SaveCharacterRequest {
   Character character = 2;
 }
 message SaveCharacterResponse { bool ok = 1; }
+
+message CommitSnapshotsRequest {
+  repeated SaveCharacterRequest characters = 1;
+  repeated SaveCargoRequest cargoes = 2;
+}
+message CommitSnapshotsResponse { bool ok = 1; }
 
 message CreateCharacterRequest {
   int64 account_id = 1;

@@ -488,14 +488,14 @@ func (s *Store) DeleteCharacter(ctx context.Context, accountID int64, slot int) 
 // skill_bonus is also untouched: the tmServer re-derives it at login
 // (BASE_GetBonusSkillPoint) instead of trusting the stored value.
 func (s *Store) SaveCharacter(ctx context.Context, accountID int64, ch domain.Character) error {
-	tx, err := s.pool.Begin(ctx)
-	if err != nil {
-		return fmt.Errorf("store: begin save character: %w", err)
-	}
-	defer func() { _ = tx.Rollback(ctx) }()
+	return s.inTx(ctx, func(tx pgx.Tx) error {
+		return saveCharacterTx(ctx, tx, accountID, ch)
+	})
+}
 
+func saveCharacterTx(ctx context.Context, tx pgx.Tx, accountID int64, ch domain.Character) error {
 	var charID int64
-	err = tx.QueryRow(ctx, `
+	err := tx.QueryRow(ctx, `
 		UPDATE character SET
 			clan=$3, guild_id=$4, guild_level=$5, level=$6, coin=$7, gold=$8, ac=$9, damage=$10,
 			str=$11, int=$12, dex=$13, con=$14, hp=$15, max_hp=$16, last_city=$17, exp=$18,
@@ -533,9 +533,6 @@ func (s *Store) SaveCharacter(ctx context.Context, accountID int64, ch domain.Ch
 		return err
 	}
 
-	if err := tx.Commit(ctx); err != nil {
-		return fmt.Errorf("store: commit save character %q: %w", ch.Name, err)
-	}
 	return nil
 }
 
@@ -597,12 +594,12 @@ func (s *Store) loadAccountItems(ctx context.Context, accountID int64, kind stri
 // Only slots that actually changed are written, avoiding audit/write amplification
 // during normal inventory actions. A missing account returns ErrNotFound.
 func (s *Store) SaveCargo(ctx context.Context, accountID, gold int64, items []domain.Item) error {
-	tx, err := s.pool.Begin(ctx)
-	if err != nil {
-		return fmt.Errorf("store: begin save cargo: %w", err)
-	}
-	defer func() { _ = tx.Rollback(ctx) }()
+	return s.inTx(ctx, func(tx pgx.Tx) error {
+		return saveCargoTx(ctx, tx, accountID, gold, items)
+	})
+}
 
+func saveCargoTx(ctx context.Context, tx pgx.Tx, accountID, gold int64, items []domain.Item) error {
 	tag, err := tx.Exec(ctx, `UPDATE account SET cargo_coin = LEAST($2, 2000000000), cargo_gold = $2 WHERE id = $1`, accountID, gold)
 	if err != nil {
 		return fmt.Errorf("store: update cargo coin a=%d: %w", accountID, err)
@@ -612,9 +609,6 @@ func (s *Store) SaveCargo(ctx context.Context, accountID, gold int64, items []do
 	}
 	if err := syncAccountItems(ctx, tx, accountID, "account_cargo", items); err != nil {
 		return err
-	}
-	if err := tx.Commit(ctx); err != nil {
-		return fmt.Errorf("store: commit save cargo a=%d: %w", accountID, err)
 	}
 	return nil
 }

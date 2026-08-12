@@ -313,6 +313,7 @@ type CastleQuestState struct {
 // I/O); SaveOnShutdown is called inline during the shutdown drain.
 type Persistence interface {
 	SaveOnShutdown(ctx context.Context, save CharacterSave) error
+	CommitSnapshots(ctx context.Context, characters []CharacterSave, cargoes []CargoSave) error
 	AccountLogin(ctx context.Context, name, password string) (LoginOutcome, error)
 	ListCharacters(ctx context.Context, accountID int64) ([]CharSummary, error)
 	CreateCharacter(ctx context.Context, accountID int64, slot int, name string, class int) (bool, error)
@@ -416,6 +417,11 @@ func (NopPersistence) LoadCargo(context.Context, int64) (CargoState, error) {
 
 // SaveCargo drops the snapshot (no backend to persist to).
 func (NopPersistence) SaveCargo(context.Context, CargoSave) error { return nil }
+
+// CommitSnapshots drops the atomic persistence request when no backend is configured.
+func (NopPersistence) CommitSnapshots(context.Context, []CharacterSave, []CargoSave) error {
+	return nil
+}
 
 // ListPendingDeliveries returns no grants: without a backend there is no mailbox.
 func (NopPersistence) ListPendingDeliveries(context.Context, int64) ([]Delivery, error) {

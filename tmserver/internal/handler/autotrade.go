@@ -233,15 +233,21 @@ func (d *Dispatcher) reqBuy(w *world.World, s *world.Session, _ protocol.Header,
 
 	// S→C: buyer gets the item + updated coin; seller gets the cleared cargo slot +
 	// cargo coin; the shop's viewers get _MSG_ItemSold to drop it from the listing.
-	w.Send(s, protocol.MsgSendItem, protocol.EncodeSendItemBody(protocol.ItemPlaceCarry, dst, itemToSel(cargoItem)))
-	d.sendEtc(w, s, e)
-	w.Send(seller, protocol.MsgSendItem, protocol.EncodeSendItemBody(protocol.ItemPlaceCargo, cpos, protocol.SelItem{}))
-	w.Send(seller, protocol.MsgUpdateCargoCoin, protocol.EncodeUpdateCargoCoin(sellerCargo.Coin))
-	w.BroadcastInView(targetID, protocol.MsgItemSold, protocol.EncodeStandardParm2(int32(targetID), int32(pos)))
-	d.notify(w, seller, NoticeItemSold)
-	w.SaveCharacterAsync(s)
-	w.SaveCargoAsync(seller)
-	d.log.Info("autotrade buy", "buyer", s.Conn, "seller", targetID, "item", cargoItem.Index, "price", m.Price, "tax", imposto)
+	w.CommitCharacterCargoThen(s, seller.AccountID, func(w *world.World, err error) {
+		if err != nil {
+			d.log.Warn("autotrade commit failed", "buyer", s.Conn, "seller", targetID, "err", err)
+			w.Close(s)
+			w.Close(seller)
+			return
+		}
+		w.Send(s, protocol.MsgSendItem, protocol.EncodeSendItemBody(protocol.ItemPlaceCarry, dst, itemToSel(cargoItem)))
+		d.sendEtc(w, s, e)
+		w.Send(seller, protocol.MsgSendItem, protocol.EncodeSendItemBody(protocol.ItemPlaceCargo, cpos, protocol.SelItem{}))
+		w.Send(seller, protocol.MsgUpdateCargoCoin, protocol.EncodeUpdateCargoCoin(sellerCargo.Coin))
+		w.BroadcastInView(targetID, protocol.MsgItemSold, protocol.EncodeStandardParm2(int32(targetID), int32(pos)))
+		d.notify(w, seller, NoticeItemSold)
+		d.log.Info("autotrade buy", "buyer", s.Conn, "seller", targetID, "item", cargoItem.Index, "price", m.Price, "tax", imposto)
+	})
 }
 
 // sendShopList sends the shop owned by sellerConn to s (SendFunc.cpp:SendAutoTrade).
