@@ -1026,10 +1026,10 @@ func mobMayMove(d *Dispatcher, w *world.World, e *world.Entity) bool {
 	if e == nil {
 		return false
 	}
-	// The visual pulse is faster than the legacy mob movement cadence.
-	// Movement is deliberately fixed at one route step per second; database
-	// behavior rules must not make mobs move faster than the original client.
-	const interval = 1000
+	// The visual pulse is faster than the movement cadence. Keep mobs at one
+	// route step every two seconds so several nearby mobs do not look like a
+	// single high-speed wave on the original client.
+	const interval = 2000
 	now := w.Now()
 	return e.LastMoveTick == 0 || now-e.LastMoveTick >= uint32(interval)
 }

@@ -29,22 +29,22 @@ func TestChebyshevAndStep(t *testing.T) {
 	}
 }
 
-func TestMobMayMoveUsesLegacyOneSecondFallback(t *testing.T) {
+func TestMobMayMoveUsesFixedTwoSecondCadence(t *testing.T) {
 	clock := uint32(10000)
 	d := &Dispatcher{ticksPerSecond: 5}
 	w := world.New(world.Config{GridDim: 16, Now: func() uint32 { return clock }}, slog.Default(), nil, nil)
 	e := &world.Entity{LastMoveTick: clock}
 
 	if mobMayMove(d, w, e) {
-		t.Fatal("mob moved before the one-second fallback interval")
+		t.Fatal("mob moved before the two-second movement interval")
 	}
-	clock += 999
+	clock += 1999
 	if mobMayMove(d, w, e) {
-		t.Fatal("mob moved before one second elapsed")
+		t.Fatal("mob moved before two seconds elapsed")
 	}
 	clock++
 	if !mobMayMove(d, w, e) {
-		t.Fatal("mob did not move after the one-second fallback interval")
+		t.Fatal("mob did not move after the two-second movement interval")
 	}
 }
 
