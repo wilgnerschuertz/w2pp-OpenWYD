@@ -26,7 +26,10 @@ func (d *Dispatcher) notifySkillFailure(w *world.World, s *world.Session, n Noti
 func (d *Dispatcher) sendPanelText(w *world.World, s *world.Session, text string) {
 	var payload [128]byte
 	copy(payload[:], text)
-	w.Send(s, protocol.MsgMessagePanel, payload[:])
+	// TMScene only renders MessagePanel packets with HEADER.ID = 0. w.Send uses
+	// the recipient connection as ID, which made a correctly delivered message
+	// silently disappear in this client build.
+	w.SendTo(s, protocol.Header{Type: protocol.MsgMessagePanel, ID: 0}, payload[:])
 }
 
 // sendPlayerText delivers a personal denial in both client text surfaces. Some
