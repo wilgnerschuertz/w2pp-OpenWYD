@@ -217,6 +217,7 @@ func (d *Dispatcher) refineTintura(w *world.World, s *world.Session, e *world.En
 	d.notify(w, s, NoticeRefineSuccess)
 	d.sendSlot(w, s, int(body.DestType), int(body.DestPos), *dst)
 	consumeOneItem(&e.Carry[src])
+	w.SaveCharacterAsync(s)
 }
 
 // refineTarget is the item being refined, together with where it lives so the
@@ -261,6 +262,7 @@ func (d *Dispatcher) refineSucceed(w *world.World, s *world.Session, e *world.En
 	// SendEmotion(conn, 14, 3) — cosmetic, and no emotion packet exists in this
 	// port yet (_MSG_UseItem.cpp:920).
 	consumeOneItem(&e.Carry[src])
+	w.SaveCharacterAsync(s)
 	// The dust slot is deliberately NOT re-sent: the client already removed the
 	// item it dragged, and the legacy only echoes the source back on the refusal
 	// paths, to undo that removal.
@@ -288,6 +290,7 @@ func (d *Dispatcher) refineFail(w *world.World, s *world.Session, e *world.Entit
 		refine.Set(dst, level, pity)
 	}
 	d.sendSlot(w, s, t.place, t.slot, *dst)
+	w.SaveCharacterAsync(s)
 	// SendEmotion(conn, 15|20, 0) — cosmetic, not ported (:967).
 }
 
