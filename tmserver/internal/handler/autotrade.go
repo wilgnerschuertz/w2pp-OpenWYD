@@ -202,11 +202,14 @@ func (d *Dispatcher) reqBuy(w *world.World, s *world.Session, _ protocol.Header,
 		d.removeTrade(w, s)
 		return
 	}
-	if e.Coin < m.Price {
+	if balanceGold(e) < int64(m.Price) {
 		d.notify(w, s, NoticeNotEnoughMoney)
 		return
 	}
-	if int64(sellerCargo.Coin)+int64(m.Price) > maxCoin {
+	if sellerCargo.Gold == 0 && sellerCargo.Coin > 0 {
+		sellerCargo.Gold = int64(sellerCargo.Coin)
+	}
+	if sellerCargo.Gold+int64(m.Price) > maxExtendedGold {
 		d.notify(w, s, NoticeCantGetMore2G)
 		return
 	}
@@ -218,12 +221,13 @@ func (d *Dispatcher) reqBuy(w *world.World, s *world.Session, _ protocol.Header,
 
 	// Apply atomically. Tax only bites at/above the threshold (_MSG_ReqBuy.cpp:138).
 	e.Carry[dst] = cargoItem
-	e.Coin -= m.Price
+	spendGold(e, int64(m.Price))
 	var imposto int32
 	if m.Price >= autoTradeTaxThreshold {
 		imposto = (m.Price / 100) * m.Tax
 	}
-	sellerCargo.Coin += m.Price - imposto
+	sellerCargo.Gold += int64(m.Price - imposto)
+	sellerCargo.Coin = legacyGold(sellerCargo.Gold)
 	sellerCargo.Items[cpos] = world.Item{}
 	*slot = world.AutoTradeSlot{CargoPos: -1} // clear the CORRECT slot (not the legacy memset bug)
 
@@ -235,6 +239,8 @@ func (d *Dispatcher) reqBuy(w *world.World, s *world.Session, _ protocol.Header,
 	w.Send(seller, protocol.MsgUpdateCargoCoin, protocol.EncodeUpdateCargoCoin(sellerCargo.Coin))
 	w.BroadcastInView(targetID, protocol.MsgItemSold, protocol.EncodeStandardParm2(int32(targetID), int32(pos)))
 	d.notify(w, seller, NoticeItemSold)
+	w.SaveCharacterAsync(s)
+	w.SaveCargoAsync(seller)
 	d.log.Info("autotrade buy", "buyer", s.Conn, "seller", targetID, "item", cargoItem.Index, "price", m.Price, "tax", imposto)
 }
 

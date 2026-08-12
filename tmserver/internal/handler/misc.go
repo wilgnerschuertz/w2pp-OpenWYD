@@ -642,7 +642,7 @@ func (d *Dispatcher) compSephi(w *world.World, s *world.Session, e, npc *world.E
 		}
 		slots = append(slots, found)
 	}
-	if e.Coin < compSephiCoinCost {
+	if balanceGold(e) < int64(compSephiCoinCost) {
 		d.notify(w, s, NoticeReqNotMet)
 		return
 	}
@@ -651,7 +651,7 @@ func (d *Dispatcher) compSephi(w *world.World, s *world.Session, e, npc *world.E
 		d.notify(w, s, NoticeReqNotMet)
 		return
 	}
-	e.Coin -= compSephiCoinCost
+	spendGold(e, int64(compSephiCoinCost))
 	d.sendEtc(w, s, e)
 	for _, i := range slots {
 		e.Carry[i] = world.Item{}

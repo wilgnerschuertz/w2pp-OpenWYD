@@ -327,6 +327,22 @@ func (w *World) SaveCharacterAsync(s *Session) {
 	}()
 }
 
+// SaveCargoAsync persists an active account warehouse without evicting it. It
+// snapshots in the owner loop and writes off-loop, just like character saves.
+func (w *World) SaveCargoAsync(s *Session) {
+	if s == nil || s.AccountID == 0 || w.cargo[s.AccountID] == nil {
+		return
+	}
+	cs := w.cargoSave(s.AccountID)
+	w.saveWG.Add(1)
+	go func() {
+		defer w.saveWG.Done()
+		if err := w.persist.SaveCargo(context.Background(), cs); err != nil {
+			w.log.Warn("save cargo failed", "account", cs.AccountID, "err", err)
+		}
+	}()
+}
+
 // SaveCharacterThen persists the character and runs then (back in the loop) only
 // after the save commits. Use it where the client may immediately re-read the
 // character from the DB (logout to character selection): deferring the

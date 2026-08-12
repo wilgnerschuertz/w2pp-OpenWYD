@@ -56,12 +56,12 @@ func (d *Dispatcher) inviteGuild(w *world.World, s *world.Session, _ protocol.He
 	if inviteType != 0 {
 		cost = guildSpecialCost
 	}
-	if e.Coin < cost {
+	if balanceGold(e) < int64(cost) {
 		d.notify(w, s, NoticeNotEnoughCoin)
 		return
 	}
 
-	e.Coin -= cost
+	spendGold(e, int64(cost))
 	te.Guild = e.Guild
 	te.GuildLevel = 0
 	d.refreshGuildTag(w, target)
@@ -108,7 +108,7 @@ func (d *Dispatcher) createGuild(w *world.World, s *world.Session, args []byte) 
 			if !ok || guild.ID == 0 || e.Guild != 0 {
 				return
 			}
-			e.Coin -= guildCreateCost
+			spendGold(e, int64(guildCreateCost))
 			e.Guild = guild.ID
 			e.GuildLevel = guildLeaderLevel
 			d.sendEtc(w, s, e)
@@ -186,7 +186,7 @@ func (d *Dispatcher) subcreate(w *world.World, s *world.Session, args []byte) {
 			}
 			if ls != nil {
 				if le := w.Entity(leaderConn); le != nil {
-					le.Coin -= guildSubCost
+					spendGold(le, int64(guildSubCost))
 					d.sendEtc(w, ls, le)
 					w.SaveCharacterAsync(ls)
 				}
@@ -425,11 +425,11 @@ func (d *Dispatcher) challange(w *world.World, s *world.Session, _ protocol.Head
 	z := &d.guildZones[zoneParm]
 	if z.ChargeGuild == e.Guild && e.GuildLevel == guildLeaderLevel && z.TaxVault > 0 {
 		coin := z.TaxVault
-		if coin > 2_000_000_000-int64(e.Coin) {
-			coin = 2_000_000_000 - int64(e.Coin)
+		if coin > maxExtendedGold-balanceGold(e) {
+			coin = maxExtendedGold - balanceGold(e)
 		}
 		if coin > 0 {
-			e.Coin += int32(coin)
+			creditGold(e, coin)
 			z.TaxVault -= coin
 			d.sendEtc(w, s, e)
 			w.SaveCharacterAsync(s)
@@ -446,14 +446,14 @@ func (d *Dispatcher) challangeConfirm(w *world.World, s *world.Session, _ protoc
 		return
 	}
 	e := w.Entity(s.Conn)
-	if e == nil || e.Guild == 0 || e.GuildLevel != guildLeaderLevel || e.Coin < coinParm {
+	if e == nil || e.Guild == 0 || e.GuildLevel != guildLeaderLevel || balanceGold(e) < int64(coinParm) {
 		return
 	}
 	z := &d.guildZones[zoneParm]
 	if z.ChargeGuild == e.Guild || int64(coinParm) <= z.ChallengeMoney {
 		return
 	}
-	e.Coin -= coinParm
+	spendGold(e, int64(coinParm))
 	z.ChallengeGuild = e.Guild
 	z.ChallengeMoney = int64(coinParm)
 	d.sendEtc(w, s, e)

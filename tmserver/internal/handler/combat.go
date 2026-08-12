@@ -495,10 +495,9 @@ func (d *Dispatcher) validateCast(w *world.World, s *world.Session, e *world.Ent
 	// Escudo Dourado (85) charges 100×Special gold on cast (_MSG_Attack.cpp:222).
 	if skillnum == 85 {
 		coin := int32(100 * cast.special)
-		if e.Coin < coin {
+		if !spendGold(e, int64(coin)) {
 			return castInfo{}, false
 		}
-		e.Coin -= coin
 		d.sendEtc(w, s, e)
 	}
 	// Skill mitigation mastery: only a TK with bit 14 learned gets Special[2]/20

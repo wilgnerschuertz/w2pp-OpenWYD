@@ -170,7 +170,7 @@ func (d *Dispatcher) learnSkill(w *world.World, s *world.Session, e *world.Entit
 		}
 	}
 	if isEighth {
-		e.Coin -= eighthSkillCoin
+		spendGold(e, int64(eighthSkillCoin))
 	}
 	e.LearnedSkill |= 1 << skillpos
 	e.SkillBonus -= uint16(sp.SkillPoint)

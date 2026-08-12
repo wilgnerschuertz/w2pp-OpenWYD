@@ -230,10 +230,9 @@ func (d *Dispatcher) reqTeleport(w *world.World, s *world.Session, _ protocol.He
 		return // no teleport tile here
 	}
 	if cost > 0 {
-		if cost > e.Coin {
+		if !spendGold(e, int64(cost)) {
 			return // not enough money (the original shows a notice)
 		}
-		e.Coin -= cost
 		d.sendEtc(w, s, e)
 	}
 	d.doTeleport(w, s, destX, destY)

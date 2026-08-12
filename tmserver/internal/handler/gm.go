@@ -225,15 +225,16 @@ func (d *Dispatcher) gmSetLevel(w *world.World, s *world.Session, rest string) {
 
 // gmSetGold sets the caller's carried gold for testing.
 func (d *Dispatcher) gmSetGold(w *world.World, s *world.Session, rest string) {
-	n, err := strconv.Atoi(firstToken(rest))
-	if err != nil || n < 0 {
+	n, err := strconv.ParseInt(firstToken(rest), 10, 64)
+	if err != nil || n < 0 || n > maxExtendedGold {
 		return
 	}
 	e := w.Entity(s.Conn)
 	if e == nil {
 		return
 	}
-	e.Coin = int32(n)
+	e.Gold = n
+	syncGoldMirror(e)
 	d.sendEtc(w, s, e) // UpdateEtc carries Coin
 	d.log.Info("gm setgold", "account", s.AccountName, "gold", n)
 }

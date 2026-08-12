@@ -31,7 +31,7 @@ func (d *Dispatcher) trade(w *world.World, s *world.Session, _ protocol.Header, 
 		d.removeTrade(w, s)
 		return
 	}
-	if body.TradeMoney < 0 || body.TradeMoney > e.Coin {
+	if body.TradeMoney < 0 || int64(body.TradeMoney) > balanceGold(e) {
 		d.removeTrade(w, s)
 		return
 	}
@@ -99,8 +99,12 @@ func (d *Dispatcher) executeSwap(w *world.World, a, b *world.Session) {
 			ea.Carry[dst] = it
 		}
 	}
-	ea.Coin += b.Trade.Money - a.Trade.Money
-	eb.Coin += a.Trade.Money - b.Trade.Money
+	// The legacy trade message still limits a single offer to int32, but the
+	// settlement itself uses the authoritative balances and retains all overflow.
+	creditGold(ea, int64(b.Trade.Money))
+	spendGold(ea, int64(a.Trade.Money))
+	creditGold(eb, int64(a.Trade.Money))
+	spendGold(eb, int64(b.Trade.Money))
 
 	a.Trade = world.TradeState{}
 	b.Trade = world.TradeState{}

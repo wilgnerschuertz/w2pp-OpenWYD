@@ -106,6 +106,8 @@ func (d *Dispatcher) moveCargoGold(w *world.World, s *world.Session, amount int6
 	cargo.Coin = legacyGold(cargo.Gold)
 	d.log.Info("cargo transfer", "conn", s.Conn, "account", s.AccountID, "deposit", depositing, "gold", amount, "cargo_gold", cargo.Gold)
 	d.echoCargoCoin(w, s, e, cargo.Coin, echo, payload)
+	w.SaveCharacterAsync(s)
+	w.SaveCargoAsync(s)
 }
 
 // echoCargoCoin acks a deposit/withdraw: it echoes the original message (scene

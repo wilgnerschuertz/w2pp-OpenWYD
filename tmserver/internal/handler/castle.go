@@ -167,10 +167,7 @@ func (d *Dispatcher) rewardCastlePlayer(w *world.World, e *world.Entity, q conte
 	if idx := int(e.ClassMaster); idx < len(q.ExpPrize) {
 		e.Exp += q.ExpPrize[idx]
 	}
-	e.Coin += q.CoinPrize
-	if e.Coin > coinCap {
-		e.Coin = coinCap
-	}
+	creditGold(e, int64(q.CoinPrize))
 	if s != nil {
 		d.sendScore(w, s, e)
 		d.sendEtc(w, s, e)
