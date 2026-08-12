@@ -98,6 +98,11 @@ func (d *Dispatcher) action(w *world.World, s *world.Session, h protocol.Header,
 		d.doTeleport(w, s, e.X, e.Y)
 		return
 	}
+	if x, y, blocked := movementRestriction(e, body.TargetX, body.TargetY); blocked {
+		d.clearQuestRuntime(w, s, e)
+		d.doTeleport(w, s, x, y)
+		return
+	}
 
 	// No-op move: legacy only processes when the destination differs from the
 	// current (destination-authoritative) position.
@@ -125,6 +130,26 @@ func (d *Dispatcher) action(w *world.World, s *world.Session, h protocol.Header,
 }
 
 func outOfBounds(v, dim int16) bool { return v < 0 || v >= dim }
+
+// movementRestriction keeps admission-only areas authoritative at the movement
+// boundary.  The periodic quest guard is retained as a repair path for restored
+// characters, but it cannot be the primary control: a forged Action packet can
+// otherwise spend up to one second inside a quest arena.
+func movementRestriction(e *world.Entity, x, y int16) (int16, int16, bool) {
+	if e == nil {
+		return 0, 0, false
+	}
+	if trainingFieldContains(x, y) && trainingFieldGraduate(int(e.Level), e.ClassMaster) {
+		return trainingFieldExitX, trainingFieldExitY, true
+	}
+	coveiro := quest256Steps[coveiroQuestStep]
+	if coveiro.area.contains(x, y) && e.QuestFlag != coveiro.flag {
+		// Coveiro is the exception requested for this shard: an unauthorised
+		// crossing always returns to Armia, never to a previously saved city.
+		return 2100, 2100, true
+	}
+	return 0, 0, false
+}
 
 func (d *Dispatcher) consumeIllusion(w *world.World, s *world.Session, e *world.Entity, tick uint32) bool {
 	if e.Class != 3 || e.LearnedSkill&2 == 0 {
