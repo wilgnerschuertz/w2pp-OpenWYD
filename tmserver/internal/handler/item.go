@@ -1485,6 +1485,13 @@ func (d *Dispatcher) useAdamantita(w *world.World, s *world.Session, e *world.En
 	if w.Rand().Intn(100) <= 50 {
 		if extra := d.itemExtra[int(dst.Index)]; extra > 0 {
 			dst.Index = int16(extra)
+			// Adamantita is the Mortal legendary (Le) path.  A successful
+			// conversion receives exactly one uniform PvP/PvM modifier when its
+			// item record has a free instance-effect pair.  The pair is persisted
+			// and audited with the item itself.
+			if e.Carry[src].Index == 578 {
+				addLeModifier(dst, func(n int) int { return w.Rand().Intn(n) })
+			}
 		}
 		d.refreshScore(e)
 		d.sendScore(w, s, e)
