@@ -221,6 +221,24 @@ func (c *Client) ClearQuestRuntime(ctx context.Context, accountID int64, slot in
 	return nil
 }
 
+// LoadPartyGroup retrieves the account-scoped party snapshot, if any.
+func (c *Client) LoadPartyGroup(ctx context.Context, accountID int64) (world.PartyGroup, error) {
+	resp, err := c.api.LoadPartyGroup(ctx, &dbv1.LoadPartyGroupRequest{AccountId: accountID})
+	if err != nil {
+		return world.PartyGroup{}, fmt.Errorf("dbclient: load party group: %w", err)
+	}
+	return partyGroupFromProto(resp.GetGroup()), nil
+}
+
+// SavePartyGroup persists a tmServer-validated account group snapshot.
+func (c *Client) SavePartyGroup(ctx context.Context, group world.PartyGroup) (world.PartyGroup, bool, error) {
+	resp, err := c.api.SavePartyGroup(ctx, &dbv1.SavePartyGroupRequest{Group: partyGroupToProto(group)})
+	if err != nil {
+		return world.PartyGroup{}, false, fmt.Errorf("dbclient: save party group: %w", err)
+	}
+	return partyGroupFromProto(resp.GetGroup()), resp.GetOk(), nil
+}
+
 // SaveOnShutdown persists the world's snapshot of a character.
 func (c *Client) SaveOnShutdown(ctx context.Context, save world.CharacterSave) error {
 	_, err := c.api.SaveCharacter(ctx, &dbv1.SaveCharacterRequest{

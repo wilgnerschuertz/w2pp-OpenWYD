@@ -36,6 +36,7 @@ type fakeAPI struct {
 	duelReq      *dbv1.RecordDuelResultRequest
 	duelResp     *dbv1.RecordDuelResultResponse
 	questRuntime *dbv1.QuestRuntime
+	partyGroup   *dbv1.PartyGroup
 }
 
 func (f *fakeAPI) AccountLogin(_ context.Context, _ *dbv1.AccountLoginRequest, _ ...grpc.CallOption) (*dbv1.AccountLoginResponse, error) {
@@ -61,6 +62,13 @@ func (f *fakeAPI) SaveQuestRuntime(_ context.Context, req *dbv1.SaveQuestRuntime
 func (f *fakeAPI) ClearQuestRuntime(_ context.Context, _ *dbv1.ClearQuestRuntimeRequest, _ ...grpc.CallOption) (*dbv1.ClearQuestRuntimeResponse, error) {
 	f.questRuntime = nil
 	return &dbv1.ClearQuestRuntimeResponse{Ok: true}, nil
+}
+func (f *fakeAPI) LoadPartyGroup(_ context.Context, _ *dbv1.LoadPartyGroupRequest, _ ...grpc.CallOption) (*dbv1.LoadPartyGroupResponse, error) {
+	return &dbv1.LoadPartyGroupResponse{Group: f.partyGroup}, nil
+}
+func (f *fakeAPI) SavePartyGroup(_ context.Context, req *dbv1.SavePartyGroupRequest, _ ...grpc.CallOption) (*dbv1.SavePartyGroupResponse, error) {
+	f.partyGroup = req.GetGroup()
+	return &dbv1.SavePartyGroupResponse{Ok: true, Group: f.partyGroup}, nil
 }
 func (f *fakeAPI) CommitSnapshots(_ context.Context, _ *dbv1.CommitSnapshotsRequest, _ ...grpc.CallOption) (*dbv1.CommitSnapshotsResponse, error) {
 	return &dbv1.CommitSnapshotsResponse{Ok: true}, nil

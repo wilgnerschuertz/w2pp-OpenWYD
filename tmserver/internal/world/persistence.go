@@ -316,6 +316,20 @@ type QuestRuntime struct {
 	CooldownUntilUnix int64
 }
 
+// PartyGroup is the durable account-level membership of a party. Live entity
+// IDs are intentionally absent: they change at every reconnect.
+type PartyGroup struct {
+	ID              int64
+	LeaderAccountID int64
+	Members         []PartyGroupMember
+}
+
+// PartyGroupMember records a stable position in a PartyGroup.
+type PartyGroupMember struct {
+	AccountID int64
+	Position  uint8
+}
+
 // Persistence is the port the loop/handlers use to talk to the dbServer. The
 // real implementation is a gRPC client adapter over api/db/v1; the world depends
 // only on this interface (migration-plan.md §3.5). AccountLogin/CreateCharacter/
@@ -337,6 +351,8 @@ type Persistence interface {
 	LoadQuestRuntime(ctx context.Context, accountID int64, slot int) (QuestRuntime, error)
 	SaveQuestRuntime(ctx context.Context, accountID int64, slot int, runtime QuestRuntime) (bool, error)
 	ClearQuestRuntime(ctx context.Context, accountID int64, slot int) error
+	LoadPartyGroup(ctx context.Context, accountID int64) (PartyGroup, error)
+	SavePartyGroup(ctx context.Context, group PartyGroup) (PartyGroup, bool, error)
 	LoadCargo(ctx context.Context, accountID int64) (CargoState, error)
 	SaveCargo(ctx context.Context, save CargoSave) error
 	// ListPendingDeliveries returns the account's pending item grants from the
@@ -434,6 +450,16 @@ func (NopPersistence) SaveQuestRuntime(context.Context, int64, int, QuestRuntime
 
 // ClearQuestRuntime is unsupported without a backend.
 func (NopPersistence) ClearQuestRuntime(context.Context, int64, int) error { return errNoPersistence }
+
+// LoadPartyGroup is unsupported without a persistence backend.
+func (NopPersistence) LoadPartyGroup(context.Context, int64) (PartyGroup, error) {
+	return PartyGroup{}, errNoPersistence
+}
+
+// SavePartyGroup is unsupported without a persistence backend.
+func (NopPersistence) SavePartyGroup(context.Context, PartyGroup) (PartyGroup, bool, error) {
+	return PartyGroup{}, false, errNoPersistence
+}
 
 // LoadCargo returns an empty vault: without a backend the cargo is in-memory only
 // (deposit/withdraw still work for the session, but nothing persists).
