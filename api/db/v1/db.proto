@@ -102,6 +102,10 @@ message AccountLoginResponse {
   // #122) — the explicit server-side authority that replaces the legacy fragile
   // "character Level >= 1000" backdoor.
   string role = 3;
+  // Premium entitlement consumed by the maintained client through
+  // MSG_UpdateEtc. vip_until is Unix seconds; zero means no entitlement.
+  bool vip_active = 4;
+  int64 vip_until = 5;
 }
 
 message ListCharactersRequest { int64 account_id = 1; }

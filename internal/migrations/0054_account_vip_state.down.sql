@@ -1,0 +1,10 @@
+UPDATE account
+   SET vip_until = TIMESTAMPTZ '2300-01-01 00:00:00+00'
+ WHERE vip_until IS NULL;
+
+ALTER TABLE account
+    ALTER COLUMN vip_until SET NOT NULL,
+    ALTER COLUMN vip_until SET DEFAULT TIMESTAMPTZ '2300-01-01 00:00:00+00';
+
+ALTER TABLE account
+    DROP COLUMN IF EXISTS is_vip;

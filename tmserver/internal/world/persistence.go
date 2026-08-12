@@ -65,6 +65,8 @@ type LoginOutcome struct {
 	Result            LoginResult
 	AccountID         int64
 	Role              string // account.role ('player'/'moderator'/'admin'); GM authz (issue #122)
+	VIPActive         bool
+	VIPUntil          int64
 	Characters        []CharSummary
 	Cargo             CargoState
 	PendingDeliveries []Delivery

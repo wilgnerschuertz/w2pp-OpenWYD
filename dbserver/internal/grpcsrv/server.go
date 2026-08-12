@@ -139,7 +139,16 @@ func (s *Server) AccountLogin(ctx context.Context, req *dbv1.AccountLoginRequest
 		Result:    dbv1.LoginResult_LOGIN_RESULT_OK,
 		AccountId: auth.ID,
 		Role:      auth.Role, // carried to tmServer for in-game GM authz (issue #122)
+		VipActive: auth.VIPActive(time.Now()),
+		VipUntil:  vipUntilUnix(auth.VIPUntil),
 	}, nil
+}
+
+func vipUntilUnix(until *time.Time) int64 {
+	if until == nil {
+		return 0
+	}
+	return until.Unix()
 }
 
 // ListCharacters returns the character-selection projection for an account.

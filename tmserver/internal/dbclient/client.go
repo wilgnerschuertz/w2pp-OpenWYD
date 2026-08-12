@@ -44,6 +44,8 @@ func (c *Client) AccountLogin(ctx context.Context, name, password string) (world
 		Result:    loginResultFromProto(resp.GetResult()),
 		AccountID: resp.GetAccountId(),
 		Role:      resp.GetRole(),
+		VIPActive: resp.GetVipActive(),
+		VIPUntil:  resp.GetVipUntil(),
 	}
 	if out.Result != world.LoginOK {
 		return out, nil

@@ -6,9 +6,22 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/jeanluca/w2pp-openwyd/internal/savefmt"
 )
+
+func TestNextVIPExpirySweep(t *testing.T) {
+	now := time.Date(2026, time.August, 11, 23, 59, 58, 0, time.Local)
+	if got, want := nextVIPExpirySweep(now), time.Second; got != want {
+		t.Fatalf("nextVIPExpirySweep before deadline = %s, want %s", got, want)
+	}
+
+	now = time.Date(2026, time.August, 11, 23, 59, 59, 0, time.Local)
+	if got, want := nextVIPExpirySweep(now), 24*time.Hour; got != want {
+		t.Fatalf("nextVIPExpirySweep at deadline = %s, want %s", got, want)
+	}
+}
 
 func TestBuildNPCDefinitionsNormalizesLegacyTemplateNames(t *testing.T) {
 	dir := t.TempDir()

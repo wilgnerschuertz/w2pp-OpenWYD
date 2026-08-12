@@ -31,6 +31,13 @@ type AccountAuth struct {
 	IsBlocked    bool
 	BlockedUntil *time.Time
 	Role         string // account.role ('player'/'moderator'/'admin'); web-only UI gate
+	IsVIP        bool
+	VIPUntil     *time.Time
+}
+
+// VIPActive reports whether the account entitlement is still valid at now.
+func (a AccountAuth) VIPActive(now time.Time) bool {
+	return a.IsVIP && a.VIPUntil != nil && a.VIPUntil.After(now)
 }
 
 // Blocked reports whether a permanent or currently active temporary ban denies
@@ -45,8 +52,8 @@ func (a AccountAuth) Blocked(now time.Time) bool {
 func (s *Store) AccountByName(ctx context.Context, name string) (AccountAuth, error) {
 	var a AccountAuth
 	err := s.pool.QueryRow(ctx,
-		`SELECT id, pass_hash, is_blocked, blocked_until, role FROM account WHERE name = $1`, name).
-		Scan(&a.ID, &a.PassHash, &a.IsBlocked, &a.BlockedUntil, &a.Role)
+		`SELECT id, pass_hash, is_blocked, blocked_until, role, is_vip, vip_until FROM account WHERE name = $1`, name).
+		Scan(&a.ID, &a.PassHash, &a.IsBlocked, &a.BlockedUntil, &a.Role, &a.IsVIP, &a.VIPUntil)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return AccountAuth{}, ErrNotFound
 	}
@@ -54,6 +61,22 @@ func (s *Store) AccountByName(ctx context.Context, name string) (AccountAuth, er
 		return AccountAuth{}, fmt.Errorf("store: account by name %q: %w", name, err)
 	}
 	return a, nil
+}
+
+// ExpireVIPs disables all VIP grants that have reached their expiration time.
+// It is safe to call repeatedly, so dbserver runs it once at startup and then
+// at 23:59:59 every day.
+func (s *Store) ExpireVIPs(ctx context.Context, now time.Time) (int64, error) {
+	tag, err := s.pool.Exec(ctx, `
+		UPDATE account
+		   SET is_vip = FALSE, vip_until = NULL
+		 WHERE is_vip = TRUE
+		   AND vip_until IS NOT NULL
+		   AND vip_until <= $1`, now)
+	if err != nil {
+		return 0, fmt.Errorf("store: expire VIPs: %w", err)
+	}
+	return tag.RowsAffected(), nil
 }
 
 // AccountAuthByID fetches the auth row for an account id (used to confirm a

@@ -66,6 +66,28 @@ func (d *Dispatcher) accountLogin(w *world.World, s *world.Session, _ protocol.H
 	})
 }
 
+// accountLoginCredentials decodes the credentials carried by an account-login
+// packet. The 7.69 client adds its own reversible credential transform before
+// CPSock framing; earlier clients send these two fields directly.
+func accountLoginCredentials(body protocol.MsgAccountLoginBody) (string, string) {
+	account := body.AccountName
+	password := body.AccountPassword
+	if body.ClientVersion == clientVersion769 {
+		keys := [...]byte{
+			0x7d, 0xda, 0x37, 0xd7, 0xea, 0x79, 0x91, 0x7d,
+			0x4b, 0x4b, 0x85, 0x7d, 0x87, 0x81, 0x91, 0x7c,
+			0x0f, 0x73, 0x91, 0x91, 0x87, 0x7d,
+		}
+		for i := range password {
+			password[i] -= keys[11-i]
+		}
+		for i := range account {
+			account[i] -= keys[15-i]
+		}
+	}
+	return cstr(account[:]), cstr(password[:])
+}
+
 // completeAccountLogin applies the dbServer login result back in the loop.
 func (d *Dispatcher) completeAccountLogin(w *world.World, s *world.Session, out world.LoginOutcome, err error) {
 	if err != nil {

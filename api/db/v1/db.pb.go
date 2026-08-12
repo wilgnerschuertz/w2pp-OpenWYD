@@ -260,7 +260,11 @@ type AccountLoginResponse struct {
 	// tmServer so the game loop can gate in-game GM/moderation commands (issue
 	// #122) — the explicit server-side authority that replaces the legacy fragile
 	// "character Level >= 1000" backdoor.
-	Role          string `protobuf:"bytes,3,opt,name=role,proto3" json:"role,omitempty"`
+	Role string `protobuf:"bytes,3,opt,name=role,proto3" json:"role,omitempty"`
+	// Premium entitlement consumed by the maintained client through
+	// MSG_UpdateEtc. vip_until is Unix seconds; zero means no entitlement.
+	VipActive     bool  `protobuf:"varint,4,opt,name=vip_active,json=vipActive,proto3" json:"vip_active,omitempty"`
+	VipUntil      int64 `protobuf:"varint,5,opt,name=vip_until,json=vipUntil,proto3" json:"vip_until,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -314,6 +318,20 @@ func (x *AccountLoginResponse) GetRole() string {
 		return x.Role
 	}
 	return ""
+}
+
+func (x *AccountLoginResponse) GetVipActive() bool {
+	if x != nil {
+		return x.VipActive
+	}
+	return false
+}
+
+func (x *AccountLoginResponse) GetVipUntil() int64 {
+	if x != nil {
+		return x.VipUntil
+	}
+	return 0
 }
 
 type ListCharactersRequest struct {
@@ -7420,12 +7438,15 @@ const file_api_db_v1_db_proto_rawDesc = "" +
 	"\x13AccountLoginRequest\x12!\n" +
 	"\faccount_name\x18\x01 \x01(\tR\vaccountName\x12\x1a\n" +
 	"\bpassword\x18\x02 \x01(\tR\bpassword\x12%\n" +
-	"\x0eclient_version\x18\x03 \x01(\x05R\rclientVersion\"u\n" +
+	"\x0eclient_version\x18\x03 \x01(\x05R\rclientVersion\"\xb1\x01\n" +
 	"\x14AccountLoginResponse\x12*\n" +
 	"\x06result\x18\x01 \x01(\x0e2\x12.db.v1.LoginResultR\x06result\x12\x1d\n" +
 	"\n" +
 	"account_id\x18\x02 \x01(\x03R\taccountId\x12\x12\n" +
-	"\x04role\x18\x03 \x01(\tR\x04role\"6\n" +
+	"\x04role\x18\x03 \x01(\tR\x04role\x12\x1d\n" +
+	"\n" +
+	"vip_active\x18\x04 \x01(\bR\tvipActive\x12\x1b\n" +
+	"\tvip_until\x18\x05 \x01(\x03R\bvipUntil\"6\n" +
 	"\x15ListCharactersRequest\x12\x1d\n" +
 	"\n" +
 	"account_id\x18\x01 \x01(\x03R\taccountId\"\x81\x03\n" +

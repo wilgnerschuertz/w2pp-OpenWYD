@@ -61,13 +61,13 @@ func EncodeSendItemBody(invType, slot int, item SelItem) []byte {
 	return b
 }
 
-const updateEtcSize = 48
+const updateEtcSize = 60
 
 // EncodeUpdateEtcCoin builds MSG_UpdateEtc (0x0337) carrying the player's gold.
 // Coin is at packet offset 40 (body 28). Other fields (Exp/Learn/bonuses) are 0 —
 // fine to refresh gold after a shop transaction. Send with HEADER.ID = conn.
 func EncodeUpdateEtcCoin(coin int32) []byte {
-	b := make([]byte, updateEtcSize-HeaderSize) // 36
+	b := make([]byte, updateEtcSize-HeaderSize) // 48
 	le.PutUint32(b[28:], uint32(coin))          // Coin @abs40 → body28
 	return b
 }
@@ -86,6 +86,10 @@ type UpdateEtcData struct {
 	SkillBonus   uint16
 	Magic        uint16
 	Coin         int32
+	Donate       int32
+	Mob          int32
+	VIPActive    int32
+	VIPUntil     int32
 }
 
 // EncodeUpdateEtc builds the full MSG_UpdateEtc (0x0337). Field offsets are the
@@ -93,7 +97,7 @@ type UpdateEtcData struct {
 // Learn@body12, ScoreBonus@body20, SpecialBonus@body22, SkillBonus@body24,
 // Magic@body26, Coin@body28. Send with HEADER.ID = conn.
 func EncodeUpdateEtc(d UpdateEtcData) []byte {
-	b := make([]byte, updateEtcSize-HeaderSize) // 36
+	b := make([]byte, updateEtcSize-HeaderSize) // 48
 	le.PutUint32(b[0:], d.Hold)                 // Hold @abs12 → body0
 	le.PutUint64(b[4:], uint64(d.Exp))          // Exp @abs16 → body4
 	le.PutUint64(b[12:], uint64(d.Learn))       // Learn @abs24 → body12
@@ -102,5 +106,9 @@ func EncodeUpdateEtc(d UpdateEtcData) []byte {
 	le.PutUint16(b[24:], d.SkillBonus)          // SkillBonus @abs36 → body24
 	le.PutUint16(b[26:], d.Magic)               // Magic @abs38 → body26
 	le.PutUint32(b[28:], uint32(d.Coin))        // Coin @abs40 → body28
+	le.PutUint32(b[32:], uint32(d.Donate))
+	le.PutUint32(b[36:], uint32(d.Mob))
+	le.PutUint32(b[40:], uint32(d.VIPActive))
+	le.PutUint32(b[44:], uint32(d.VIPUntil))
 	return b
 }

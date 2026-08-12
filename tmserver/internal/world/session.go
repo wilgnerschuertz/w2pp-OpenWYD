@@ -59,6 +59,8 @@ type Session struct {
 	AccountName       string
 	AccountID         int64
 	AccessLevel       AccessLevel // account.role tier; gates in-game GM commands (issue #122)
+	VIPActive         bool        // account entitlement copied at account login; gates remote cargo
+	VIPUntil          int64       // Unix seconds, also mirrored to the maintained client
 	Slot              int
 	Mode              Mode
 	IP                string

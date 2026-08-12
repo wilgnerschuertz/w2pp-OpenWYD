@@ -2386,7 +2386,29 @@ func (d *Dispatcher) sendEtc(w *world.World, s *world.Session, e *world.Entity) 
 		SkillBonus:   e.SkillBonus,
 		Magic:        uint16(e.Magic),
 		Coin:         e.Coin,
+		VIPActive:    boolToInt32(s.VIPActive),
+		VIPUntil:     vipUntilWire(s.VIPUntil),
 	}))
+}
+
+func boolToInt32(v bool) int32 {
+	if v {
+		return 1
+	}
+	return 0
+}
+
+// vipUntilWire keeps the client-side signed 32-bit timestamp valid even when
+// the database entitlement intentionally extends beyond the 2038 epoch limit.
+func vipUntilWire(unix int64) int32 {
+	const maxClientUnix = int64(2_147_483_647)
+	if unix <= 0 {
+		return 0
+	}
+	if unix > maxClientUnix {
+		return int32(maxClientUnix)
+	}
+	return int32(unix)
 }
 
 // tradingItem handles _MSG_TradingItem (0x0376): the client's universal
@@ -2432,7 +2454,7 @@ func (d *Dispatcher) tradingItem(w *world.World, s *world.Session, _ protocol.He
 
 	// Cargo is account-shared and only reachable next to the cargo-guard NPC
 	// (WarpID identifies it). Inventory/equip-only moves skip this gate.
-	if (srcPlace == world.ItemPlaceCargo || dstPlace == world.ItemPlaceCargo) && !d.nearCargoGuard(w, e, int(body.WarpID)) {
+	if (srcPlace == world.ItemPlaceCargo || dstPlace == world.ItemPlaceCargo) && !s.VIPActive && !d.nearCargoGuard(w, e, int(body.WarpID)) {
 		return
 	}
 

@@ -1058,6 +1058,7 @@ func runServe(args []string, logger *slog.Logger) error {
 		return err
 	}
 	st := store.New(pool)
+	go runVIPExpiry(ctx, st, logger)
 	if err := ensureSkillCatalog(ctx, st, filepath.Join(*contentDir, "Common", "SkillData.csv")); err != nil {
 		return err
 	}
@@ -1094,6 +1095,49 @@ func runServe(args []string, logger *slog.Logger) error {
 		}
 		return nil
 	}
+}
+
+// runVIPExpiry normalizes expired VIP entitlements without relying on a
+// database-specific scheduler. The login path also validates the timestamp, so
+// an expiry is never usable during the short interval before this daily sweep.
+func runVIPExpiry(ctx context.Context, st *store.Store, logger *slog.Logger) {
+	expire := func() {
+		count, err := st.ExpireVIPs(ctx, time.Now())
+		if err != nil {
+			if !errors.Is(err, context.Canceled) {
+				logger.Error("expire VIP accounts", "err", err)
+			}
+			return
+		}
+		if count != 0 {
+			logger.Info("expired VIP accounts", "count", count)
+		}
+	}
+
+	expire()
+	for {
+		timer := time.NewTimer(nextVIPExpirySweep(time.Now()))
+		select {
+		case <-ctx.Done():
+			if !timer.Stop() {
+				select {
+				case <-timer.C:
+				default:
+				}
+			}
+			return
+		case <-timer.C:
+			expire()
+		}
+	}
+}
+
+func nextVIPExpirySweep(now time.Time) time.Duration {
+	target := time.Date(now.Year(), now.Month(), now.Day(), 23, 59, 59, 0, now.Location())
+	if !target.After(now) {
+		target = target.AddDate(0, 0, 1)
+	}
+	return target.Sub(now)
 }
 
 // ensureSkillCatalog imports the legacy file only for a brand-new database.
