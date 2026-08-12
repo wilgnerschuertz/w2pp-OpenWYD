@@ -284,7 +284,6 @@ func (d *Dispatcher) attack(w *world.World, s *world.Session, h protocol.Header,
 			dmg = applyGarnetDamageAbsorb(target, dmg)
 			dmg = applyLeCombatModifiers(e, target, dmg)
 			dmg = applyHuntressForceDamage(e, target, tid, dmg)
-			dmg = d.applyManaControl(w, e, target, tid, dmg)
 			hpBefore := target.HP
 			target.HP -= int32(dmg)
 			if target.HP < 0 {

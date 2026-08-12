@@ -163,11 +163,11 @@ func (d *Dispatcher) applyThunderTick(w *world.World, s *world.Session, e *world
 			if miss := combat.ResolveParry(w.Rand(), 33, d.parryRate(e, target), target.Rsv&world.RsvBlock != 0); miss != 0 {
 				dmg = miss
 			}
-			dmg = d.applyManaControl(w, e, target, target.ID, dmg)
 			target.HP -= int32(dmg)
 			if target.HP < 0 {
 				target.HP = 0
 			}
+			d.syncRiddenMountDamage(w, target, int32(dmg))
 			d.tryNyerdesRevive(w, target)
 			if !world.IsPlayer(target.ID) {
 				if target.HP == 0 {
@@ -230,11 +230,11 @@ func (d *Dispatcher) applyBeastAuraTick(w *world.World, s *world.Session, e *wor
 			if miss := combat.ResolveParry(w.Rand(), 52, d.parryRate(e, target), target.Rsv&world.RsvBlock != 0); miss != 0 {
 				dmg = miss
 			}
-			dmg = d.applyManaControl(w, e, target, target.ID, dmg)
 			target.HP -= int32(dmg)
 			if target.HP < 0 {
 				target.HP = 0
 			}
+			d.syncRiddenMountDamage(w, target, int32(dmg))
 			d.tryNyerdesRevive(w, target)
 			if !world.IsPlayer(target.ID) {
 				if target.HP == 0 {
