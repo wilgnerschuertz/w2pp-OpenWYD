@@ -2774,7 +2774,10 @@ func (d *Dispatcher) startTimedEquipExpiry(it *world.Item, slot int) {
 			}
 		}
 	}
-	if slot == 15 && ((it.Index >= 4150 && it.Index <= 4189) || (it.Index >= 4300 && it.Index <= 4365)) {
+	// Global costume sets use the Familiar slot (nPos 4096 / Equip[12]) while
+	// older WYD costume families use the costume/cape slot (Equip[15]). The
+	// lifetime is an item property, not a UI slot property.
+	if (slot == fairyEquipSlot || slot == 15) && ((it.Index >= 4150 && it.Index <= 4189) || (it.Index >= 4300 && it.Index <= 4365)) {
 		days = 30
 	}
 	if days > 0 {

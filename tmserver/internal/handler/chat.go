@@ -256,7 +256,9 @@ func (d *Dispatcher) adminEquipItem(w *world.World, s *world.Session, args []byt
 		return
 	}
 	e.Equip[slot] = world.Item{Index: int16(index)}
+	d.startTimedEquipExpiry(&e.Equip[slot], slot)
 	w.Send(s, protocol.MsgSendItem, protocol.EncodeSendItemBody(protocol.ItemPlaceEquip, slot, itemToSel(e.Equip[slot])))
+	w.Send(s, protocol.MsgItemExpiry, protocol.EncodeItemExpiry(world.ItemPlaceEquip, slot, e.Equip[slot].ExpiresAt))
 	// MsgSendItem refreshes the equipment window, but the character model is
 	// driven by UpdateEquip. Recompute and broadcast the complete visual set so
 	// changing Equip[0] (class/face) or Equip[2] (body) is visible immediately.
