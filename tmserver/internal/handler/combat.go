@@ -1072,7 +1072,10 @@ func (d *Dispatcher) applyFoemaSummon(w *world.World, caster, target *world.Enti
 }
 
 func (d *Dispatcher) applyManaControl(w *world.World, caster, target *world.Entity, tid, dmg int) int {
-	if dmg <= 0 || target == nil || !target.HasAffect(18) {
+	// Controle de Mana is a Foema-only defensive affect. Its marker may be
+	// present on another class through stale data or an admin command, but it
+	// must never convert physical damage into MP loss for that character.
+	if dmg <= 0 || target == nil || target.SkillClass != 1 || !target.HasAffect(18) {
 		return dmg
 	}
 	ts := w.Session(tid)
