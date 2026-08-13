@@ -571,6 +571,23 @@ func (d *Dispatcher) sendLoginAffects(w *world.World, s *world.Session) {
 	}
 }
 
+func (d *Dispatcher) sendLoginItemExpiries(w *world.World, s *world.Session) {
+	e := w.Entity(s.Conn)
+	if e == nil {
+		return
+	}
+	for slot, it := range e.Equip {
+		if it.ExpiresAt != 0 {
+			w.Send(s, protocol.MsgItemExpiry, protocol.EncodeItemExpiry(world.ItemPlaceEquip, slot, it.ExpiresAt))
+		}
+	}
+	for slot, it := range e.Carry {
+		if it.ExpiresAt != 0 {
+			w.Send(s, protocol.MsgItemExpiry, protocol.EncodeItemExpiry(world.ItemPlaceCarry, slot, it.ExpiresAt))
+		}
+	}
+}
+
 // enterWorldView wires entity visibility after a player enters the world
 // (ProcessDBMessage.cpp:1021): broadcast the newcomer's MSG_CreateMob to every
 // in-view player (CreateType=2), and send each in-view player's MSG_CreateMob to
@@ -590,6 +607,7 @@ func (d *Dispatcher) enterWorldView(w *world.World, s *world.Session) {
 	if self.HasAnyAffect() {
 		d.sendAffect(w, s, self) // buff icons/timers (e.g. a re-applied Divine)
 	}
+	d.sendLoginItemExpiries(w, s)
 	selfMob := protocol.EncodeCreateMobBody(d.createMobFrom(self, 2))
 	// Send the newcomer its OWN CreateMob (the legacy GridMulticast has skip=0, so
 	// the conn — already in the grid — receives its own, ProcessDBMessage.cpp:1029).
