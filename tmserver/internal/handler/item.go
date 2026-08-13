@@ -509,6 +509,9 @@ const (
 	volEntradaTerritorio = 188 // Entrada do Território (LAN) ticket (_MSG_UseItem.cpp:4202)
 	volQuestExp          = 191 // quest reward chests: fixed EXP to the active party
 	volExpChest          = 198
+	itemExpChestBase     = 4139
+	itemExpChestPremium  = 4140
+	itemExpChestQuest    = 4144
 	volBuffKappa20h      = 200
 	volBuffCombat20h     = 201
 	volBuffMental20h     = 202
@@ -632,7 +635,17 @@ func (d *Dispatcher) useItem(w *world.World, s *world.Session, _ protocol.Header
 		d.rejectUnimplementedConsumable(w, s, e, src)
 		return
 	}
-	switch vol := d.itemVolatiles[int(e.Carry[src].Index)]; {
+	vol := d.itemVolatiles[int(e.Carry[src].Index)]
+	// These Global catalog rows are the canonical Experience Box variants.
+	// Keep the index fallback because older PostgreSQL installations may have
+	// the item row before the EF_38 projection was imported.
+	if vol == 0 {
+		switch e.Carry[src].Index {
+		case itemExpChestBase, itemExpChestPremium, itemExpChestQuest:
+			vol = volExpChest
+		}
+	}
+	switch {
 	case vol == 0:
 		d.equipItem(w, s, e, body, payload)
 	case vol == volDustOri || vol == volDustLac:
