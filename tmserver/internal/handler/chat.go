@@ -463,7 +463,7 @@ func (d *Dispatcher) showChaosPoints(w *world.World, s *world.Session) {
 // Minus, _DN_lose_D_exp, …), as opposed to the dialog-box Notice family
 // (notice.go).
 func (d *Dispatcher) sendChatText(w *world.World, s *world.Session, text string) {
-	payload := append([]byte(text), 0)
+	payload := append([]byte(protocol.EncodeClientText(text)), 0)
 	w.SendTo(s, protocol.Header{Type: protocol.MsgMessageChat, ID: uint16(s.Conn)}, payload)
 }
 
@@ -507,7 +507,7 @@ func (d *Dispatcher) showNick(w *world.World, s *world.Session, rest string) {
 		}
 	}
 	msg := fmt.Sprintf("%s [%s] Cidadania: %d / Fama: %d", te.Name, guildPart, te.Citizen, te.Fame)
-	payload := append([]byte(msg), 0) // NUL-terminated, like gmNotice
+	payload := append([]byte(protocol.EncodeClientText(msg)), 0) // NUL-terminated, like gmNotice
 	w.Send(s, protocol.MsgMessageChat, payload)
 }
 

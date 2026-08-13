@@ -1,22 +1,24 @@
 package protocol
 
-import "unicode"
+import (
+	"unicode/utf8"
+
+	"golang.org/x/text/encoding"
+	"golang.org/x/text/encoding/charmap"
+	"golang.org/x/text/transform"
+)
 
 // EncodeClientText converts UTF-8 names from PostgreSQL into the single-byte
 // Windows-1252/Latin-1 text expected by the legacy WYD client.
 func EncodeClientText(value string) string {
-	out := make([]byte, 0, len(value))
-	for _, r := range value {
-		switch {
-		case r <= 0xFF:
-			out = append(out, byte(r))
-		case unicode.IsSpace(r):
-			out = append(out, ' ')
-		default:
-			out = append(out, '?')
-		}
+	if !utf8.ValidString(value) {
+		return value
 	}
-	return string(out)
+	encoded, _, err := transform.String(encoding.ReplaceUnsupported(charmap.Windows1252.NewEncoder()), value)
+	if err != nil {
+		return "Mensagem indisponivel"
+	}
+	return encoded
 }
 
 // Entities-in-view packets (byte-exact against Basedef.h, compiler-verified).
@@ -92,7 +94,7 @@ func PackMobName(dst []byte, name string, pkPoint, curKill uint8, totKill uint16
 	for i := 0; i < 16; i++ {
 		dst[i] = 0
 	}
-	nb := []byte(name)
+	nb := []byte(EncodeClientText(name))
 	if len(nb) > 12 {
 		nb = nb[:12]
 	}
@@ -115,7 +117,7 @@ func EncodeCreateMobBody(d CreateMobData) []byte {
 	if d.IsPlayer {
 		PackMobName(b[6:6+16], d.Name, d.PKPoint, d.CurKill, d.TotKill)
 	} else {
-		copy(b[6:6+16], d.Name)
+		copy(b[6:6+16], EncodeClientText(d.Name))
 	}
 	for i := 0; i < 16; i++ { // Equip[16] @abs34 → body22
 		le.PutUint16(b[22+i*2:], d.Equip[i])

@@ -11,6 +11,13 @@ func TestEncodeClientTextUsesSingleByteLegacyEncoding(t *testing.T) {
 	}
 }
 
+func TestEncodeClientTextPreservesClientEncodedBytes(t *testing.T) {
+	legacy := "Po\xE7\xF5es"
+	if got := EncodeClientText(legacy); got != legacy {
+		t.Fatalf("EncodeClientText(%q) = %q, want original client bytes", legacy, got)
+	}
+}
+
 // These lock the byte-exact wire sizes/offsets of the entity-in-view and shop
 // packets against the original Basedef.h (compiler-verified by the Windows
 // layout probe). A regression here silently corrupts what the real client reads.

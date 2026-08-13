@@ -140,7 +140,7 @@ func (d *Dispatcher) reqPartyBody(e *world.Entity, partyID int) protocol.MsgSend
 		HP:       uint16(partyHPWire(e.HP)),
 		PartyID:  int16(partyID),
 	}
-	copy(body.MobName[:], e.Name)
+	copy(body.MobName[:], protocol.EncodeClientText(e.Name))
 	return body
 }
 
@@ -467,7 +467,7 @@ func (d *Dispatcher) sendAddParty(w *world.World, recipientID, entryID, partyPos
 		PartyID:    uint16(entryID),
 		Target:     52428,
 	}
-	copy(body.MobName[:], entry.Name)
+	copy(body.MobName[:], protocol.EncodeClientText(entry.Name))
 	w.SendTo(rs, protocol.Header{Type: protocol.MsgCNFAddParty, ID: protocol.IDScene}, body.Encode())
 }
 

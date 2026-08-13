@@ -27,7 +27,7 @@ const (
 // EncodeMessageChatBody returns the fixed MSG_MessageChat.String payload.
 func EncodeMessageChatBody(text string) []byte {
 	body := make([]byte, MessageLength)
-	copy(body, text)
+	copy(body, EncodeClientText(text))
 	return body
 }
 
@@ -120,6 +120,8 @@ const (
 	MsgExtendedCargoGold  Type = 0x0EDF // maintained-client C→S 64-bit cargo transfer amount
 	MsgItemMetadata       Type = 0x0EE0 // maintained-client per-instance item metadata
 	MsgItemModifiers      Type = 0x0EE1 // maintained-client variable item modifier list
+	MsgSelectionDetails   Type = 0x0EE2 // maintained-client character-selection projection
+	MsgItemExpiry         Type = 0x0EE3 // maintained-client per-instance item expiry sidecar
 	MsgMessageBoxOk       Type = 0x0102 // 258
 	MsgCNFAccountLogin    Type = 0x010A // 266  → character selection
 	MsgCNFNewCharacter    Type = 0x0110 // 272

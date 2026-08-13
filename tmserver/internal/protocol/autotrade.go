@@ -71,7 +71,7 @@ func (m *MsgSendAutoTradeBody) Decode(b []byte) error {
 // as the basis for the S→C list). Send with EncodeList for the wire-parity padding.
 func (m *MsgSendAutoTradeBody) Encode() []byte {
 	b := make([]byte, MsgSendAutoTradeBodySize)
-	copy(b[0:autoTradeTitleLen], m.Title)
+	copy(b[0:autoTradeTitleLen], EncodeClientText(m.Title))
 	itemOff := autoTradeTitleLen
 	posOff := itemOff + MaxAutoTradeWire*ItemSize
 	coinOff := posOff + MaxAutoTradeWire
@@ -149,7 +149,7 @@ func EncodeCreateMobTradeBody(d CreateMobData, tab []byte, desc string) []byte {
 	// MSG_CreateMob shares its first 202 bytes (up to AnctCode) with the trade
 	// variant; reuse that encoder and copy its result into the wider body.
 	copy(b, EncodeCreateMobBody(d))
-	copy(b[190:190+26], tab)                 // Tab[26] @abs202 → body190
-	copy(b[216:216+autoTradeTitleLen], desc) // Desc[24] @abs228 → body216
+	copy(b[190:190+26], tab)                                   // Tab[26] @abs202 → body190
+	copy(b[216:216+autoTradeTitleLen], EncodeClientText(desc)) // Desc[24] @abs228 → body216
 	return b
 }

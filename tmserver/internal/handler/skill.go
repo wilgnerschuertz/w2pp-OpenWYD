@@ -6,9 +6,6 @@ import (
 	"github.com/jeanluca/w2pp-openwyd/tmserver/internal/content"
 	"github.com/jeanluca/w2pp-openwyd/tmserver/internal/protocol"
 	"github.com/jeanluca/w2pp-openwyd/tmserver/internal/world"
-	"golang.org/x/text/encoding"
-	"golang.org/x/text/encoding/charmap"
-	"golang.org/x/text/transform"
 )
 
 // eighthSkillCoin is the gold price of the exclusive 8th skill of a tree
@@ -28,7 +25,7 @@ func (d *Dispatcher) notifySkillFailure(w *world.World, s *world.Session, n Noti
 // MessagePanel payload is the legacy fixed String[128] buffer, not a chat line.
 func (d *Dispatcher) sendPanelText(w *world.World, s *world.Session, text string) {
 	var payload [128]byte
-	copy(payload[:], encodeClientText(text))
+	copy(payload[:], protocol.EncodeClientText(text))
 	// TMScene only renders MessagePanel packets with HEADER.ID = 0. w.Send uses
 	// the recipient connection as ID, which made a correctly delivered message
 	// silently disappear in this client build.
@@ -41,23 +38,13 @@ func (d *Dispatcher) sendPanelText(w *world.World, s *world.Session, text string
 // essential: the player's connection ID makes the client render it as speech.
 func (d *Dispatcher) sendPlayerText(w *world.World, s *world.Session, text string) {
 	d.sendPanelText(w, s, text)
-	payload := append(encodeClientText(text), 0)
+	payload := append([]byte(protocol.EncodeClientText(text)), 0)
 	w.SendTo(s, protocol.Header{Type: protocol.MsgMessageChat, ID: 0}, payload)
 }
 
 // encodeClientText converts server UTF-8 text to the Windows-1252 byte stream
 // consumed by the legacy WYD UI. Sending UTF-8 directly renders "refinação" as
 // "refinaÃ§Ã£o" in MessagePanel and MessageChat.
-func encodeClientText(text string) []byte {
-	encoded, _, err := transform.String(encoding.ReplaceUnsupported(charmap.Windows1252.NewEncoder()), text)
-	if err != nil {
-		// ReplaceUnsupported makes this unreachable for UI text, but returning a
-		// safe ASCII fallback is preferable to placing malformed bytes on the wire.
-		return []byte("Mensagem indisponivel")
-	}
-	return []byte(encoded)
-}
-
 // sendNPCText makes an existing NPC speak to one player. The source ID is the
 // NPC's shared pMob index, so the 7662 client attributes the line to that NPC
 // instead of rendering it as player speech.
@@ -65,7 +52,7 @@ func (d *Dispatcher) sendNPCText(w *world.World, s *world.Session, npc *world.En
 	if npc == nil {
 		return
 	}
-	payload := append([]byte(text), 0)
+	payload := append([]byte(protocol.EncodeClientText(text)), 0)
 	w.SendTo(s, protocol.Header{Type: protocol.MsgMessageChat, ID: uint16(npc.ID)}, payload)
 }
 

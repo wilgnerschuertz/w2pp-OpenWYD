@@ -76,7 +76,7 @@ func writeSelChar(b []byte, chars []SelChar) {
 		le.PutUint16(b[0+s*2:], uint16(c.SPX)) // SPX[4] @0
 		le.PutUint16(b[8+s*2:], uint16(c.SPY)) // SPY[4] @8
 		no := 16 + s*16                        // Name[4][16] @16
-		copy(b[no:no+16], c.Name)
+		copy(b[no:no+16], EncodeClientText(string(c.Name)))
 		writeStructScore(b[80+s*48:], c) // Score[4] @80
 		eq := 272 + s*128                // Equip[4][16] @272 (16 items × 8B)
 		for i := range c.Equip {
@@ -124,7 +124,7 @@ func EncodeCNFAccountLoginBody(accountName string, chars []SelChar, coin int32, 
 		writeSelItem(b[cnfCargoBodyOff+i*8:], cargo[i])
 	}
 	le.PutUint32(b[cnfCoinBodyOff:], uint32(coin))
-	copy(b[cnfNameBodyOff:cnfNameBodyOff+16], accountName)
+	copy(b[cnfNameBodyOff:cnfNameBodyOff+16], EncodeClientText(accountName))
 	return b
 }
 
