@@ -581,6 +581,10 @@ func (d *Dispatcher) useItem(w *world.World, s *world.Session, _ protocol.Header
 	if !carrySlotAccessible(e, src) || e.Carry[src].Empty() {
 		return
 	}
+	if e.Carry[src].Index == 3451 || e.Carry[src].Index == 3452 {
+		d.transformEquippedFairy(w, s, e, src, e.Carry[src].Index == 3452)
+		return
+	}
 	if e.Carry[src].Index == itemWandererBag {
 		d.useWandererBag(w, s, e, src)
 		return
@@ -669,6 +673,30 @@ func (d *Dispatcher) useItem(w *world.World, s *world.Session, _ protocol.Header
 		// appears to bring the item back.
 		d.rejectUnimplementedConsumable(w, s, e, src)
 	}
+}
+
+// transformEquippedFairy upgrades the equipped Red Fairy while preserving the
+// instance expiry. Flash 3451 creates Silver Fairy 3914; Flash 3452 creates
+// Gold Fairy 3915. The countdown belongs to the original fairy instance and
+// must not be restarted by the visual transformation.
+func (d *Dispatcher) transformEquippedFairy(w *world.World, s *world.Session, e *world.Entity, src int, gold bool) {
+	fairy := &e.Equip[fairyEquipSlot]
+	if fairy.Index != 3902 && fairy.Index != 3905 && fairy.Index != 3908 {
+		d.notify(w, s, NoticeCantUseHere)
+		return
+	}
+	if gold {
+		fairy.Index = 3915
+	} else {
+		fairy.Index = 3914
+	}
+	consumeOneItem(&e.Carry[src])
+	w.Send(s, protocol.MsgSendItem, protocol.EncodeSendItemBody(protocol.ItemPlaceCarry, src, itemToSel(e.Carry[src])))
+	w.Send(s, protocol.MsgSendItem, protocol.EncodeSendItemBody(protocol.ItemPlaceEquip, fairyEquipSlot, itemToSel(*fairy)))
+	w.Send(s, protocol.MsgItemExpiry, protocol.EncodeItemExpiry(protocol.ItemPlaceEquip, fairyEquipSlot, fairy.ExpiresAt))
+	d.refreshEquip(w, s, e)
+	w.SaveCharacterAsync(s)
+	d.log.Info("equipped fairy transformed", "conn", s.Conn, "source", src, "result", fairy.Index, "expires_at", fairy.ExpiresAt)
 }
 
 // useMountFeed handles EF_VOLATILE 15.  The client removes a feed item
