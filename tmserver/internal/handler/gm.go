@@ -83,21 +83,32 @@ func (d *Dispatcher) runAdminCommand(w *world.World, s *world.Session, args []by
 		return
 	}
 	line := strings.TrimSpace(cstr(args))
-	if strings.ToLower(firstToken(line)) != "teleport" {
-		return
+	sub := strings.ToLower(firstToken(line))
+	rest := strings.TrimSpace(strings.TrimPrefix(line, firstToken(line)))
+	switch sub {
+	case "t", "teleport":
+		coords := strings.Split(rest, ",")
+		if len(coords) != 2 {
+			return
+		}
+		x, xerr := strconv.Atoi(strings.TrimSpace(coords[0]))
+		y, yerr := strconv.Atoi(strings.TrimSpace(coords[1]))
+		if xerr != nil || yerr != nil || x < 0 || y < 0 || x >= w.GridDim() || y >= w.GridDim() {
+			return
+		}
+		d.doTeleport(w, s, int16(x), int16(y))
+		d.log.Info("admin teleport", "account", s.AccountName, "x", x, "y", y)
+	case "i", "item":
+		d.adminGiveItem(w, s, []byte(rest))
+	case "e", "equip":
+		d.adminEquipItem(w, s, []byte(rest))
+	case "level":
+		d.gmSetLevel(w, s, rest)
+	case "notice", "aviso":
+		d.gmNotice(w, s, rest)
+	default:
+		d.log.Warn("admin command: unknown subcommand", "account", s.AccountName, "cmd", sub)
 	}
-	coords := strings.TrimSpace(strings.TrimPrefix(line, firstToken(line)))
-	parts := strings.Split(coords, ",")
-	if len(parts) != 2 {
-		return
-	}
-	x, xerr := strconv.Atoi(strings.TrimSpace(parts[0]))
-	y, yerr := strconv.Atoi(strings.TrimSpace(parts[1]))
-	if xerr != nil || yerr != nil || x < 0 || y < 0 || x >= w.GridDim() || y >= w.GridDim() {
-		return
-	}
-	d.doTeleport(w, s, int16(x), int16(y))
-	d.log.Info("admin teleport", "account", s.AccountName, "x", x, "y", y)
 }
 
 // gmKick disconnects an online player by character name. Mirrors the legacy guard
