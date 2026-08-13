@@ -166,7 +166,7 @@ func (d *Dispatcher) refineItem(w *world.World, s *world.Session, e *world.Entit
 		d.refineReject(w, s, e, src, NoticeCantRefineMore)
 		return
 	}
-	if blessed && (level < gemSancLvl || level > 12) {
+	if blessed && level != 12 {
 		d.refineReject(w, s, e, src, NoticeCantRefineMore)
 		return
 	}
@@ -290,8 +290,8 @@ func (d *Dispatcher) refineFail(w *world.World, s *world.Session, e *world.Entit
 	}
 
 	dst := t.item
-	if blessed && level >= gemSancLvl && level <= 12 {
-		refine.Set(dst, level-1, 0)
+	if blessed && level == 12 {
+		refine.Set(dst, 11, 0)
 		d.sendSlot(w, s, t.place, t.slot, *dst)
 		w.SaveCharacterAsync(s)
 		return
