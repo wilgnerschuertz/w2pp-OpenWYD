@@ -110,6 +110,17 @@ func TestMeleeAlwaysDamagesMob(t *testing.T) {
 	}
 }
 
+func TestWriteAttackOneStatusKeepsHPAndMPInHistoricalSlots(t *testing.T) {
+	payload := make([]byte, protocol.MsgAttackDamOffset+protocol.MsgAttackDamStride)
+	writeAttackOneStatus(payload, 165, 103, 42, 103)
+	if got := int32(binary.LittleEndian.Uint32(payload[4:8])); got != 103 {
+		t.Fatalf("AttackOne CurrentMp@4 = %d, want 103", got)
+	}
+	if got := int32(binary.LittleEndian.Uint32(payload[40:44])); got != 165 {
+		t.Fatalf("AttackOne CurrentHp@40 = %d, want 165", got)
+	}
+}
+
 // TestMeleePvPDamageAppliesInCity is the issue #67 regression: a hardcoded,
 // unconditional "town safe zone" gate used to zero all melee/aggressive-skill
 // damage against a player standing inside one of the 5 city rectangles

@@ -421,6 +421,10 @@ func (d *Dispatcher) attack(w *world.World, s *world.Session, h protocol.Header,
 		// STRUCT_DAM only, so preserve the variant and trim to its wire size.
 		responseType = protocol.MsgAttackOne
 		payload = payload[:protocol.MsgAttackDamOffset+protocol.MsgAttackDamStride]
+		// MSG_AttackOne is not a short MSG_Attack: its historical layout swaps
+		// CurrentMp and CurrentHp. The macro sends AttackOne, and writing a normal
+		// Attack layout here made the client read the falling HP as falling MP.
+		writeAttackOneStatus(payload, e.HP, e.MP, e.Exp, int16(e.MP))
 	}
 	hdr := protocol.Header{Type: responseType, ID: protocol.IDScene}
 	w.SendTo(s, hdr, payload)
@@ -1408,5 +1412,18 @@ func writeAttackerStatus(payload []byte, hp, mp int32, exp int64, reqMp int16) {
 	binary.LittleEndian.PutUint32(payload[4:8], uint32(hp))
 	binary.LittleEndian.PutUint64(payload[12:20], uint64(exp))
 	binary.LittleEndian.PutUint32(payload[40:44], uint32(mp))
+	binary.LittleEndian.PutUint16(payload[46:48], uint16(reqMp))
+}
+
+// writeAttackOneStatus writes the packed MSG_AttackOne status layout from
+// Basedef.h: CurrentMp@body+4 and CurrentHp@body+40. MSG_Attack uses the
+// inverse placement, so sharing writeAttackerStatus would corrupt the blue bar.
+func writeAttackOneStatus(payload []byte, hp, mp int32, exp int64, reqMp int16) {
+	if len(payload) < protocol.MsgAttackDamOffset {
+		return
+	}
+	binary.LittleEndian.PutUint32(payload[4:8], uint32(mp))
+	binary.LittleEndian.PutUint64(payload[12:20], uint64(exp))
+	binary.LittleEndian.PutUint32(payload[40:44], uint32(hp))
 	binary.LittleEndian.PutUint16(payload[46:48], uint16(reqMp))
 }
