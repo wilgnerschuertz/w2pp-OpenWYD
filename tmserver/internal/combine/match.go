@@ -50,20 +50,24 @@ func (c Catalog) OdinRate(recipe int) int {
 var defaultOdinRates = [12]int{100, 35, 100, 40, 100, 100, 100, 100, 100, 100, 100, 100}
 
 // MatchAnct is the GetMatchCombine port (GetFunc.cpp:76). It returns the recipe
-// success rate (0 = invalid). A valid base item plus jewel yields rate 1; optional
-// sacrifice gear at sanc 7/8/9 adds g_pAnctChance[0..2].
+// success rate (0 = invalid). The Go Compositor recipe requires one +9 base
+// weapon, one jewel, and exactly four +7..+10 equipment boosters. Each booster
+// adds g_pAnctChance[0..2] to the base rate.
 func MatchAnct(cat Catalog, items []world.Item) int {
 	for _, it := range items {
 		if int(it.Index) == blockedItem747 {
 			return 0
 		}
 	}
-	if len(items) < 2 {
+	if len(items) != 6 {
 		return 0
 	}
 	target := int(items[0].Index)
 	stone := int(items[1].Index)
 	if target <= 0 || stone <= 0 {
+		return 0
+	}
+	if stone < jewelBaseIndex || stone > jewelBaseIndex+3 {
 		return 0
 	}
 	nUnique := cat.Unique[target]
@@ -80,10 +84,7 @@ func MatchAnct(cat Catalog, items []world.Item) int {
 	for j := 2; j < len(items); j++ {
 		it := items[j]
 		idx := int(it.Index)
-		if idx <= 0 {
-			continue
-		}
-		if itemAbility(cat, it, efPos) == 0 {
+		if idx <= 0 || cat.Pos[idx] == 0 {
 			return 0
 		}
 		il1 := itemAbility(cat, items[0], efItemLevel)
