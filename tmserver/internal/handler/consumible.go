@@ -11,6 +11,56 @@ type ConsumibleRule struct {
 	Duration string
 }
 
+// ConsumibleDefinition describes the action selected by EF_38. It covers
+// every Global volatile class, including actions that do not create an Affect.
+type ConsumibleDefinition struct {
+	Volatile int
+	Behavior string
+	Buff     bool
+}
+
+// ConsumibleDefinitionFor returns the server rule for a Global EF_38 value.
+// Unknown values remain explicit so useItem can reject them safely instead of
+// consuming an item without applying its intended behavior.
+func ConsumibleDefinitionFor(volatile int) ConsumibleDefinition {
+	definition := ConsumibleDefinition{Volatile: volatile, Behavior: "unmapped"}
+	switch volatile {
+	case volHpMpPotion:
+		definition.Behavior = "restore hp/mp"
+	case volDustOri, volDustLac:
+		definition.Behavior = "refine item"
+	case volFairyDust:
+		definition.Behavior = "increase fairy level"
+	case volMountFeed:
+		definition.Behavior = "feed mount"
+	case volRecallScroll, volGemaEstelar, volPortalScroll:
+		definition.Behavior = "teleport or save location"
+	case volBuffKappa, volBuffKappa30, volBuffKappa20h, volBuffCombat, volBuffCombat60, volBuffCombat20h, volBuffMental, volBuffMental60, volBuffMental20h, volVigor, volFrango, volChocolate, volCoracaoDoce:
+		definition.Behavior, definition.Buff = "apply timed affect", true
+	case volDivine7, volDivine30:
+		definition.Behavior, definition.Buff = "apply divine affect", true
+	case volGemDiamond, volGemEmerald, volGemCoral, volGemGarnet:
+		definition.Behavior = "apply base gem"
+	case volJoiaPvP, volJoiaRecovery:
+		definition.Behavior, definition.Buff = "apply jewel affect", true
+	case volExpChest, volQuestExp:
+		definition.Behavior = "grant experience"
+	case volSilverBar:
+		definition.Behavior = "convert currency"
+	case volMagicBean:
+		definition.Behavior = "apply or remove dye"
+	case volAdamantita:
+		definition.Behavior = "upgrade equipment"
+	case volClasses:
+		definition.Behavior = "apply class item"
+	case volEntradaTerritorio:
+		definition.Behavior = "enter territory quest"
+	case volWaterMLo, volWaterNLo, volWaterALo:
+		definition.Behavior = "water quest scroll"
+	}
+	return definition
+}
+
 // ConsumibleCatalog converts the complete EF_38 map loaded from ItemList into
 // a deterministic catalog. EF_38 is the Global numeric representation of
 // EF_VOLATILE; therefore this includes consumables that do not create buffs.
