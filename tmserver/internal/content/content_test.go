@@ -380,8 +380,8 @@ func TestRanges(t *testing.T) {
 	// Mob-model rows (real format): the archer's body item carries EF_RANGE,4 —
 	// the source of a mob's ranged reach (BASE_GetMobAbility). A row without
 	// EF_RANGE must be absent from the map.
-	const rows = "242,Ciclope_Arqueiro,6.0,0.0.0.0.0,0,0,1,0,0,EF_CLASS,21,EF_RANGE,4\n" +
-		"168,Botas_de_Guarda(Az),17.0,0.0.0.0.0,0,0,32,0,0,EF_CLASS,1,EF_AC,96\n"
+	const rows = "242,Ciclope_Arqueiro,6.0,0.0.0.0.0,0,0,1,0,0,EF_18,21,EF_27,4\n" +
+		"168,Botas_de_Guarda(Az),17.0,0.0.0.0.0,0,0,32,0,0,EF_18,1,EF_3,96\n"
 	l, err := parseItemList(strings.NewReader(rows))
 	if err != nil {
 		t.Fatal(err)
