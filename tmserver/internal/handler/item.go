@@ -2839,6 +2839,11 @@ func (d *Dispatcher) startTimedEquipExpiry(it *world.Item, slot int) {
 		(it.Index >= 3986 && it.Index <= 3999) || it.Index == 3971) {
 		days = 30
 	}
+	// Directly granted/transformed Global premium fairies also receive their
+	// own 30-day instance deadline. Transformations preserve an existing one.
+	if slot == fairyEquipSlot && (it.Index == 3914 || it.Index == 3915) {
+		days = 30
+	}
 	if days > 0 {
 		it.ExpiresAt = d.now().Add(time.Duration(days) * 24 * time.Hour).Unix()
 	}
