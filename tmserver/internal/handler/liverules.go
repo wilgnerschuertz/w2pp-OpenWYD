@@ -53,6 +53,27 @@ func (d *Dispatcher) pollLiveRules(w *world.World) {
 }
 
 func (d *Dispatcher) applyLiveRules(w *world.World, version int64, snap dbclient.LiveRules) {
+	// Replace every catalog-derived map as one loop-owned publication. Existing
+	// equipment is recalculated before the next action can observe the new data.
+	if snap.Catalog != nil {
+		d.baseItemPrices = snap.Catalog.Prices()
+		d.itemEffects = snap.Catalog.BaseEffects()
+		d.itemReqs = snap.Catalog.Requirements()
+		d.itemVolatiles = snap.Catalog.Volatiles()
+		d.itemPos = snap.Catalog.Positions()
+		d.itemUnique = snap.Catalog.Uniques()
+		d.itemGrades = snap.Catalog.Grades()
+		d.itemExtra = snap.Catalog.Extras()
+		d.rebuildItemPrices(d.priceOverrides)
+		w.ForEachPlaying(-1, func(s *world.Session, e *world.Entity) {
+			d.refreshEquip(w, s, e)
+		})
+	}
+	if snap.HasRates {
+		d.sancRate = snap.Sanc
+		d.odinCatalog = NewCombineCatalog(snap.Catalog, snap.Combine)
+		d.combineFamilies = DefaultCombineFamilies(d.odinCatalog)
+	}
 	d.spells = snap.Spells
 	w.ForEachMob(func(_ int, e *world.Entity) {
 		if e.TemplateName == "" {

@@ -14,6 +14,10 @@ import (
 
 // LiveRules is one coherent snapshot of every database-owned gameplay rule.
 type LiveRules struct {
+	Catalog   *content.ItemList
+	Combine   *content.CompRate
+	Sanc      *content.SancRate
+	HasRates  bool
 	Spells    *content.SkillData
 	Drops     map[string][]world.DropRule
 	Behaviors map[string]world.BehaviorRule
@@ -37,6 +41,14 @@ func (s *LiveRuleSource) Version(ctx context.Context) (int64, error) {
 	return r.GetVersion(), nil
 }
 func (s *LiveRuleSource) Fetch(ctx context.Context) (LiveRules, error) {
+	catalog, err := NewGameContentSource(s.conn).FetchItemCatalog(ctx)
+	if err != nil {
+		return LiveRules{}, err
+	}
+	combine, sanc, hasRates, err := NewGameContentSource(s.conn).Fetch(ctx)
+	if err != nil {
+		return LiveRules{}, err
+	}
 	spells, err := NewSkillSource(s.conn).Fetch(ctx)
 	if err != nil {
 		return LiveRules{}, err
@@ -53,5 +65,5 @@ func (s *LiveRuleSource) Fetch(ctx context.Context) (LiveRules, error) {
 	if err != nil {
 		return LiveRules{}, err
 	}
-	return LiveRules{Spells: spells, Drops: drops, Behaviors: behaviors, Stats: stats}, nil
+	return LiveRules{Catalog: catalog, Combine: combine, Sanc: sanc, HasRates: hasRates, Spells: spells, Drops: drops, Behaviors: behaviors, Stats: stats}, nil
 }

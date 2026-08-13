@@ -200,6 +200,7 @@ type Dispatcher struct {
 	// single in-flight version poll; npcPollTick phases the poll cadence.
 	npcSource      npccfg.Source
 	baseItemPrices map[int]int32
+	priceOverrides map[int]int32
 	managedNPCs    map[string]int
 	npcVersion     int64
 	npcPolling     bool

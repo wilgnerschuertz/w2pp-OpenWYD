@@ -215,6 +215,7 @@ const maxShopSlots = 27
 // applies the moderator's global overrides on top. Loop-only, so handlers reading
 // d.itemPrices never race it.
 func (d *Dispatcher) rebuildItemPrices(overrides map[int]int32) {
+	d.priceOverrides = cloneInt32Map(overrides)
 	if len(overrides) == 0 && d.baseItemPrices == nil {
 		return
 	}
