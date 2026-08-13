@@ -277,7 +277,8 @@ type Entity struct {
 	// It stays on the loop-owned Entity so periodic saves cannot erase direct DB edits.
 	MortalFace                                                                             uint8
 	MortalNewbieQuest, MortalMolarGargula, MortalPilulaOrc, MortalTraining                 uint8
-	ArchMortalSlot, ArchMortalLevel, ArchCristalQuest                                      uint8
+	ArchMortalSlot                                                                         int16 // -1 = no Mortal slot associated yet
+	ArchMortalLevel, ArchCristalQuest                                                      uint8
 	ArchLevel355, ArchLevel370                                                             bool
 	CelestialArchLevel, CelestialOriginalLevel, SubcelestialOriginalLevel                  uint8
 	SubcelestialBonus120, SubcelestialBonus150, SubcelestialBonus180, SubcelestialBonus200 bool

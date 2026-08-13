@@ -205,7 +205,7 @@ func protoToCharacter(c *dbv1.Character) domain.Character {
 		ResistThunder:   int8(c.GetResistThunder()),
 		ResistMagic:     int8(c.GetResistMagic()),
 		MortalFace:      uint8(c.GetMortalFace()), MortalNewbieQuest: uint8(c.GetMortalNewbieQuest()), MortalMolarGargula: uint8(c.GetMortalMolarGargula()), MortalPilulaOrc: uint8(c.GetMortalPilulaOrc()), MortalTraining: uint8(c.GetMortalTraining()),
-		ArchMortalSlot: uint8(c.GetArchMortalSlot()), ArchMortalLevel: uint8(c.GetArchMortalLevel()), ArchCristalQuest: uint8(c.GetArchCristalQuest()), ArchLevel355: c.GetArchLevel_355(), ArchLevel370: c.GetArchLevel_370(),
+		ArchMortalSlot: int16(c.GetArchMortalSlot()), ArchMortalLevel: uint8(c.GetArchMortalLevel()), ArchCristalQuest: uint8(c.GetArchCristalQuest()), ArchLevel355: c.GetArchLevel_355(), ArchLevel370: c.GetArchLevel_370(),
 		CelestialArchLevel: uint8(c.GetCelestialArchLevel()), CelestialOriginalLevel: uint8(c.GetCelestialOriginalLevel()), SubcelestialOriginalLevel: uint8(c.GetSubcelestialOriginalLevel()),
 		SubcelestialBonus120: c.GetSubcelestialBonus_120(), SubcelestialBonus150: c.GetSubcelestialBonus_150(), SubcelestialBonus180: c.GetSubcelestialBonus_180(), SubcelestialBonus200: c.GetSubcelestialBonus_200(),
 		CelestialArcana: uint8(c.GetCelestialArcana()), CelestialResetCount: uint8(c.GetCelestialResetCount()),
