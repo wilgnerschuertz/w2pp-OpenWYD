@@ -102,6 +102,8 @@ func (d *Dispatcher) runAdminCommand(w *world.World, s *world.Session, args []by
 		d.adminGiveItem(w, s, []byte(rest))
 	case "e", "equip":
 		d.adminEquipItem(w, s, []byte(rest))
+	case "pet":
+		d.adminGivePet(w, s, rest)
 	case "level":
 		d.gmSetLevel(w, s, rest)
 	case "notice", "aviso":
@@ -109,6 +111,39 @@ func (d *Dispatcher) runAdminCommand(w *world.World, s *world.Session, args []by
 	default:
 		d.log.Warn("admin command: unknown subcommand", "account", s.AccountName, "cmd", sub)
 	}
+}
+
+// adminGivePet equips a Global pet/mount with a fresh level-1 instance.
+// Effects[0] stores mount HP, Effects[1] stores level/sanctity and Effects[2]
+// stores the legacy feed counter (100 for a test pet).
+func (d *Dispatcher) adminGivePet(w *world.World, s *world.Session, rest string) {
+	if s.Mode != world.UserPlay || s.AccessLevel != world.AccessAdmin {
+		return
+	}
+	index, err := strconv.Atoi(firstToken(rest))
+	if err != nil || index <= 0 || index >= maxItemList {
+		return
+	}
+	if _, ok := d.itemPrices[index]; !ok {
+		return
+	}
+	e := w.Entity(s.Conn)
+	if e == nil {
+		return
+	}
+	e.Equip[mountEquipSlot] = world.Item{
+		Index: int16(index),
+		Effects: [3]world.Effect{
+			{Effect: 0x30, Value: 0x75}, // 30000 HP, little-endian legacy short
+			{Effect: 1, Value: 10},      // level 1 / initial mount sanctity
+			{Effect: 15, Value: 100},    // test feed = 100
+		},
+	}
+	d.sendSlot(w, s, world.ItemPlaceEquip, mountEquipSlot, e.Equip[mountEquipSlot])
+	d.refreshEquip(w, s, e)
+	d.refreshBabyMountSummon(w, s, e)
+	w.SaveCharacterThen(s, func(*world.World, *world.Session) {})
+	d.log.Info("admin pet", "account", s.AccountName, "index", index, "level", 1, "feed", 100)
 }
 
 // gmKick disconnects an online player by character name. Mirrors the legacy guard
