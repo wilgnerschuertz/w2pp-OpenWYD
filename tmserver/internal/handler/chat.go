@@ -196,6 +196,10 @@ func (d *Dispatcher) runCommand(w *world.World, s *world.Session, name string, a
 		d.adminGiveItem(w, s, args)
 		return true
 	}
+	if cmd == "equip" {
+		d.adminEquipItem(w, s, args)
+		return true
+	}
 	if cmd == "nick" {
 		d.showNick(w, s, cstr(args))
 		return true
@@ -224,6 +228,33 @@ func (d *Dispatcher) adminGiveItem(w *world.World, s *world.Session, args []byte
 	d.grantCarry(w, s, e, int16(index))
 	d.log.Info("admin item", "account", s.AccountName, "index", index)
 	w.SaveCharacterThen(s, func(*world.World, *world.Session) {})
+}
+
+// adminEquipItem places a catalog item directly into one of the character's
+// equipment slots. This is an admin-only diagnostic command used to identify
+// Global body/class meshes without changing normal equipment flows.
+// Usage: /equip <slot> <item_id>
+func (d *Dispatcher) adminEquipItem(w *world.World, s *world.Session, args []byte) {
+	if s.Mode != world.UserPlay || s.AccessLevel != world.AccessAdmin {
+		return
+	}
+	fields := strings.Fields(cstr(args))
+	if len(fields) != 2 {
+		return
+	}
+	slot, errSlot := strconv.Atoi(fields[0])
+	index, errIndex := strconv.Atoi(fields[1])
+	e := w.Entity(s.Conn)
+	if errSlot != nil || errIndex != nil || e == nil || slot < 0 || slot >= len(e.Equip) || index <= 0 || index >= maxItemList {
+		return
+	}
+	if _, ok := d.itemPrices[index]; !ok {
+		return
+	}
+	e.Equip[slot] = world.Item{Index: int16(index)}
+	w.Send(s, protocol.MsgSendItem, protocol.EncodeSendItemBody(protocol.ItemPlaceEquip, slot, itemToSel(e.Equip[slot])))
+	w.SaveCharacterThen(s, func(*world.World, *world.Session) {})
+	d.log.Info("admin equip", "account", s.AccountName, "slot", slot, "index", index)
 }
 
 // teleportReino handles the /reino command: it routes the player by the kingdom their
