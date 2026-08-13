@@ -51,11 +51,22 @@ var formationOffsets = [5][MaxParty]struct{ x, y int16 }{
 // Entity.GenIndex). Wiring-time only, before Run.
 func (w *World) RegisterGenerators(gens []*Generator) { w.generators = gens }
 
-// RebuildGeneratorPopulation removes every entity owned by NPCGener and
-// materializes the registered recipes again. It deliberately preserves players
-// and player summons; this is the safe live-publication boundary for mob/drop
-// balance changes and runs only in the world loop.
+// ReplaceGenerators publishes a complete NPC generator snapshot and materializes
+// it immediately. It deliberately preserves players, player summons and
+// DB-managed NPCs (all use GenIndex < 0), so it is safe to call from the world
+// loop after a content reload.
+func (w *World) ReplaceGenerators(gens []*Generator) {
+	w.replaceGeneratorPopulation(gens)
+}
+
+// RebuildGeneratorPopulation materializes the already registered recipes again.
+// It is retained for balance-only reloads that do not change generator layout.
+// Like ReplaceGenerators, it runs only in the world loop.
 func (w *World) RebuildGeneratorPopulation() {
+	w.replaceGeneratorPopulation(w.generators)
+}
+
+func (w *World) replaceGeneratorPopulation(gens []*Generator) {
 	var ids []int
 	w.ForEachMob(func(id int, e *Entity) {
 		if e.GenIndex >= 0 {
@@ -66,12 +77,13 @@ func (w *World) RebuildGeneratorPopulation() {
 		w.DespawnMob(id, 3)
 	}
 	w.respawnQueue = nil
-	for _, generator := range w.generators {
+	w.generators = gens
+	for _, generator := range gens {
 		if generator != nil {
 			generator.CurrentNumMob = 0
 		}
 	}
-	for i := range w.generators {
+	for i := range gens {
 		for len(w.GenerateMob(i)) != 0 {
 		}
 	}

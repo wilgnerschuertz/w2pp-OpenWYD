@@ -250,3 +250,60 @@ func TestGenerateMobNegativeCapSpawnsStaticMerchant(t *testing.T) {
 		t.Fatalf("second GenerateMob spawned %d, want cap reached", got)
 	}
 }
+
+func TestReplaceGeneratorsPreservesNonGeneratorEntities(t *testing.T) {
+	w := New(Config{GridDim: 64}, slogDiscard(), nil, nil)
+	old := &Generator{
+		MinGroup: 0, MaxGroup: 0, MaxNumMob: 1,
+		SegX: [5]int16{20}, SegY: [5]int16{20}, LeaderTmpl: genMobTemplate(5),
+	}
+	w.RegisterGenerators([]*Generator{old})
+	oldIDs := w.GenerateMob(0)
+	if len(oldIDs) != 1 {
+		t.Fatalf("old generator spawned %d mobs, want 1", len(oldIDs))
+	}
+
+	// GenIndex < 0 is used by DB-managed NPCs and player-owned summons. It must
+	// survive a generator catalog publication.
+	preservedID := w.SpawnMob(genMerchantTemplate(1), 30, 30)
+	if preservedID < MaxUser {
+		t.Fatalf("preserved NPC id=%d, want live NPC", preservedID)
+	}
+
+	fresh := &Generator{
+		MinGroup: 0, MaxGroup: 0, MaxNumMob: 1,
+		SegX: [5]int16{40}, SegY: [5]int16{40}, LeaderTmpl: genMobTemplate(5),
+	}
+	w.ReplaceGenerators([]*Generator{fresh})
+
+	// Entity slots are deliberately reused. Verify the old spawn was removed by
+	// its old location rather than expecting its numeric pMob index to stay free.
+	foundOldLocation := false
+	foundFreshLocation := false
+	w.ForEachMob(func(_ int, e *Entity) {
+		if e.GenIndex != 0 {
+			return
+		}
+		if e.X == 20 && e.Y == 20 {
+			foundOldLocation = true
+		}
+		if e.X == 40 && e.Y == 40 {
+			foundFreshLocation = true
+		}
+	})
+	if foundOldLocation {
+		t.Fatal("old generator population still exists at its former location")
+	}
+	if !foundFreshLocation {
+		t.Fatal("fresh generator population was not materialized")
+	}
+	if got := w.Entity(preservedID); got == nil {
+		t.Fatal("non-generator NPC was removed")
+	}
+	if fresh.CurrentNumMob != 1 {
+		t.Fatalf("fresh generator CurrentNumMob=%d, want 1", fresh.CurrentNumMob)
+	}
+	if got := w.GeneratorAt(0); got != fresh {
+		t.Fatalf("published generator=%p, want %p", got, fresh)
+	}
+}
