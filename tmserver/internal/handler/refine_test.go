@@ -84,7 +84,7 @@ func (f *refineFixture) refine(dust int16) {
 		DestType: world.ItemPlaceCarry, DestPos: 1,
 	}
 	vol := f.d.itemVolatiles[int(dust)]
-	f.d.refineItem(f.w, f.s, f.e, body, 0, vol)
+	f.d.refineItem(f.w, f.s, f.e, body, 0, vol, false)
 }
 
 func (f *refineFixture) target() world.Item { return f.e.Carry[1] }

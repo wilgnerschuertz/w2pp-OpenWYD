@@ -17,7 +17,8 @@ const (
 const (
 	// itemLacto100 (Lactolerium_100) carries EF_VOLATILE 5 like an ordinary Lac
 	// dust but forces the Âmago row, a flat 100% (_MSG_UseItem.cpp:850).
-	itemLacto100 = 4141
+	itemLacto100      = 4141
+	itemBlessRefining = 3338
 	// item769 is capped at +9 by name (_MSG_UseItem.cpp:802).
 	item769 = 769
 
@@ -125,7 +126,7 @@ func putShort(ef *world.Effect, v uint16) {
 // other dust branches — sealed items (:224), celestial/HC (:385), arch stones
 // (:514) and +10..+14 earrings (:716) — all roll rand()%115 with the -15 fold and
 // destroy or reset the item on failure; they are deferred to their own issues.
-func (d *Dispatcher) refineItem(w *world.World, s *world.Session, e *world.Entity, body protocol.MsgUseItemBody, src, vol int) {
+func (d *Dispatcher) refineItem(w *world.World, s *world.Session, e *world.Entity, body protocol.MsgUseItemBody, src, vol int, blessed bool) {
 	dst := d.itemSlot(w, s, e, int(body.DestType), int(body.DestPos))
 	if dst == nil || dst.Empty() {
 		return // no such target slot — the legacy just logs and drops the message
@@ -161,7 +162,11 @@ func (d *Dispatcher) refineItem(w *world.World, s *world.Session, e *world.Entit
 	// +9 is the dust path's wall. +10 is allowed through as the one special case
 	// (it becomes +11); +11 and up are refused (:802, where the legacy compares
 	// against the REF_11 sentinel).
-	if level == lacMaxSanc || level >= sancHardCap || (level >= lacMaxSanc && dst.Index == item769) {
+	if (!blessed && level == lacMaxSanc) || (!blessed && level >= sancHardCap) || (level >= sancHardCap && !blessed) {
+		d.refineReject(w, s, e, src, NoticeCantRefineMore)
+		return
+	}
+	if blessed && (level < gemSancLvl || level > 12) {
 		d.refineReject(w, s, e, src, NoticeCantRefineMore)
 		return
 	}
@@ -208,7 +213,7 @@ func (d *Dispatcher) refineItem(w *world.World, s *world.Session, e *world.Entit
 		d.refineSucceed(w, s, e, t, src, vol, anvil, level, grade)
 		return
 	}
-	d.refineFail(w, s, e, t, src, anvil, level, pity)
+	d.refineFail(w, s, e, t, src, anvil, level, pity, blessed)
 }
 
 // refineTintura converts a tintura into its matching Feijão Mágico. This is a
@@ -273,7 +278,7 @@ func (d *Dispatcher) refineSucceed(w *world.World, s *world.Session, e *world.En
 
 // refineFail applies a lost roll (_MSG_UseItem.cpp:929-974). The item survives
 // untouched — only the dust is spent and the pity counter grows.
-func (d *Dispatcher) refineFail(w *world.World, s *world.Session, e *world.Entity, t refineTarget, src, anvil, level, pity int) {
+func (d *Dispatcher) refineFail(w *world.World, s *world.Session, e *world.Entity, t refineTarget, src, anvil, level, pity int, blessed bool) {
 	d.notify(w, s, NoticeFailToRefine)
 	consumeOneItem(&e.Carry[src])
 
@@ -285,6 +290,12 @@ func (d *Dispatcher) refineFail(w *world.World, s *world.Session, e *world.Entit
 	}
 
 	dst := t.item
+	if blessed && level >= gemSancLvl && level <= 12 {
+		refine.Set(dst, level-1, 0)
+		d.sendSlot(w, s, t.place, t.slot, *dst)
+		w.SaveCharacterAsync(s)
+		return
+	}
 	if isEgg(*dst) {
 		// A failed egg refine starts the incubation cooldown (:951).
 		dst.Effects[2] = world.Effect{Effect: efIncuDelay, Value: uint8(w.Rand().Intn(pityRollModulo))}

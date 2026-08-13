@@ -601,6 +601,10 @@ func (d *Dispatcher) useItem(w *world.World, s *world.Session, _ protocol.Header
 		d.useWandererBag(w, s, e, src)
 		return
 	}
+	if e.Carry[src].Index == itemBlessRefining {
+		d.refineItem(w, s, e, body, src, volDustLac, true)
+		return
+	}
 	if isPocaoGo(e.Carry[src].Index) {
 		// Poção Go is a Global-format EF_38 consumable with a server-owned
 		// duration. Keep its routing in the consumable catalog, not as a
@@ -632,7 +636,7 @@ func (d *Dispatcher) useItem(w *world.World, s *world.Session, _ protocol.Header
 	case vol == 0:
 		d.equipItem(w, s, e, body, payload)
 	case vol == volDustOri || vol == volDustLac:
-		d.refineItem(w, s, e, body, src, vol)
+		d.refineItem(w, s, e, body, src, vol, false)
 	case vol == volHpMpPotion:
 		d.useHealPotion(w, s, e, src)
 	case vol == volMountFeed:
