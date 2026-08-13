@@ -147,7 +147,7 @@ func (d *Dispatcher) combineItem(w *world.World, s *world.Session, h protocol.He
 	// Consume the inputs BEFORE the roll (lost on failure, by design).
 	for _, sl := range slots {
 		e.Carry[sl] = world.Item{}
-		w.Send(s, protocol.MsgSendItem, slotPayload(sl))
+		w.Send(s, protocol.MsgSendItem, protocol.EncodeSendItemBody(protocol.ItemPlaceCarry, sl, itemToSel(e.Carry[sl])))
 	}
 
 	var success bool
@@ -157,6 +157,7 @@ func (d *Dispatcher) combineItem(w *world.World, s *world.Session, h protocol.He
 		_, success = combine.Roll(w.Rand(), rate)
 	}
 	if !success {
+		d.log.Info("combine failed", "conn", s.Conn, "family", fam.Name, "rate", rate)
 		w.Send(s, protocol.MsgCombineComplete, parmPayload(combineFailed))
 		w.SaveCharacterAsync(s)
 		return
@@ -164,7 +165,8 @@ func (d *Dispatcher) combineItem(w *world.World, s *world.Session, h protocol.He
 
 	ipos := slots[0]
 	e.Carry[ipos] = fam.Apply(items)
-	w.Send(s, protocol.MsgSendItem, slotPayload(ipos))
+	w.Send(s, protocol.MsgSendItem, protocol.EncodeSendItemBody(protocol.ItemPlaceCarry, ipos, itemToSel(e.Carry[ipos])))
+	d.log.Info("combine succeeded", "conn", s.Conn, "family", fam.Name, "rate", rate, "result", e.Carry[ipos].Index)
 	w.Send(s, protocol.MsgCombineComplete, parmPayload(combineSuccess))
 	w.SaveCharacterAsync(s)
 }
