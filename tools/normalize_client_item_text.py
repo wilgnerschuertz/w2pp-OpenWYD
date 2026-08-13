@@ -16,7 +16,8 @@ COLOR_PREFIX = re.compile(r"^([0-9A-Fa-f]{6,8})([ \t]*)(.*)$")
 
 def read_catalog(path: Path) -> dict[int, str]:
     names = {}
-    with path.open(encoding="utf-8", newline="") as stream:
+    # ItemList.csv follows the legacy Windows-1252 encoding used by WYD 760.
+    with path.open(encoding="cp1252", newline="") as stream:
         for fields in csv.reader(stream):
             if len(fields) < 2:
                 continue
