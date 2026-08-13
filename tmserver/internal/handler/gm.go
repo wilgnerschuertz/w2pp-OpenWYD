@@ -227,6 +227,15 @@ func (d *Dispatcher) gmSetLevel(w *world.World, s *world.Session, rest string) {
 	if e == nil {
 		return
 	}
+	if int32(n) < e.Level {
+		e.Level = int32(n)
+		e.Exp = level.NextLevelExp(int32(n) - 1)
+		d.refreshScore(e)
+		d.sendScore(w, s, e)
+		w.SaveCharacterThen(s, func(*world.World, *world.Session) {})
+		d.log.Info("gm setlevel", "account", s.AccountName, "target", n, "level", e.Level)
+		return
+	}
 	if e.Exp < level.NextLevelExp(int32(n)-1) {
 		e.Exp = level.NextLevelExp(int32(n) - 1)
 	}
