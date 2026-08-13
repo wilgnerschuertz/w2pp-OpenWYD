@@ -5,6 +5,12 @@ import (
 	"testing"
 )
 
+func TestEncodeClientTextUsesSingleByteLegacyEncoding(t *testing.T) {
+	if got := EncodeClientText("Poções"); got != "Poções" || len(got) != 6 {
+		t.Fatalf("EncodeClientText = %q (%d bytes), want single-byte Poções", got, len(got))
+	}
+}
+
 // These lock the byte-exact wire sizes/offsets of the entity-in-view and shop
 // packets against the original Basedef.h (compiler-verified by the Windows
 // layout probe). A regression here silently corrupts what the real client reads.
@@ -162,8 +168,8 @@ func TestSendItemBodyLayout(t *testing.T) {
 
 func TestUpdateEtcCoinLayout(t *testing.T) {
 	b := EncodeUpdateEtcCoin(123456)
-	if len(b) != updateEtcSize-HeaderSize { // 48 - 12 = 36
-		t.Fatalf("UpdateEtc body = %d, want 36", len(b))
+	if len(b) != updateEtcSize-HeaderSize { // 60 - 12 = 48
+		t.Fatalf("UpdateEtc body = %d, want 48", len(b))
 	}
 	if got := binary.LittleEndian.Uint32(b[28:]); got != 123456 { // Coin @abs40 → body28
 		t.Errorf("Coin = %d, want 123456", got)
@@ -177,6 +183,7 @@ func TestUpdateEtcLayout(t *testing.T) {
 	b := EncodeUpdateEtc(UpdateEtcData{
 		Hold: 1, Exp: 5_000_000_000, Learn: 0x0102030405060708,
 		ScoreBonus: 25, SpecialBonus: 7, SkillBonus: 9, Magic: 3, Coin: 123456,
+		Donate: 15, Mob: 20, VIPActive: 1, VIPUntil: 2_147_483_647,
 	})
 	if len(b) != updateEtcSize-HeaderSize {
 		t.Fatalf("UpdateEtc body = %d, want %d", len(b), updateEtcSize-HeaderSize)
@@ -204,5 +211,11 @@ func TestUpdateEtcLayout(t *testing.T) {
 	}
 	if got := binary.LittleEndian.Uint32(b[28:]); got != 123456 {
 		t.Errorf("Coin = %d, want 123456", got)
+	}
+	if got := binary.LittleEndian.Uint32(b[40:]); got != 1 {
+		t.Errorf("VipActive = %d, want 1", got)
+	}
+	if got := binary.LittleEndian.Uint32(b[44:]); got != 2_147_483_647 {
+		t.Errorf("VipUntil = %d, want 2147483647", got)
 	}
 }

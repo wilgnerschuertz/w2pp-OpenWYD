@@ -1,5 +1,24 @@
 package protocol
 
+import "unicode"
+
+// EncodeClientText converts UTF-8 names from PostgreSQL into the single-byte
+// Windows-1252/Latin-1 text expected by the legacy WYD client.
+func EncodeClientText(value string) string {
+	out := make([]byte, 0, len(value))
+	for _, r := range value {
+		switch {
+		case r <= 0xFF:
+			out = append(out, byte(r))
+		case unicode.IsSpace(r):
+			out = append(out, ' ')
+		default:
+			out = append(out, '?')
+		}
+	}
+	return string(out)
+}
+
 // Entities-in-view packets (byte-exact against Basedef.h, compiler-verified).
 //
 //   MSG_CreateMob (0x0364, 232B): spawn a player/NPC in a client's view. HEADER.ID

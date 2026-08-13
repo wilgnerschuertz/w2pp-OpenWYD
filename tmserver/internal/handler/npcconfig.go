@@ -145,7 +145,7 @@ func npcTemplateWithDisplayName(template []byte, displayName string) []byte {
 	for i := 0; i < 16 && i < len(out); i++ {
 		out[i] = 0
 	}
-	copy(out[0:min(16, len(out))], displayName)
+	copy(out[0:min(16, len(out))], protocol.EncodeClientText(displayName))
 	return out
 }
 
@@ -173,7 +173,10 @@ func applyShop(e *world.Entity, shop []npccfg.ShopItem) {
 	}
 }
 
-const amountEffect = 61
+const (
+	amountEffect     = 61
+	amountEffectHigh = 114
+)
 
 func shopEffects(it npccfg.ShopItem) [3]world.Effect {
 	eff := [3]world.Effect{
@@ -184,10 +187,21 @@ func shopEffects(it npccfg.ShopItem) [3]world.Effect {
 	if it.Quantity <= 1 {
 		return eff
 	}
-	for i := range eff {
-		if eff[i].Effect == 0 {
-			eff[i] = world.Effect{Effect: amountEffect, Value: it.Quantity}
-			return eff
+	amount := int(it.Quantity)
+	for _, part := range []world.Effect{{Effect: amountEffect, Value: uint8(amount)}} {
+		for i := range eff {
+			if eff[i].Effect == 0 {
+				eff[i] = part
+				break
+			}
+		}
+	}
+	if amount > 0xFF {
+		for i := range eff {
+			if eff[i].Effect == 0 {
+				eff[i] = world.Effect{Effect: amountEffectHigh, Value: uint8(amount >> 8)}
+				break
+			}
 		}
 	}
 	return eff

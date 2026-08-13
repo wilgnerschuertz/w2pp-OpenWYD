@@ -14,6 +14,7 @@ import (
 	"strings"
 
 	"github.com/jeanluca/w2pp-openwyd/internal/savefmt"
+	"github.com/jeanluca/w2pp-openwyd/tmserver/internal/protocol"
 )
 
 // EquipItem is one Equip[] slot override (0..15, MAX_EQUIP).
@@ -65,7 +66,7 @@ func Apply(template []byte, ov Override) []byte {
 
 	if strings.TrimSpace(ov.DisplayName) != "" {
 		mob.Name = [16]byte{}
-		copy(mob.Name[:], ov.DisplayName)
+		copy(mob.Name[:], protocol.EncodeClientText(ov.DisplayName))
 	}
 	mob.Clan = ov.Clan
 	mob.Merchant = ov.Merchant
