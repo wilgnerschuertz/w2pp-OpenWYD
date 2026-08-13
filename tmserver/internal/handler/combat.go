@@ -383,7 +383,13 @@ func (d *Dispatcher) attack(w *world.World, s *world.Session, h protocol.Header,
 	// separate exp packet (MSG_UpdateScore carries no exp).
 	// The client may echo a stale/decreasing ReqMp in a normal physical hit.
 	// Returning that claimed value makes WYD animate a mana drain even though
-	// melee attacks do not spend MP. Always return the server-owned target.
+	// melee attacks do not spend MP. A macro can also leave its previous skill
+	// index in the physical packet; clear it in the response or the legacy
+	// client performs a local skill-mana animation before applying CurrentMp.
+	if !cast.isSkill && len(payload) >= protocol.MsgAttackDamOffset {
+		binary.LittleEndian.PutUint16(payload[44:46], 0)
+	}
+	// Always return the server-owned target.
 	writeAttackerStatus(payload, e.HP, e.MP, e.Exp, int16(s.ReqMp))
 
 	// Broadcast the server-authoritative result with HEADER.ID = ESCENE_FIELD, exactly
