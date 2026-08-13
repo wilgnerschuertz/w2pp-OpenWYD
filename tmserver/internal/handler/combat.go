@@ -393,7 +393,7 @@ func (d *Dispatcher) attack(w *world.World, s *world.Session, h protocol.Header,
 	// CurrentMp plus ReqMp, where ReqMp is exactly the current MP (not the
 	// session's potion/regen request target). Matching that layout prevents the
 	// 7.69 client from treating a normal hit as a local mana-consuming cast.
-	writeAttackerStatus(payload, e.HP, e.MP, e.Exp, int16(e.MP))
+	writeAttackerStatus(payload, e.HP, e.MP, e.Exp, int16(s.ReqMp))
 	if traceMana {
 		out, err := decodeAttackTrace(payload)
 		if err != nil {
@@ -1388,25 +1388,24 @@ func writeDamage(payload []byte, i int, dmg int32) {
 
 func writeAttackProgress(payload []byte, progress uint16) {
 	if len(payload) >= protocol.MsgAttackDamOffset {
-		binary.LittleEndian.PutUint16(payload[28:30], progress)
+		binary.LittleEndian.PutUint16(payload[32:34], progress)
 	}
 }
 
 func writeDoubleCritical(payload []byte, doubleCritical uint8) {
 	if len(payload) >= protocol.MsgAttackDamOffset {
-		payload[32] = doubleCritical
+		payload[36] = doubleCritical
 	}
 }
 
-// writeAttackerStatus writes the v769 client's packed MSG_Attack fields:
-// ReqMp@4, CurrentExp@8 and CurrentMp@34. HP is deliberately not present in
-// this packet version and arrives through MSG_SetHpMp.
+// writeAttackerStatus writes the legacy MSVC x86 MSG_Attack fields used by the
+// active v769 runtime. Its offsets are verified from the physical macro packet.
 func writeAttackerStatus(payload []byte, hp, mp int32, exp int64, reqMp int16) {
 	if len(payload) < protocol.MsgAttackDamOffset {
 		return
 	}
-	binary.LittleEndian.PutUint32(payload[0:4], uint32(hp))
-	binary.LittleEndian.PutUint32(payload[4:8], uint32(reqMp))
-	binary.LittleEndian.PutUint64(payload[8:16], uint64(exp))
-	binary.LittleEndian.PutUint32(payload[34:38], uint32(mp))
+	binary.LittleEndian.PutUint32(payload[4:8], uint32(hp))
+	binary.LittleEndian.PutUint64(payload[12:20], uint64(exp))
+	binary.LittleEndian.PutUint32(payload[40:44], uint32(mp))
+	binary.LittleEndian.PutUint16(payload[46:48], uint16(reqMp))
 }
