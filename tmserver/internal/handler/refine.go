@@ -280,6 +280,9 @@ func (d *Dispatcher) refineSucceed(w *world.World, s *world.Session, e *world.En
 // untouched — only the dust is spent and the pity counter grows.
 func (d *Dispatcher) refineFail(w *world.World, s *world.Session, e *world.Entity, t refineTarget, src, anvil, level, pity int, blessed bool) {
 	d.notify(w, s, NoticeFailToRefine)
+	// The numeric legacy notice is retained for compatible clients; the message
+	// panel makes the outcome explicit in the maintained UTF-8 client as well.
+	d.sendPanelText(w, s, "Falha na refinação")
 	consumeOneItem(&e.Carry[src])
 
 	if w.Rand().Intn(pityRollModulo) <= pityRollMax {
@@ -347,6 +350,9 @@ func (d *Dispatcher) hatchEgg(w *world.World, s *world.Session, t refineTarget, 
 // the item it dragged back where it was (_MSG_UseItem.cpp:805).
 func (d *Dispatcher) refineReject(w *world.World, s *world.Session, e *world.Entity, src int, n Notice) {
 	d.notify(w, s, n)
+	if n == NoticeCantRefineMore {
+		d.sendPanelText(w, s, "Esse item não pode ser refinado.")
+	}
 	d.sendSlot(w, s, world.ItemPlaceCarry, src, e.Carry[src])
 }
 
