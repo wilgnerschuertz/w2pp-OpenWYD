@@ -218,8 +218,12 @@ func (d *Dispatcher) adminGiveItem(w *world.World, s *world.Session, args []byte
 	if s.Mode != world.UserPlay || s.AccessLevel != world.AccessAdmin {
 		return
 	}
-	index, err := strconv.Atoi(strings.TrimSpace(cstr(args)))
-	if err != nil || index <= 0 || index >= maxItemList {
+	fields := strings.Fields(cstr(args))
+	if len(fields) == 0 {
+		return
+	}
+	index, err := strconv.Atoi(fields[0])
+	if err != nil || index <= 0 || index >= maxItemList || len(fields[1:])%2 != 0 || len(fields[1:]) > 6 {
 		return
 	}
 	if _, ok := d.itemPrices[index]; !ok {
@@ -229,8 +233,33 @@ func (d *Dispatcher) adminGiveItem(w *world.World, s *world.Session, args []byte
 	if e == nil {
 		return
 	}
-	d.grantCarry(w, s, e, int16(index))
-	d.log.Info("admin item", "account", s.AccountName, "index", index)
+	slot := firstEmptyAccessibleCarry(e)
+	if slot < 0 {
+		return
+	}
+	it := world.Item{Index: int16(index)}
+	for i := 1; i < len(fields); i += 2 {
+		effect, effectErr := strconv.Atoi(fields[i])
+		value, valueErr := strconv.Atoi(fields[i+1])
+		maxValue := 255
+		if effect == efAmount {
+			maxValue = maxExtendedStackAmount
+		}
+		if effectErr != nil || valueErr != nil || effect < 0 || effect > 255 || value < 0 || value > maxValue {
+			return
+		}
+		if effect == efAmount {
+			setItemAmount(&it, value)
+			continue
+		}
+		if i/2-1 >= len(it.Effects) {
+			return
+		}
+		it.Effects[i/2-1] = world.Effect{Effect: uint8(effect), Value: uint8(value)}
+	}
+	e.Carry[slot] = it
+	w.Send(s, protocol.MsgSendItem, protocol.EncodeSendItemBody(protocol.ItemPlaceCarry, slot, itemToSel(it)))
+	d.log.Info("admin item", "account", s.AccountName, "index", index, "slot", slot, "args", fields[1:])
 	w.SaveCharacterThen(s, func(*world.World, *world.Session) {})
 }
 
