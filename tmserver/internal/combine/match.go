@@ -105,6 +105,44 @@ func MatchAnct(cat Catalog, items []world.Item) int {
 	return rate
 }
 
+// MatchAilyn validates the fixed +10 composition: two copies of the same
+// weapon/set at +9, one Sage Stone and four copies of one jewel type. The
+// caller owns the 50,000,000 gold cost and its special failure consumption rule.
+func MatchAilyn(cat Catalog, items []world.Item) int {
+	if len(items) != 7 || items[0].Empty() || items[1].Empty() || items[0].Index != items[1].Index {
+		return 0
+	}
+	if refine.Level(items[0]) != 9 || refine.Level(items[1]) != 9 {
+		return 0
+	}
+	switch cat.Pos[int(items[0].Index)] {
+	case 2, 4, 8, 16, 32:
+	default:
+		return 0
+	}
+	if items[2].Index != 1774 {
+		return 0
+	}
+	jewel := items[3].Index
+	if jewel < jewelBaseIndex || jewel > jewelBaseIndex+3 {
+		return 0
+	}
+	for _, item := range items[4:] {
+		if item.Index != jewel {
+			return 0
+		}
+	}
+	return 50
+}
+
+// AilynResult retains every property of the randomly selected original item
+// and changes only its refinement to +10.
+func AilynResult(items []world.Item) world.Item {
+	result := items[0]
+	refine.Set(&result, 10, 0)
+	return result
+}
+
 // anctBoosterRate returns the contribution in tenths of one percent. Tier A..E
 // at +9 contributes 2/3/4/5/6%; +7 and +8 are 20% and 40% of that value, and
 // +10 is 150%, rewarding the higher-risk refinement.

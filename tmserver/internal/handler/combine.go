@@ -27,10 +27,13 @@ const (
 // variants differ ONLY in Rate (GetMatchCombine<X>) and Apply (the result), so
 // one engine handles them all (consolidation, guidelines §19.3).
 type CombineFamily struct {
-	Name       string
-	Rate       func(items []world.Item) int        // 0 = no match; unit follows TenthsRate.
-	TenthsRate bool                                // true when Rate is tenths of one percent.
-	Apply      func(items []world.Item) world.Item // result item on success
+	Name          string
+	Rate          func(items []world.Item) int                     // 0 = no match; unit follows TenthsRate.
+	TenthsRate    bool                                             // true when Rate is tenths of one percent.
+	Cost          int64                                            // charged only after a valid recipe match.
+	FailureInputs func(items []world.Item) []int                   // nil consumes every input.
+	ResultInput   func(items []world.Item, roll func(int) int) int // source kept on success.
+	Apply         func(items []world.Item) world.Item              // result item on success
 }
 
 // combineItemTypes are the Item[]-based combine variants sharing the engine.
@@ -145,11 +148,31 @@ func (d *Dispatcher) combineItem(w *world.World, s *world.Session, h protocol.He
 		return
 	}
 
-	// Consume the inputs BEFORE the roll (lost on failure, by design).
-	for _, sl := range slots {
-		e.Carry[sl] = world.Item{}
-		w.Send(s, protocol.MsgSendItem, protocol.EncodeSendItemBody(protocol.ItemPlaceCarry, sl, itemToSel(e.Carry[sl])))
+	if fam.Cost > 0 && !spendGold(e, fam.Cost) {
+		w.Send(s, protocol.MsgCombineComplete, parmPayload(combineInvalid))
+		return
 	}
+
+	// Most legacy families consume every input before the roll. Aylin is a
+	// deliberate exception: a failed +10 attempt retains the two +9 items.
+	failedInputs := make([]int, len(slots))
+	for i := range failedInputs {
+		failedInputs[i] = i
+	}
+	if fam.FailureInputs != nil {
+		failedInputs = fam.FailureInputs(items)
+	}
+	consume := func(indices []int) {
+		for _, i := range indices {
+			if i < 0 || i >= len(slots) {
+				continue
+			}
+			sl := slots[i]
+			e.Carry[sl] = world.Item{}
+			w.Send(s, protocol.MsgSendItem, protocol.EncodeSendItemBody(protocol.ItemPlaceCarry, sl, itemToSel(e.Carry[sl])))
+		}
+	}
+	consume(failedInputs)
 
 	var success bool
 	if fam.TenthsRate {
@@ -162,20 +185,74 @@ func (d *Dispatcher) combineItem(w *world.World, s *world.Session, h protocol.He
 		if fam.TenthsRate {
 			d.sendPanelText(w, s, fmt.Sprintf("Falha na composição: %s de chance.", formatTenthsPercent(rate)))
 		}
+		if fam.Cost > 0 {
+			d.sendEtc(w, s, e)
+		}
 		w.Send(s, protocol.MsgCombineComplete, parmPayload(combineFailed))
 		w.SaveCharacterAsync(s)
 		return
 	}
 
-	ipos := slots[0]
-	e.Carry[ipos] = fam.Apply(items)
+	// Successful Aylin attempts also consume both candidates. Keep the selected
+	// source in memory first, then restore it in that source slot as +10.
+	resultInput := 0
+	if fam.ResultInput != nil {
+		resultInput = fam.ResultInput(items, func(n int) int { return w.Rand().Intn(n) })
+	}
+	if resultInput < 0 || resultInput >= len(items) {
+		resultInput = 0
+	}
+	for i := range slots {
+		if i == resultInput && containsInput(failedInputs, i) {
+			continue
+		}
+		sl := slots[i]
+		e.Carry[sl] = world.Item{}
+		w.Send(s, protocol.MsgSendItem, protocol.EncodeSendItemBody(protocol.ItemPlaceCarry, sl, itemToSel(e.Carry[sl])))
+	}
+
+	resultItems := append([]world.Item(nil), items...)
+	resultItems[0] = items[resultInput]
+	ipos := slots[resultInput]
+	e.Carry[ipos] = fam.Apply(resultItems)
 	w.Send(s, protocol.MsgSendItem, protocol.EncodeSendItemBody(protocol.ItemPlaceCarry, ipos, itemToSel(e.Carry[ipos])))
 	d.log.Info("combine succeeded", "conn", s.Conn, "family", fam.Name, "rate", rate, "result", e.Carry[ipos].Index)
 	if fam.Name == "Anct" {
 		d.broadcastAnctSuccess(w, e, e.Carry[ipos])
 	}
+	if fam.Name == "Aylin" {
+		d.broadcastAylinSuccess(w, e, e.Carry[ipos])
+	}
+	if fam.Cost > 0 {
+		d.sendEtc(w, s, e)
+	}
 	w.Send(s, protocol.MsgCombineComplete, parmPayload(combineSuccess))
 	w.SaveCharacterAsync(s)
+}
+
+func containsInput(inputs []int, want int) bool {
+	for _, input := range inputs {
+		if input == want {
+			return true
+		}
+	}
+	return false
+}
+
+func (d *Dispatcher) broadcastAylinSuccess(w *world.World, player *world.Entity, item world.Item) {
+	if player == nil {
+		return
+	}
+	itemName := d.itemNames[int(item.Index)]
+	if itemName == "" {
+		itemName = fmt.Sprintf("item %d", item.Index)
+	}
+	text := fmt.Sprintf("O Jogador %s passou o item %s +10", player.Name, itemName)
+	var payload [128]byte
+	copy(payload[:], protocol.EncodeClientText(text))
+	w.ForEachPlaying(-1, func(target *world.Session, _ *world.Entity) {
+		w.SendTo(target, protocol.Header{Type: protocol.MsgMessagePanel, ID: 0}, payload[:])
+	})
 }
 
 func (d *Dispatcher) broadcastAnctSuccess(w *world.World, player *world.Entity, item world.Item) {

@@ -138,3 +138,31 @@ func TestMatchAnctRejectsInvalid(t *testing.T) {
 		t.Errorf("bad nUnique rate = %d, want 0", got)
 	}
 }
+
+func TestMatchAilynRequiresTwoPlus9ItemsSageAndEqualJewels(t *testing.T) {
+	cat := Catalog{Pos: map[int]int{801: 2}}
+	items := []world.Item{
+		{Index: 801, Effects: [3]world.Effect{{Effect: efSanc, Value: 9}, {Effect: 2, Value: 20}}},
+		{Index: 801, Effects: [3]world.Effect{{Effect: efSanc, Value: 9}, {Effect: 2, Value: 24}}},
+		{Index: 1774},
+		{Index: 2441}, {Index: 2441}, {Index: 2441}, {Index: 2441},
+	}
+	if got := MatchAilyn(cat, items); got != 50 {
+		t.Fatalf("MatchAilyn() = %d, want 50", got)
+	}
+	items[6].Index = 2442
+	if got := MatchAilyn(cat, items); got != 0 {
+		t.Errorf("mixed jewels rate = %d, want 0", got)
+	}
+}
+
+func TestAilynResultPreservesChosenItemAndRaisesOnlyRefinement(t *testing.T) {
+	chosen := world.Item{Index: 801, Effects: [3]world.Effect{{Effect: efSanc, Value: 9}, {Effect: 2, Value: 24}}}
+	got := AilynResult([]world.Item{chosen})
+	if got.Index != chosen.Index || got.Effects[1] != chosen.Effects[1] {
+		t.Errorf("result did not preserve item details: %+v", got)
+	}
+	if level := refine.Level(got); level != 10 {
+		t.Errorf("result refinement = %d, want 10", level)
+	}
+}

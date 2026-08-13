@@ -72,5 +72,18 @@ func AnctCombineFamily(cat combine.Catalog) CombineFamily {
 func DefaultCombineFamilies(cat combine.Catalog) map[protocol.Type]CombineFamily {
 	return map[protocol.Type]CombineFamily{
 		protocol.MsgCombineItem: AnctCombineFamily(cat),
+		protocol.MsgCombineItemAilyn: {
+			Name: "Aylin",
+			Rate: func(items []world.Item) int { return combine.MatchAilyn(cat, items) },
+			Cost: 50_000_000,
+			FailureInputs: func([]world.Item) []int {
+				// Preserve both +9 candidates; consume Sage Stone and the four jewels.
+				return []int{2, 3, 4, 5, 6}
+			},
+			ResultInput: func(_ []world.Item, roll func(int) int) int {
+				return roll(2)
+			},
+			Apply: combine.AilynResult,
+		},
 	}
 }
