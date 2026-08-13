@@ -17,6 +17,7 @@ XOR_KEY = 0x5A
 GLOBAL_RECORD_SIZE = 172
 LEGACY_RECORD_SIZE = 164
 LEGACY_RECORDS = 6500
+ITEM_NAME_RECORD_SIZE = 68
 ITEM_IDS = (
     5700, 5701, 5702, 5703, 5704, 5706, 5707, 5708, 5709, 5710, 5711, 5713,
     5721, 5722, 5723, 5724, 5725, 5726,
@@ -46,6 +47,39 @@ def decoded(path: Path) -> bytearray:
     return bytearray(value ^ XOR_KEY for value in path.read_bytes())
 
 
+def sync_item_name_file(path: Path) -> None:
+    """Apply the client-side name override format used after ItemList.bin.
+
+    Each record is an item index plus 64 bytes.  The legacy reader subtracts
+    the character offset from bytes 0..61, so a correct ItemList name alone is
+    not enough when this optional override contains an older translation.
+    """
+    if not path.is_file():
+        return
+    data = bytearray(path.read_bytes())
+    if len(data) % ITEM_NAME_RECORD_SIZE:
+        raise ValueError(f"unexpected Itemname.bin size: {path}")
+    offsets: dict[int, int] = {}
+    for offset in range(0, len(data), ITEM_NAME_RECORD_SIZE):
+        index = struct.unpack_from("<i", data, offset)[0]
+        if index >= 0:
+            offsets[index] = offset
+    for item_id, name in CANONICAL_NAMES.items():
+        offset = offsets.get(item_id)
+        if offset is None:
+            offset = len(data)
+            data.extend(b"\0" * ITEM_NAME_RECORD_SIZE)
+        struct.pack_into("<i", data, offset, item_id)
+        encoded = bytearray(name.encode("cp1252"))
+        if len(encoded) > 61:
+            raise ValueError(f"item name too long for Itemname.bin: {name}")
+        encoded.extend(b"\0" * (64 - len(encoded)))
+        for char_offset in range(62):
+            encoded[char_offset] = (encoded[char_offset] + char_offset) & 0xFF
+        data[offset + 4:offset + ITEM_NAME_RECORD_SIZE] = encoded
+    path.write_bytes(data)
+
+
 def sync(global_path: Path, runtime_path: Path) -> None:
     source = decoded(global_path)
     target = decoded(runtime_path)
@@ -72,6 +106,8 @@ def sync(global_path: Path, runtime_path: Path) -> None:
         bytes(value ^ XOR_KEY for value in decoded(runtime_path))
     )
     runtime_path.write_bytes(bytes(value ^ XOR_KEY for value in target))
+    sync_item_name_file(runtime_path.with_name("Itemname.bin"))
+    sync_item_name_file(runtime_path.parent / "UI" / "Itemname.bin")
 
 
 if __name__ == "__main__":
