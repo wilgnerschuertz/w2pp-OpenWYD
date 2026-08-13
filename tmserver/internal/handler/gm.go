@@ -127,6 +127,8 @@ func (d *Dispatcher) runAdminCommand(w *world.World, s *world.Session, args []by
 		d.adminGivePet(w, s, rest)
 	case "level":
 		d.gmSetLevel(w, s, rest)
+	case "gold", "setgold":
+		d.gmSetGold(w, s, rest)
 	case "notice", "aviso":
 		d.gmNotice(w, s, rest)
 	default:
