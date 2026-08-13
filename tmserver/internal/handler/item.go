@@ -243,7 +243,10 @@ func isSplittable(index int16) bool {
 // eight-byte wire/save layout. EF_AMOUNT stores the low byte and
 // efAmountHigh stores the high byte; only items with a spare effect pair can
 // grow past 255.
-const maxExtendedStackAmount = 9_999
+// The legacy two-effect representation is an unsigned 16-bit amount. We cap
+// it at the product limit (rather than 65,535) so every operation agrees on
+// the advertised 65,000-item stack policy.
+const maxExtendedStackAmount = 65_000
 
 const maxStackAmount = maxExtendedStackAmount
 
