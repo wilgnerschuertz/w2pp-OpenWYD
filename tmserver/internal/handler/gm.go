@@ -155,11 +155,13 @@ func (d *Dispatcher) adminReloadCharacter(w *world.World, s *world.Session) {
 		ctx, cancel := context.WithTimeout(context.Background(), gmCommandTimeout)
 		defer cancel()
 		state, err := p.LoadCharacter(ctx, accountID, slot)
-		return func(w *world.World, current *world.Session) {
-			if err != nil {
+		if err != nil {
+			return func(w *world.World, current *world.Session) {
 				d.log.Warn("admin reload failed", "account", accountID, "slot", slot, "err", err)
-				return
 			}
+		}
+		cargo, cargoErr := p.LoadCargo(ctx, accountID)
+		return func(w *world.World, current *world.Session) {
 			if current.Mode != world.UserPlay || current.AccountID != accountID || current.Slot != slot {
 				return
 			}
@@ -172,14 +174,37 @@ func (d *Dispatcher) adminReloadCharacter(w *world.World, s *world.Session) {
 				e.Name = state.Name
 			}
 			e.Level, e.Exp = int32(state.Level), state.Exp
-			e.Coin, e.Gold = state.Coin, state.Gold
+			// Gold is the only authority. Coin is strictly the signed 32-bit
+			// compatibility mirror sent in UpdateEtc, so it must never overwrite a
+			// valid extended balance from the character row.
+			e.Gold = state.Gold
+			if e.Gold == 0 && state.Coin > 0 {
+				e.Gold = int64(state.Coin)
+			}
+			syncGoldMirror(e)
 			e.Str, e.Int, e.Dex, e.Con = state.Str, state.Int, state.Dex, state.Con
 			e.ScoreBonus = state.ScoreBonus
+			e.HP, e.MaxHP, e.MP, e.MaxMP = state.HP, state.MaxHP, state.MP, state.MaxMP
+			e.PKPoint, e.Guilty, e.CurKill, e.TotKill = state.PKPoint, state.Guilty, state.CurKill, state.TotKill
+			if e.PKPoint == 0 {
+				e.PKPoint = pkPointNeutral
+			}
 			// Character rows persist the current score. Re-derive the unequipped
 			// base before applying live equipment so an edited FOR is not counted
 			// twice and the client/server damage values agree.
 			d.deriveBaseScore(e)
 			d.refreshScore(e)
+			if e.HP > e.MaxHP {
+				e.HP = e.MaxHP
+			}
+			if e.MP > e.MaxMP {
+				e.MP = e.MaxMP
+			}
+			if cargoErr == nil {
+				w.SetCargo(accountID, &cargo)
+			} else {
+				d.log.Warn("admin cargo reload failed", "account", accountID, "err", cargoErr)
+			}
 			d.sendScore(w, current, e)
 			d.sendEtc(w, current, e)
 			if nameChanged {
