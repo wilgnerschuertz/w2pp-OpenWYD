@@ -27,13 +27,14 @@ const (
 // variants differ ONLY in Rate (GetMatchCombine<X>) and Apply (the result), so
 // one engine handles them all (consolidation, guidelines §19.3).
 type CombineFamily struct {
-	Name          string
-	Rate          func(items []world.Item) int                     // 0 = no match; unit follows TenthsRate.
-	TenthsRate    bool                                             // true when Rate is tenths of one percent.
-	Cost          int64                                            // charged only after a valid recipe match.
-	FailureInputs func(items []world.Item) []int                   // nil consumes every input.
-	ResultInput   func(items []world.Item, roll func(int) int) int // source kept on success.
-	Apply         func(items []world.Item) world.Item              // result item on success
+	Name            string
+	Rate            func(items []world.Item) int                     // 0 = no match; unit follows TenthsRate.
+	TenthsRate      bool                                             // true when Rate is tenths of one percent.
+	Cost            int64                                            // charged only after a valid recipe match.
+	FailureInputs   func(items []world.Item) []int                   // nil consumes every input.
+	ResultInput     func(items []world.Item, roll func(int) int) int // source kept on success.
+	ResultFromInput bool                                             // Apply receives selected input as items[0].
+	Apply           func(items []world.Item) world.Item              // result item on success
 }
 
 // combineItemTypes are the Item[]-based combine variants sharing the engine.
@@ -212,7 +213,9 @@ func (d *Dispatcher) combineItem(w *world.World, s *world.Session, h protocol.He
 	}
 
 	resultItems := append([]world.Item(nil), items...)
-	resultItems[0] = items[resultInput]
+	if fam.ResultFromInput {
+		resultItems[0] = items[resultInput]
+	}
 	ipos := slots[resultInput]
 	e.Carry[ipos] = fam.Apply(resultItems)
 	w.Send(s, protocol.MsgSendItem, protocol.EncodeSendItemBody(protocol.ItemPlaceCarry, ipos, itemToSel(e.Carry[ipos])))

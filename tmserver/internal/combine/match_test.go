@@ -166,3 +166,21 @@ func TestAilynResultPreservesChosenItemAndRaisesOnlyRefinement(t *testing.T) {
 		t.Errorf("result refinement = %d, want 10", level)
 	}
 }
+
+func TestMatchArchAdditionalAndResult(t *testing.T) {
+	cat := Catalog{Pos: map[int]int{1644: 4, 1656: 4, 1661: 4}}
+	source := world.Item{Index: 1644, Effects: [3]world.Effect{{Effect: efSanc, Value: 9}, {Effect: 2, Value: 30}, {Effect: 7, Value: 7}}}
+	target := world.Item{Index: 1656, Effects: [3]world.Effect{{Effect: efSanc, Value: 9}}}
+	items := []world.Item{source, target, {Index: 3140}, {Index: 3140}, {Index: 3140}, {Index: 3140}}
+	if got := MatchArchAdditional(cat, items); got != 33 {
+		t.Fatalf("Teia transfer chance = %d, want 33", got)
+	}
+	got := ArchAdditionalResult(items)
+	if got.Index != 1656 || refine.Level(got) != 7 || got.Effects[1] != source.Effects[1] || got.Effects[2] != source.Effects[2] {
+		t.Errorf("transfer result = %+v, want Rake +7 with source additions", got)
+	}
+	items[0].Index, items[1].Index = 1661, 1656
+	if got := MatchArchAdditional(cat, items); got != 45 {
+		t.Errorf("Legionário transfer chance = %d, want 45", got)
+	}
+}

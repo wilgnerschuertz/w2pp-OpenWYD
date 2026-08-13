@@ -16,7 +16,8 @@ const (
 
 	// anctResultSanc is the refine level BASE_SetItemSanc stamps on an Anct
 	// success (_MSG_CombineItem.cpp:100).
-	anctResultSanc = 7
+	anctResultSanc  = 7
+	lightStoneIndex = 3140
 )
 
 // Catalog holds the item metadata GetMatchCombine reads from g_pItemList.
@@ -141,6 +142,96 @@ func AilynResult(items []world.Item) world.Item {
 	result := items[0]
 	refine.Set(&result, 10, 0)
 	return result
+}
+
+// MatchArchAdditional validates one set-Arch additional transfer. Teia,
+// Mytril, Elemental and Embutido transfer at 33%; Legionário, Templário,
+// Corvo and Mortal transfer at 45%.
+func MatchArchAdditional(cat Catalog, items []world.Item) int {
+	if len(items) != 6 || refine.Level(items[0]) != 9 || refine.Level(items[1]) != 9 {
+		return 0
+	}
+	if !hasTransferableAddition(items[0]) {
+		return 0
+	}
+	for _, stone := range items[2:] {
+		if stone.Index != lightStoneIndex {
+			return 0
+		}
+	}
+	if cat.Pos[int(items[0].Index)] == 0 || cat.Pos[int(items[0].Index)] != cat.Pos[int(items[1].Index)] {
+		return 0
+	}
+	target, chance := archAdditionalTarget(int(items[0].Index))
+	if target == 0 || int(items[1].Index) != target {
+		return 0
+	}
+	return chance
+}
+
+func hasTransferableAddition(item world.Item) bool {
+	for _, effect := range item.Effects {
+		// EF_SANC (43) identifies only the +9 requirement, never an addition.
+		if effect.Effect != 0 && effect.Effect != 43 && effect.Value != 0 {
+			return true
+		}
+	}
+	return false
+}
+
+// ArchAdditionalResult changes the destination to +7 and copies the source's
+// instance effects, retaining the destination's catalogue-defined base stats.
+func ArchAdditionalResult(items []world.Item) world.Item {
+	result := items[1]
+	result.Effects = items[0].Effects
+	refine.Set(&result, 7, 0)
+	return result
+}
+
+func archAdditionalTarget(source int) (target, chance int) {
+	switch {
+	case source >= 1644 && source <= 1646:
+		return 1656, 33 // Teia -> Rake
+	case source >= 1647 && source <= 1649:
+		return 1657, 33
+	case source >= 1650 && source <= 1652:
+		return 1658, 33
+	case source >= 1653 && source <= 1655:
+		return 1659, 33
+	case source >= 1661 && source <= 1664:
+		return 1655 + (source - 1660), 45 // Legionário -> Rake
+	case source >= 1344 && source <= 1346:
+		return 1356, 33 // Mytril -> Guardiã
+	case source >= 1347 && source <= 1349:
+		return 1357, 33
+	case source >= 1350 && source <= 1352:
+		return 1358, 33
+	case source >= 1353 && source <= 1355:
+		return 1359, 33
+	case source >= 1361 && source <= 1364:
+		return 1355 + (source - 1360), 45 // Templário -> Guardiã
+	case source >= 1494 && source <= 1496:
+		return 1506, 33 // Elemental -> Destruição
+	case source >= 1497 && source <= 1499:
+		return 1507, 33
+	case source >= 1500 && source <= 1502:
+		return 1508, 33
+	case source >= 1503 && source <= 1505:
+		return 1509, 33
+	case source >= 1511 && source <= 1514:
+		return 1505 + (source - 1510), 45 // Corvo -> Destruição
+	case source >= 1209 && source <= 1211:
+		return 1221, 33 // Embutido -> Flamejante
+	case source >= 1212 && source <= 1214:
+		return 1222, 33
+	case source >= 1215 && source <= 1217:
+		return 1223, 33
+	case source >= 1218 && source <= 1220:
+		return 1224, 33
+	case source >= 1226 && source <= 1229:
+		return 1220 + (source - 1225), 45 // Mortal -> Flamejante
+	}
+	return 0, 0
 }
 
 // anctBoosterRate returns the contribution in tenths of one percent. Tier A..E

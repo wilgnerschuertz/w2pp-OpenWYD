@@ -83,7 +83,20 @@ func DefaultCombineFamilies(cat combine.Catalog) map[protocol.Type]CombineFamily
 			ResultInput: func(_ []world.Item, roll func(int) int) int {
 				return roll(2)
 			},
-			Apply: combine.AilynResult,
+			ResultFromInput: true,
+			Apply:           combine.AilynResult,
+		},
+		protocol.MsgCombineItemTiny: {
+			Name: "ArchAdditional",
+			Rate: func(items []world.Item) int {
+				return combine.MatchArchAdditional(cat, items)
+			},
+			FailureInputs: func([]world.Item) []int {
+				// Preserve source; a failed transfer loses destination + four stones.
+				return []int{1, 2, 3, 4, 5}
+			},
+			ResultInput: func(_ []world.Item, _ func(int) int) int { return 1 },
+			Apply:       combine.ArchAdditionalResult,
 		},
 	}
 }
