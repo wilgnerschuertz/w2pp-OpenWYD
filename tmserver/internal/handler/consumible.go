@@ -24,7 +24,7 @@ type ConsumibleDefinition struct {
 // consuming an item without applying its intended behavior.
 func ConsumibleDefinitionFor(volatile int) ConsumibleDefinition {
 	definition := ConsumibleDefinition{Volatile: volatile, Behavior: "unmapped"}
-	switch volatile {
+	switch {
 	case volHpMpPotion:
 		definition.Behavior = "restore hp/mp"
 	case volDustOri, volDustLac:
@@ -55,9 +55,9 @@ func ConsumibleDefinitionFor(volatile int) ConsumibleDefinition {
 		definition.Behavior = "apply class item"
 	case volEntradaTerritorio:
 		definition.Behavior = "enter territory quest"
-	case vol >= volWaterMLo && vol <= volWaterMHi,
-		vol >= volWaterNLo && vol <= volWaterNHi,
-		vol >= volWaterALo && vol <= volWaterAHi:
+	case volatile >= volWaterMLo && volatile <= volWaterMHi,
+		volatile >= volWaterNLo && volatile <= volWaterNHi,
+		volatile >= volWaterALo && volatile <= volWaterAHi:
 		definition.Behavior = "water quest scroll"
 	}
 	return definition
