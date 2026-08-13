@@ -1352,7 +1352,7 @@ func TestTradingItemEmptyMove(t *testing.T) {
 func expChestDB() *fakeDB {
 	db := newDB()
 	st := world.CharacterState{Slot: 0, Name: "Hero", X: 5, Y: 5, HP: 1000, MaxHP: 1000}
-	st.Carry[0] = world.Item{Index: 4140}
+	st.Carry[0] = world.Item{Index: 4144}
 	db.loadResult = st
 	return db
 }
@@ -1621,7 +1621,7 @@ func TestUsePaintRemoverRejectsWithoutEmptyOrPaintSlot(t *testing.T) {
 }
 
 func TestUseExpChest(t *testing.T) {
-	addr, stop := startServerClockVol(t, expChestDB(), map[int]int{4140: volExpChest})
+	addr, stop := startServerClockVol(t, expChestDB(), map[int]int{4144: volExpChest})
 	defer stop()
 	c := enterWorld(t, addr)
 	defer c.Close()
@@ -1667,10 +1667,10 @@ func TestUseExpChest(t *testing.T) {
 func TestUseExpChestStack(t *testing.T) {
 	db := newDB()
 	st := world.CharacterState{Slot: 0, Name: "Hero", X: 5, Y: 5, HP: 1000, MaxHP: 1000}
-	st.Carry[0] = world.Item{Index: 4140, Effects: [3]world.Effect{{Effect: efAmount, Value: 3}}}
+	st.Carry[0] = world.Item{Index: 4144, Effects: [3]world.Effect{{Effect: efAmount, Value: 3}}}
 	db.loadResult = st
 
-	addr, stop := startServerClockVol(t, db, map[int]int{4140: volExpChest})
+	addr, stop := startServerClockVol(t, db, map[int]int{4144: volExpChest})
 	defer stop()
 	c := enterWorld(t, addr)
 	defer c.Close()
@@ -1679,7 +1679,7 @@ func TestUseExpChestStack(t *testing.T) {
 	send(t, c, protocol.MsgUseItem, body.Encode())
 
 	payload := expect(t, c, protocol.MsgSendItem)
-	if got := le16(payload[4:6]); got != 4140 {
+	if got := le16(payload[4:6]); got != 4144 {
 		t.Fatalf("carry slot 0 item = %d, want stacked chest", got)
 	}
 	if payload[6] != efAmount || payload[7] != 2 {

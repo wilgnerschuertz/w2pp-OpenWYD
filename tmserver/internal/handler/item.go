@@ -483,38 +483,39 @@ func (d *Dispatcher) splitItem(w *world.World, s *world.Session, _ protocol.Head
 // Consumable classes (EF_VOLATILE value). Divine's Affect 34 uses Entity.DivineEnd
 // as the real deadline; the other timed buffs store their duration in Affect.Time.
 const (
-	volHpMpPotion        = 1
-	volMountFeed         = 15
-	volFairyDust         = 7
-	volBuffKappa         = 10
-	volRecallScroll      = 11 // Pergaminho do Retorno: recalls to the last-city spawn
-	volGemaEstelar       = 12 // Gema Estelar: records the warp save-point
-	volPortalScroll      = 13 // Pergaminho de Portal: teleports to the save-point
-	volBuffCombat        = 52
-	volBuffMental        = 53
-	volBuffKappa30       = 55
-	volBuffCombat60      = 56
-	volBuffMental60      = 57
-	volVigor             = 58
-	volFrango            = 63
-	volDivine7           = 64
-	volDivine30          = 66
-	volGemDiamond        = 180
-	volGemEmerald        = 181
-	volGemCoral          = 182
-	volGemGarnet         = 183
-	volSilverBar         = 185
-	volMagicBean         = 186
-	volPaint             = volMagicBean
-	volEntradaTerritorio = 188 // Entrada do Território (LAN) ticket (_MSG_UseItem.cpp:4202)
-	volQuestExp          = 191 // quest reward chests: fixed EXP to the active party
-	volExpChest          = 198
-	itemExpChestBase     = 4139
-	itemExpChestPremium  = 4140
-	itemExpChestQuest    = 4144
-	volBuffKappa20h      = 200
-	volBuffCombat20h     = 201
-	volBuffMental20h     = 202
+	volHpMpPotion          = 1
+	volMountFeed           = 15
+	volFairyDust           = 7
+	volBuffKappa           = 10
+	volRecallScroll        = 11 // Pergaminho do Retorno: recalls to the last-city spawn
+	volGemaEstelar         = 12 // Gema Estelar: records the warp save-point
+	volPortalScroll        = 13 // Pergaminho de Portal: teleports to the save-point
+	volBuffCombat          = 52
+	volBuffMental          = 53
+	volBuffKappa30         = 55
+	volBuffCombat60        = 56
+	volBuffMental60        = 57
+	volVigor               = 58
+	volFrango              = 63
+	volDivine7             = 64
+	volDivine30            = 66
+	volGemDiamond          = 180
+	volGemEmerald          = 181
+	volGemCoral            = 182
+	volGemGarnet           = 183
+	volSilverBar           = 185
+	volMagicBean           = 186
+	volPaint               = volMagicBean
+	volEntradaTerritorio   = 188 // Entrada do Território (LAN) ticket (_MSG_UseItem.cpp:4202)
+	volQuestExp            = 191 // quest reward chests: fixed EXP to the active party
+	volExpChest            = 198
+	itemExpChestBase       = 4139
+	itemExpChestPremium    = 4140
+	itemExpChestQuest      = 4144
+	itemRoastedChickenPack = 3318
+	volBuffKappa20h        = 200
+	volBuffCombat20h       = 201
+	volBuffMental20h       = 202
 	// affect tick units (Basedef.h): one tick = 8s of real time.
 	affect1H          = 450
 	affect1D          = 10800
@@ -602,6 +603,13 @@ func (d *Dispatcher) useItem(w *world.World, s *world.Session, _ protocol.Header
 	}
 	if e.Carry[src].Index == itemWandererBag {
 		d.useWandererBag(w, s, e, src)
+		return
+	}
+	// The canonical test catalog keeps only the unit Frango (3314) and the
+	// quest Baú de Experiência (4144). Legacy duplicate/package IDs remain
+	// blocked so old client data cannot reintroduce duplicate behavior.
+	if e.Carry[src].Index == itemExpChestBase || e.Carry[src].Index == itemExpChestPremium || e.Carry[src].Index == itemRoastedChickenPack {
+		d.rejectUnimplementedConsumable(w, s, e, src)
 		return
 	}
 	if e.Carry[src].Index == itemBlessRefining {
