@@ -55,7 +55,9 @@ func ConsumibleDefinitionFor(volatile int) ConsumibleDefinition {
 		definition.Behavior = "apply class item"
 	case volEntradaTerritorio:
 		definition.Behavior = "enter territory quest"
-	case volWaterMLo, volWaterNLo, volWaterALo:
+	case vol >= volWaterMLo && vol <= volWaterMHi,
+		vol >= volWaterNLo && vol <= volWaterNHi,
+		vol >= volWaterALo && vol <= volWaterAHi:
 		definition.Behavior = "water quest scroll"
 	}
 	return definition
