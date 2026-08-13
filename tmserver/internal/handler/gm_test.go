@@ -158,6 +158,25 @@ func TestAdminTeleportDeniesModerator(t *testing.T) {
 	}
 }
 
+func TestAdminNoticeBroadcastsGlobalPanel(t *testing.T) {
+	addr, stop, _ := startServerClock(t, gmDB())
+	defer stop()
+	admin := enterWorldAs(t, addr, "admin")
+	defer admin.Close()
+	player := enterWorldAs(t, addr, "player")
+	defer player.Close()
+	drainRaw(t, admin)
+	drainRaw(t, player)
+
+	adminFrame(t, admin, "notice Atenção: manutenção às 22h")
+	for _, c := range []net.Conn{admin, player} {
+		payload := expect(t, c, protocol.MsgMessagePanel)
+		if got, want := cstr(payload), protocol.EncodeClientText("Atenção: manutenção às 22h"); got != want {
+			t.Errorf("notice panel = %q, want %q", got, want)
+		}
+	}
+}
+
 // TestGMSummon verifies /gm summon pulls the target (they receive the MsgAction jump).
 func TestGMSummon(t *testing.T) {
 	addr, stop, _ := startServerClock(t, gmDB())

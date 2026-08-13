@@ -130,7 +130,7 @@ func (d *Dispatcher) runAdminCommand(w *world.World, s *world.Session, args []by
 	case "gold", "setgold":
 		d.gmSetGold(w, s, rest)
 	case "notice", "aviso":
-		d.gmNotice(w, s, rest)
+		d.adminNotice(w, s, rest)
 	case "nobuff":
 		d.clearBuffs(w, s)
 	case "reload", "recarregar":
@@ -138,6 +138,25 @@ func (d *Dispatcher) runAdminCommand(w *world.World, s *world.Session, args []by
 	default:
 		d.log.Warn("admin command: unknown subcommand", "account", s.AccountName, "cmd", sub)
 	}
+}
+
+// adminNotice broadcasts an administrator announcement in the client's global
+// notice panel. It intentionally lives on the /a bus so moderators cannot use
+// the server-wide panel reserved for operational announcements.
+func (d *Dispatcher) adminNotice(w *world.World, s *world.Session, text string) {
+	if s.Mode != world.UserPlay || s.AccessLevel != world.AccessAdmin {
+		return
+	}
+	text = strings.TrimSpace(text)
+	if text == "" {
+		return
+	}
+	var payload [128]byte
+	copy(payload[:], protocol.EncodeClientText(text))
+	w.ForEachPlaying(-1, func(target *world.Session, _ *world.Entity) {
+		w.SendTo(target, protocol.Header{Type: protocol.MsgMessagePanel, ID: 0}, payload[:])
+	})
+	d.log.Info("admin global notice", "account", s.AccountName, "text", text)
 }
 
 // adminReloadCharacter imports the database-edited identity and base score of
