@@ -414,6 +414,13 @@ func (d *Dispatcher) attack(w *world.World, s *world.Session, h protocol.Header,
 	w.ForEachInView(s.Conn, func(vs *world.Session, _ *world.Entity) {
 		w.SendTo(vs, hdr, payload)
 	})
+	if !cast.isSkill {
+		// Some 7.69 clients locally decrement the blue bar while rendering a
+		// physical attack, even when the server-returned CurrentMp is unchanged.
+		// Follow the scene attack with the dedicated authoritative bar packet so
+		// only actual skill casts (or Mana Control on the victim) can show MP loss.
+		d.sendSetHpMp(w, s, e)
+	}
 	if hasExtraHits {
 		// AttackOne now carries exactly one target, so the client renders each
 		// reduced slice correctly without a delayed follow-up attack.
