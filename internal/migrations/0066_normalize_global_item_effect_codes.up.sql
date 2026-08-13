@@ -1,0 +1,51 @@
+-- The Global client stores effects as EF_<NUMBER>. Normalize older catalog
+-- rows so PostgreSQL, tmserver and the client use one wire representation.
+UPDATE item_definition_effect
+SET effect_code = CASE effect_code
+    WHEN 'EF_DAMAGE' THEN 'EF_2'
+    WHEN 'EF_AC' THEN 'EF_3'
+    WHEN 'EF_HP' THEN 'EF_4'
+    WHEN 'EF_MP' THEN 'EF_5'
+    WHEN 'EF_STR' THEN 'EF_7'
+    WHEN 'EF_INT' THEN 'EF_8'
+    WHEN 'EF_DEX' THEN 'EF_9'
+    WHEN 'EF_CON' THEN 'EF_10'
+    WHEN 'EF_SPECIAL1' THEN 'EF_11'
+    WHEN 'EF_SPECIAL2' THEN 'EF_12'
+    WHEN 'EF_SPECIAL3' THEN 'EF_13'
+    WHEN 'EF_SPECIAL4' THEN 'EF_14'
+    WHEN 'EF_POS' THEN 'EF_17'
+    WHEN 'EF_WTYPE' THEN 'EF_21'
+    WHEN 'EF_ATTSPEED' THEN 'EF_26'
+    WHEN 'EF_RANGE' THEN 'EF_27'
+    WHEN 'EF_RUNSPEED' THEN 'EF_29'
+    WHEN 'EF_VOLATILE' THEN 'EF_38'
+    WHEN 'EF_CRITICAL' THEN 'EF_42'
+    WHEN 'EF_SANC' THEN 'EF_43'
+    WHEN 'EF_HPADD' THEN 'EF_45'
+    WHEN 'EF_MPADD' THEN 'EF_46'
+    WHEN 'EF_RESIST1' THEN 'EF_49'
+    WHEN 'EF_RESIST2' THEN 'EF_50'
+    WHEN 'EF_RESIST3' THEN 'EF_51'
+    WHEN 'EF_RESIST4' THEN 'EF_52'
+    WHEN 'EF_ACADD' THEN 'EF_53'
+    WHEN 'EF_RESISTALL' THEN 'EF_54'
+    WHEN 'EF_MAGIC' THEN 'EF_60'
+    WHEN 'EF_DAMAGEADD' THEN 'EF_67'
+    WHEN 'EF_MAGICADD' THEN 'EF_68'
+    WHEN 'EF_HPADD2' THEN 'EF_69'
+    WHEN 'EF_MPADD2' THEN 'EF_70'
+    WHEN 'EF_CRITICAL2' THEN 'EF_71'
+    WHEN 'EF_SPECIALALL' THEN 'EF_74'
+    WHEN 'EF_INCUBATE' THEN 'EF_78'
+    WHEN 'EF_INCUDELAY' THEN 'EF_84'
+    WHEN 'EF_ITEMLEVEL' THEN 'EF_87'
+    WHEN 'EF_MOBTYPE' THEN 'EF_112'
+    WHEN 'EF_NOSANC' THEN 'EF_126'
+    ELSE effect_code
+END
+WHERE effect_code LIKE 'EF_%' AND effect_code !~ '^EF_[0-9]+$';
+
+UPDATE item_definition
+SET source_row = replace(source_row, 'EF_VOLATILE', 'EF_38')
+WHERE source_row LIKE '%EF_VOLATILE%';

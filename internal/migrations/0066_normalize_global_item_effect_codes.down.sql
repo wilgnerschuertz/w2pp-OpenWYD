@@ -1,0 +1,1 @@
+-- The numeric Global representation is intentionally not reverted.
