@@ -50,6 +50,8 @@ func (d *Dispatcher) runGMCommand(w *world.World, s *world.Session, args []byte)
 		d.gmKick(w, s, rest)
 	case "notice", "aviso":
 		d.gmNotice(w, s, rest)
+	case "clearinv", "limparinv":
+		d.adminClearInventory(w, s)
 	case "goto", "ir":
 		d.gmGoto(w, s, rest)
 	case "summon", "puxar":
@@ -73,6 +75,25 @@ func (d *Dispatcher) runGMCommand(w *world.World, s *world.Session, args []byte)
 	default:
 		d.log.Warn("gm command: unknown subcommand", "account", s.AccountName, "cmd", sub)
 	}
+}
+
+// adminClearInventory removes every item from the caller's carry inventory.
+// Equipment and cargo are intentionally preserved so this remains a safe test
+// reset rather than a destructive character wipe.
+func (d *Dispatcher) adminClearInventory(w *world.World, s *world.Session) {
+	if s.Mode != world.UserPlay || s.AccessLevel != world.AccessAdmin {
+		return
+	}
+	e := w.Entity(s.Conn)
+	if e == nil {
+		return
+	}
+	for slot := range e.Carry {
+		e.Carry[slot] = world.Item{}
+		d.sendSlot(w, s, world.ItemPlaceCarry, slot, e.Carry[slot])
+	}
+	w.SaveCharacterThen(s, func(*world.World, *world.Session) {})
+	d.log.Info("admin clear inventory", "account", s.AccountName)
 }
 
 // runAdminCommand contains operations reserved for account.role=admin. It is
