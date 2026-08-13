@@ -601,8 +601,11 @@ func (d *Dispatcher) useItem(w *world.World, s *world.Session, _ protocol.Header
 		d.useWandererBag(w, s, e, src)
 		return
 	}
-	if e.Carry[src].Index >= 3379 && e.Carry[src].Index <= 3381 {
-		d.useDivine(w, s, e, src, 64+int(e.Carry[src].Index-3379))
+	if isPocaoGo(e.Carry[src].Index) {
+		// Poção Go is a Global-format EF_38 consumable with a server-owned
+		// duration. Keep its routing in the consumable catalog, not as a
+		// scattered numeric range inside the packet handler.
+		d.useDivine(w, s, e, src, 64+int(e.Carry[src].Index-pocaoGo7Index))
 		return
 	}
 	// Pedra Ideal (1742) right-clicked by an Arch (issue #222): the Arch→Celestial
@@ -2830,7 +2833,7 @@ func (d *Dispatcher) startTimedEquipExpiry(it *world.Item, slot int) {
 	// Global costume sets use the Familiar slot (nPos 4096 / Equip[12]) while
 	// older WYD costume families use the costume/cape slot (Equip[15]). The
 	// lifetime is an item property, not a UI slot property.
-	if ((it.Index >= 4150 && it.Index <= 4189) || (it.Index >= 4300 && it.Index <= 4365)) {
+	if (it.Index >= 4150 && it.Index <= 4189) || (it.Index >= 4300 && it.Index <= 4365) {
 		days = 30
 	}
 	// Global premium pets/mounts use the mount slot and keep their duration

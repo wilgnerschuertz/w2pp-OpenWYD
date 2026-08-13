@@ -1,5 +1,30 @@
 package handler
 
+import "time"
+
+const (
+	pocaoGo7Index  int16 = 3379
+	pocaoGo15Index int16 = 3380
+	pocaoGo30Index int16 = 3381
+)
+
+func isPocaoGo(index int16) bool {
+	return index == pocaoGo7Index || index == pocaoGo15Index || index == pocaoGo30Index
+}
+
+func pocaoGoDuration(index int16) time.Duration {
+	switch index {
+	case pocaoGo7Index:
+		return 7 * 24 * time.Hour
+	case pocaoGo15Index:
+		return 15 * 24 * time.Hour
+	case pocaoGo30Index:
+		return 30 * 24 * time.Hour
+	default:
+		return 0
+	}
+}
+
 // ConsumibleRule documents consumables that create a visible or gameplay buff.
 // The execution path remains in item.go so all item mutations stay inside the
 // single-owner world loop; this catalog is used by tests and the validation
