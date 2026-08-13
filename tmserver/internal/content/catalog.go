@@ -104,7 +104,16 @@ func (l *ItemList) BaseEffects() map[int][]BaseEffect {
 	for idx, e := range l.items {
 		var effs []BaseEffect
 		for i := 0; i+1 < len(e.Fields); i++ {
-			id, ok := efName[strings.TrimSpace(e.Fields[i])]
+			token := strings.TrimSpace(e.Fields[i])
+			id, ok := efName[token]
+			if !ok && strings.HasPrefix(token, "EF_") {
+				// Global ItemList stores the wire effect id directly (EF_3,
+				// EF_42, EF_111, ...). Keep this numeric representation so
+				// new effects are not silently discarded during import.
+				if numeric, err := strconv.Atoi(strings.TrimPrefix(token, "EF_")); err == nil && numeric >= 0 && numeric <= 255 {
+					id, ok = uint8(numeric), true
+				}
+			}
 			if !ok {
 				continue
 			}
