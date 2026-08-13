@@ -104,6 +104,7 @@ func (d *Dispatcher) resolveComboInputs(w *world.World, s *world.Session, e *wor
 func (d *Dispatcher) combineItem(w *world.World, s *world.Session, h protocol.Header, payload []byte) {
 	e := w.Entity(s.Conn)
 	if e == nil || e.HP <= 0 || s.Mode != world.UserPlay {
+		d.log.Warn("combine ignored outside play state", "conn", s.Conn, "entity", e != nil, "mode", s.Mode)
 		return
 	}
 	if h.Type == protocol.MsgCombineItemAlquimia && e.Class != 3 {
@@ -116,6 +117,7 @@ func (d *Dispatcher) combineItem(w *world.World, s *world.Session, h protocol.He
 	}
 	var body protocol.MsgCombineItemBody
 	if err := body.Decode(payload); err != nil {
+		d.log.Warn("combine packet decode failed", "conn", s.Conn, "err", err, "length", len(payload))
 		return
 	}
 
@@ -129,11 +131,13 @@ func (d *Dispatcher) combineItem(w *world.World, s *world.Session, h protocol.He
 		items[i] = byPos[pos]
 		slots[i] = slotByPos[pos]
 	}
+	d.log.Info("combine inputs resolved", "conn", s.Conn, "family", fam.Name, "items", items, "slots", slots)
 
 	rate := 0
 	if len(items) > 0 {
 		rate = fam.Rate(items)
 	}
+	d.log.Info("combine rate evaluated", "conn", s.Conn, "family", fam.Name, "rate", rate, "tenths", fam.TenthsRate)
 	if rate == 0 {
 		// _NN_Wrong_Combination — inputs are NOT consumed.
 		w.Send(s, protocol.MsgCombineComplete, parmPayload(combineInvalid))
