@@ -6,7 +6,7 @@ import (
 )
 
 func TestEncodeClientTextUsesSingleByteLegacyEncoding(t *testing.T) {
-	if got := EncodeClientText("Poções"); got != "Poções" || len(got) != 6 {
+	if got := EncodeClientText("Poções"); got != "Po\xE7\xF5es" || len(got) != 6 {
 		t.Fatalf("EncodeClientText = %q (%d bytes), want single-byte Poções", got, len(got))
 	}
 }
