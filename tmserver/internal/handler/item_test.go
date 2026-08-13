@@ -1350,9 +1350,13 @@ func TestTradingItemEmptyMove(t *testing.T) {
 }
 
 func expChestDB() *fakeDB {
+	return expChestDBFor(4140)
+}
+
+func expChestDBFor(index int16) *fakeDB {
 	db := newDB()
 	st := world.CharacterState{Slot: 0, Name: "Hero", X: 5, Y: 5, HP: 1000, MaxHP: 1000}
-	st.Carry[0] = world.Item{Index: 4144}
+	st.Carry[0] = world.Item{Index: index}
 	db.loadResult = st
 	return db
 }
@@ -1621,7 +1625,7 @@ func TestUsePaintRemoverRejectsWithoutEmptyOrPaintSlot(t *testing.T) {
 }
 
 func TestUseExpChest(t *testing.T) {
-	addr, stop := startServerClockVol(t, expChestDB(), map[int]int{4144: volExpChest})
+	addr, stop := startServerClockVol(t, expChestDBFor(4144), map[int]int{4144: volExpChest})
 	defer stop()
 	c := enterWorld(t, addr)
 	defer c.Close()
