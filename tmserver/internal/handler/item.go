@@ -2740,6 +2740,11 @@ func (d *Dispatcher) tradingItem(w *world.World, s *world.Session, _ protocol.He
 	w.Send(s, protocol.MsgTradingItem, payload) // echo the move
 	w.Send(s, protocol.MsgSendItem, protocol.EncodeSendItemBody(srcPlace, srcSlot, itemToSel(*src)))
 	w.Send(s, protocol.MsgSendItem, protocol.EncodeSendItemBody(dstPlace, dstSlot, itemToSel(*dst)))
+	// Preserve the server-owned absolute expiry when an item changes place.
+	// The normal item packet has no portable expiry field, so the maintained
+	// client needs a sidecar for both ends of every accepted move.
+	w.Send(s, protocol.MsgItemExpiry, protocol.EncodeItemExpiry(srcPlace, srcSlot, src.ExpiresAt))
+	w.Send(s, protocol.MsgItemExpiry, protocol.EncodeItemExpiry(dstPlace, dstSlot, dst.ExpiresAt))
 	d.shiftWeaponToRightHand(w, s, e)
 	// An equip/unequip changes the rendered gear: refresh the model everywhere.
 	if srcPlace == world.ItemPlaceEquip || dstPlace == world.ItemPlaceEquip {
