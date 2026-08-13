@@ -138,7 +138,10 @@ func (l *ItemList) Volatiles() map[int]int {
 	out := make(map[int]int)
 	for idx, e := range l.items {
 		for i := 0; i+1 < len(e.Fields); i++ {
-			if strings.TrimSpace(e.Fields[i]) == "EF_VOLATILE" {
+			// The Global item list uses the canonical numeric form EF_38,
+			// while the legacy emulator list spells the same effect EF_VOLATILE.
+			// Accept both so the server can consume the exact Global catalog.
+			if strings.TrimSpace(e.Fields[i]) == "EF_VOLATILE" || strings.TrimSpace(e.Fields[i]) == "EF_38" {
 				if v, err := strconv.Atoi(strings.TrimSpace(e.Fields[i+1])); err == nil {
 					out[idx] = v
 				}
