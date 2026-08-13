@@ -11,6 +11,23 @@ type ConsumibleRule struct {
 	Duration string
 }
 
+// ConsumibleCatalog converts the complete EF_38 map loaded from ItemList into
+// a deterministic catalog. EF_38 is the Global numeric representation of
+// EF_VOLATILE; therefore this includes consumables that do not create buffs.
+func ConsumibleCatalog(volatiles map[int]int) []ConsumibleRule {
+	rules := make([]ConsumibleRule, 0, len(volatiles))
+	for index, volatile := range volatiles {
+		_ = volatile
+		rules = append(rules, ConsumibleRule{Index: index})
+	}
+	for i := 1; i < len(rules); i++ {
+		for j := i; j > 0 && rules[j].Index < rules[j-1].Index; j-- {
+			rules[j], rules[j-1] = rules[j-1], rules[j]
+		}
+	}
+	return rules
+}
+
 // BuffConsumibles is the initial server-owned catalog of consumables that
 // activate an Affect. Items without an Affect (healing, teleport, refining,
 // quest and currency items) are intentionally outside this list.
