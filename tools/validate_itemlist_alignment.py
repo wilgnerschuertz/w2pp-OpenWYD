@@ -37,7 +37,7 @@ def read_bin(path: Path) -> dict[int, tuple[str, str, tuple[str, ...]]]:
 
 def read_csv(path: Path) -> dict[int, tuple[str, str, tuple[str, ...]]]:
     out = {}
-    with path.open(encoding="utf-8", newline="") as stream:
+    with path.open(encoding="cp1252", newline="") as stream:
         for fields in csv.reader(stream):
             if len(fields) < 15:
                 continue
