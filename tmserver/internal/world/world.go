@@ -139,8 +139,12 @@ type World struct {
 	sessions []*Session    // index = conn ∈ [0, MaxUser)
 	entities []*Entity     // index space shared with players (domain-model.md §1)
 	ground   []*GroundItem // pItem[]: items on the floor, index ∈ [1, MaxItem)
-	grid     *Grid
-	rng      *rng.MSVC // loop-owned MSVC LCG (parity; like the original global rand())
+	// staticWorldItems identifies only objects published from the DB/static map
+	// catalog. It lets a reload replace doors and gates without touching player
+	// drops that share the same legacy pItem[] table.
+	staticWorldItems map[int]struct{}
+	grid             *Grid
+	rng              *rng.MSVC // loop-owned MSVC LCG (parity; like the original global rand())
 
 	// cargo is the account-shared warehouse, keyed by account id. It is loaded on
 	// account login and lives for the whole account session (it spans character
@@ -222,6 +226,7 @@ func New(cfg Config, log *slog.Logger, persist Persistence, handler Handler) *Wo
 		sessions:              make([]*Session, MaxUser),
 		entities:              make([]*Entity, MaxMob),
 		ground:                make([]*GroundItem, MaxItem),
+		staticWorldItems:      make(map[int]struct{}),
 		cargo:                 make(map[int64]*CargoState),
 		characterSaveInFlight: make(map[int]bool),
 		characterSaveQueued:   make(map[int]CharacterSave),

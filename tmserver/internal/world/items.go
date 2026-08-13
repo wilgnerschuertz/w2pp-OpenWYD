@@ -56,6 +56,14 @@ type GroundItem struct {
 	Static bool  // true for boot-seeded gates/doors: never picked up or decayed
 }
 
+// StaticWorldItem is the database-editable recipe for a gate or door. Keeping
+// it in world avoids coupling the single-owner runtime to the content parser.
+type StaticWorldItem struct {
+	Item  Item
+	X, Y  int16
+	State int16
+}
+
 // CreateGroundItem places item on the floor at (x,y) and indexes it in the
 // spatial grid. It returns the new ground id (∈ [1, MaxItem)) or -1 if the floor
 // is full. Loop-only.
@@ -84,6 +92,22 @@ func (w *World) SeedWorldItem(item Item, x, y, state int16) int {
 		}
 	}
 	return -1
+}
+
+// ReplaceStaticWorldItems publishes the database-owned set of gates and doors.
+// It removes only objects created by a previous static snapshot; player drops
+// continue to occupy their ground slots unchanged. Loop-only.
+func (w *World) ReplaceStaticWorldItems(items []StaticWorldItem) {
+	for id := range w.staticWorldItems {
+		w.RemoveGroundItem(id)
+	}
+	w.staticWorldItems = make(map[int]struct{}, len(items))
+	for _, item := range items {
+		id := w.SeedWorldItem(item.Item, item.X, item.Y, item.State)
+		if id >= 0 {
+			w.staticWorldItems[id] = struct{}{}
+		}
+	}
 }
 
 // GroundItem returns the floor item with the given id, or nil.
