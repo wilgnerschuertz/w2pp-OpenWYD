@@ -18,7 +18,9 @@ func (d *Dispatcher) showPersonalStatus(w *world.World, s *world.Session, comman
 	var text string
 	switch command {
 	case "cp":
-		text = fmt.Sprintf("Pontos de Caos: %d", int(pkPoint(e))-75)
+		// PKPoint is persisted with 75 as the neutral value. The status command
+		// exposes that real stored value instead of the legacy display offset.
+		text = fmt.Sprintf("Pontos de Caos: %d", pkPoint(e))
 	case "nt":
 		text = fmt.Sprintf("Tickets de Pesadelo: %d", e.NightmareTickets)
 	case "kt":

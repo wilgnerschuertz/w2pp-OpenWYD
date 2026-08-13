@@ -517,7 +517,7 @@ func TestPersonalStatusCommandsUsePanelAndLiveCharacterState(t *testing.T) {
 		command string
 		want    string
 	}{
-		{"cp", "Pontos de Caos: 7"},
+		{"cp", "Pontos de Caos: 82"},
 		{"nt", "Tickets de Pesadelo: 4"},
 		{"kt", "Tickets de Kefra: 9"},
 		{"fame", "Fama: 731"},
