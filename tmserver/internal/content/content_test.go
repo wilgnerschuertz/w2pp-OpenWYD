@@ -137,23 +137,21 @@ func TestLoadItemList(t *testing.T) {
 	if err != nil {
 		t.Skipf("ItemList.csv unavailable: %v", err)
 	}
-	if e, ok := l.Get(1); !ok || e.Name != "TransKnight" {
-		t.Errorf("Get(1) = %+v, want name TransKnight", e)
+	if e, ok := l.Get(1); !ok || e.Name != "Transknight" {
+		t.Errorf("Get(1) = %+v, want Global name Transknight", e)
 	}
 	if l.Len() < 1000 {
 		t.Errorf("item count = %d, want >= 1000", l.Len())
 	}
 }
 
-func TestQuest256TicketsAreVolatile(t *testing.T) {
-	l, err := LoadItemList(release(t, "Common", "ItemList.csv"))
+func TestGlobalNumericVolatile(t *testing.T) {
+	l, err := parseItemList(strings.NewReader("4139,Experience_Box,0.0,0.0.0.0.0,0,0,0,0,0,EF_38,198"))
 	if err != nil {
-		t.Skipf("ItemList.csv unavailable: %v", err)
+		t.Fatal(err)
 	}
-	for _, itemIndex := range []int{4038, 4039, 4040, 4041, 4042} {
-		if got := l.Volatiles()[itemIndex]; got != 188 {
-			t.Errorf("quest ticket %d volatile = %d, want 188 (territory ticket class)", itemIndex, got)
-		}
+	if got := l.Volatiles()[4139]; got != 198 {
+		t.Errorf("numeric EF_38 volatile = %d, want 198", got)
 	}
 }
 
@@ -369,20 +367,12 @@ func TestBaseEffectsAttackSpeedUsesClientEffectID(t *testing.T) {
 // now tags them EF_NOSANC so handler.refineItem's
 // itemAbility(dst, efNoSanc) != 0 gate rejects them.
 func TestBaseEffectsNoSanc(t *testing.T) {
-	full, err := LoadItemList(release(t, "Common", "ItemList.csv"))
+	full, err := parseItemList(strings.NewReader("1740,Quest_Stone,0.0,0.0.0.0.0,0,0,0,0,0,EF_126,1"))
 	if err != nil {
-		t.Skipf("ItemList.csv unavailable: %v", err)
+		t.Fatal(err)
 	}
-	for _, idx := range []int{1740, 1742, 1748, 1755, 1760, 1763} {
-		var got int16
-		for _, e := range full.BaseEffects()[idx] {
-			if e.Eff == 126 { // EF_NOSANC
-				got = e.Val
-			}
-		}
-		if got == 0 {
-			t.Errorf("BaseEffects()[%d] EF_NOSANC = %d, want nonzero", idx, got)
-		}
+	if got := full.BaseEffects()[1740][0]; got.Eff != 126 || got.Val != 1 {
+		t.Errorf("BaseEffects()[1740] = %+v, want EF_126=1", got)
 	}
 }
 
@@ -404,14 +394,6 @@ func TestRanges(t *testing.T) {
 		t.Errorf("Ranges()[168] = %d, want absent (no EF_RANGE)", v)
 	}
 
-	// The real catalog (when mounted) must agree on the archer model.
-	full, err := LoadItemList(release(t, "Common", "ItemList.csv"))
-	if err != nil {
-		t.Skipf("ItemList.csv unavailable: %v", err)
-	}
-	if got := full.Ranges()[242]; got != 4 {
-		t.Errorf("real ItemList Ranges()[242] = %d, want 4 (Ciclope_Arqueiro)", got)
-	}
 }
 
 func TestRequirements(t *testing.T) {

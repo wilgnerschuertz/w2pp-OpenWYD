@@ -172,7 +172,11 @@ func effectID(token string) int {
 			return id
 		}
 	}
-	return int(efName[token])
+	id, ok := efName[token]
+	if !ok {
+		return -1
+	}
+	return int(id)
 }
 
 // Grades returns item index → Grade (STRUCT_ITEMLIST.Grade — CSV column 8 per
