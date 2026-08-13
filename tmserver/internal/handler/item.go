@@ -2821,6 +2821,12 @@ func (d *Dispatcher) startTimedEquipExpiry(it *world.Item, slot int) {
 	if (slot == 12 || slot == fairyEquipSlot || slot == 15) && ((it.Index >= 4150 && it.Index <= 4189) || (it.Index >= 4300 && it.Index <= 4365)) {
 		days = 30
 	}
+	// Global premium pets/mounts use the mount slot and keep their duration
+	// outside STRUCT_ITEM. Their instance countdown starts on first equip.
+	if slot == mountEquipSlot && ((it.Index >= 3977 && it.Index <= 3979) ||
+		(it.Index >= 3986 && it.Index <= 3999) || it.Index == 3971) {
+		days = 30
+	}
 	if days > 0 {
 		it.ExpiresAt = d.now().Add(time.Duration(days) * 24 * time.Hour).Unix()
 	}
