@@ -133,9 +133,63 @@ func (d *Dispatcher) runAdminCommand(w *world.World, s *world.Session, args []by
 		d.gmNotice(w, s, rest)
 	case "nobuff":
 		d.clearBuffs(w, s)
+	case "reload", "recarregar":
+		d.adminReloadCharacter(w, s)
 	default:
 		d.log.Warn("admin command: unknown subcommand", "account", s.AccountName, "cmd", sub)
 	}
+}
+
+// adminReloadCharacter imports the database-edited identity and base score of
+// the admin's active character. The read stays off the game loop; the callback
+// checks that the same account/slot is still playing before it mutates state.
+// This is intentionally scoped to fields safe to edit while online. Equipment,
+// inventory and affects remain authoritative in the current live session.
+func (d *Dispatcher) adminReloadCharacter(w *world.World, s *world.Session) {
+	if s.Mode != world.UserPlay || s.AccessLevel != world.AccessAdmin {
+		return
+	}
+	accountID, slot := s.AccountID, s.Slot
+	p := w.Persistence()
+	w.Go(s, func() func(*world.World, *world.Session) {
+		ctx, cancel := context.WithTimeout(context.Background(), gmCommandTimeout)
+		defer cancel()
+		state, err := p.LoadCharacter(ctx, accountID, slot)
+		return func(w *world.World, current *world.Session) {
+			if err != nil {
+				d.log.Warn("admin reload failed", "account", accountID, "slot", slot, "err", err)
+				return
+			}
+			if current.Mode != world.UserPlay || current.AccountID != accountID || current.Slot != slot {
+				return
+			}
+			e := w.Entity(current.Conn)
+			if e == nil {
+				return
+			}
+			nameChanged := state.Name != "" && state.Name != e.Name
+			if state.Name != "" {
+				e.Name = state.Name
+			}
+			e.Level, e.Exp = int32(state.Level), state.Exp
+			e.Coin, e.Gold = state.Coin, state.Gold
+			e.Str, e.Int, e.Dex, e.Con = state.Str, state.Int, state.Dex, state.Con
+			e.ScoreBonus = state.ScoreBonus
+			// Character rows persist the current score. Re-derive the unequipped
+			// base before applying live equipment so an edited FOR is not counted
+			// twice and the client/server damage values agree.
+			d.deriveBaseScore(e)
+			d.refreshScore(e)
+			d.sendScore(w, current, e)
+			d.sendEtc(w, current, e)
+			if nameChanged {
+				body := protocol.EncodeCreateMobBody(d.createMobFrom(e, 2))
+				w.SendTo(current, protocol.Header{Type: protocol.MsgCreateMob, ID: protocol.IDScene}, body)
+				w.BroadcastInView(current.Conn, protocol.MsgCreateMob, body)
+			}
+			d.log.Info("admin character reload applied", "account", accountID, "slot", slot, "name_changed", nameChanged)
+		}
+	})
 }
 
 // adminGivePet equips a Global pet/mount with a fresh level-1 instance.
