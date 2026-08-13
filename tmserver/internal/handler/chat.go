@@ -173,8 +173,7 @@ func (d *Dispatcher) runCommand(w *world.World, s *world.Session, name string, a
 		d.arcana(w, s)
 		return true
 	}
-	if cmd == "cp" {
-		d.showChaosPoints(w, s)
+	if d.showPersonalStatus(w, s, cmd) {
 		return true
 	}
 	if cmd == "gm" {
@@ -442,20 +441,6 @@ func (d *Dispatcher) playUnlockEmote(w *world.World, s *world.Session) {
 	motion := protocol.EncodeMotion(motionLevelUp, motionLevelUpParm)
 	w.Send(s, protocol.MsgMotion, motion)
 	w.BroadcastInView(s.Conn, protocol.MsgMotion, motion)
-}
-
-// showChaosPoints handles the /cp command: reports the player's current chaos
-// points (_MSG_MessageWhisper.cpp:33-39, _DN_Show_Chao = "Pontos Caos atual: %d").
-// GetPKPoint(conn)-75 maps to pkPoint(e)-75, now the real persisted PKPoint/
-// Guilty counters (issue #210), not an approximation.
-func (d *Dispatcher) showChaosPoints(w *world.World, s *world.Session) {
-	e := w.Entity(s.Conn)
-	if e == nil {
-		return
-	}
-	chaos := int(pkPoint(e)) - 75
-	msg := fmt.Sprintf("Pontos Caos atual: %d", chaos)
-	d.sendChatText(w, s, msg)
 }
 
 // sendChatText sends a raw MsgMessageChat line to s only — the SendClientMessage

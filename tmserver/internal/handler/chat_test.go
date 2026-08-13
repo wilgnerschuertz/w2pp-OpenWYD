@@ -500,6 +500,79 @@ func TestCommandNickOffline(t *testing.T) {
 	}
 }
 
+func TestPersonalStatusCommandsUsePanelAndLiveCharacterState(t *testing.T) {
+	db := newDB()
+	db.loads = map[int64]world.CharacterState{
+		7: {
+			Slot: 0, Name: "Hero", X: 5, Y: 5, HP: 1000, MaxHP: 1000,
+			PKPoint: 82, Fame: 731, NightmareTickets: 4, KefraTickets: 9,
+		},
+	}
+	addr, stop, _ := startServerClock(t, db)
+	defer stop()
+	a := enterWorldAs(t, addr, "tester")
+	defer a.Close()
+
+	tests := []struct {
+		command string
+		want    string
+	}{
+		{"cp", "Pontos de Caos: 7"},
+		{"nt", "Tickets de Pesadelo: 4"},
+		{"kt", "Tickets de Kefra: 9"},
+		{"fame", "Fama: 731"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.command, func(t *testing.T) {
+			whisperFrame(t, a, tc.command, "")
+			payload := expect(t, a, protocol.MsgMessagePanel)
+			if got := cstr(payload); got != tc.want {
+				t.Errorf("/%s panel = %q, want %q", tc.command, got, tc.want)
+			}
+		})
+	}
+}
+
+func TestPersonalGuildStatusUsesRegisteredGuildAndWindows1252(t *testing.T) {
+	db := newDB()
+	db.accounts["tester"].role = "admin"
+	db.loads = map[int64]world.CharacterState{
+		7: {
+			Slot: 0, Name: "Hero", X: 5, Y: 5, HP: 1000, MaxHP: 1000,
+			GuildID: 9, GuildLevel: guildLeaderLevel,
+		},
+	}
+	addr, stop, _ := startServerClock(t, db)
+	defer stop()
+	a := enterWorldAs(t, addr, "tester")
+	defer a.Close()
+	drainRaw(t, a)
+
+	whisperFrame(t, a, "gm", "guildname 9 Dragões")
+	whisperFrame(t, a, "gm", "guildfame 9 4242")
+
+	whisperFrame(t, a, "guild", "")
+	payload := expect(t, a, protocol.MsgMessagePanel)
+	want := protocol.EncodeClientText("Guilda: Dragões | Fama: 4242 | Cargo: Líder")
+	if got := cstr(payload); got != want {
+		t.Errorf("/guild panel = %q, want %q", got, want)
+	}
+}
+
+func TestPersonalGuildStatusWithoutGuild(t *testing.T) {
+	addr, stop, _ := startServerClock(t, chatDB())
+	defer stop()
+	a := enterWorldAs(t, addr, "tester")
+	defer a.Close()
+
+	whisperFrame(t, a, "guild", "")
+	payload := expect(t, a, protocol.MsgMessagePanel)
+	want := protocol.EncodeClientText("Você não pertence a uma guilda.")
+	if got := cstr(payload); got != want {
+		t.Errorf("/guild panel = %q, want %q", got, want)
+	}
+}
+
 func TestApplyBonusScore(t *testing.T) {
 	db := newDB()
 	db.loadResult = world.CharacterState{
