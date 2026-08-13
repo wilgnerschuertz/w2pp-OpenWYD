@@ -589,6 +589,10 @@ func (d *Dispatcher) useItem(w *world.World, s *world.Session, _ protocol.Header
 		d.useWandererBag(w, s, e, src)
 		return
 	}
+	if e.Carry[src].Index >= 3379 && e.Carry[src].Index <= 3381 {
+		d.useDivine(w, s, e, src, 64+int(e.Carry[src].Index-3379))
+		return
+	}
 	// Pedra Ideal (1742) right-clicked by an Arch (issue #222): the Arch→Celestial
 	// transformation. ClassMaster==Mortal falls through unchanged to the vol==0
 	// equip path below — that's the unrelated kingArch flow (equip + visit the
