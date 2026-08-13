@@ -686,9 +686,11 @@ func (d *Dispatcher) mobAttack(w *world.World, id int, e, target *world.Entity) 
 		Master:         e.Master,
 	})
 	if dmg > 0 {
-		target.HP -= int32(dmg)
-		if target.HP < 0 {
-			target.HP = 0
+		if !goPotionProtectsMount(w, target) {
+			target.HP -= int32(dmg)
+			if target.HP < 0 {
+				target.HP = 0
+			}
 		}
 		d.syncRiddenMountDamage(w, target, int32(dmg))
 		if !world.IsPlayer(target.ID) && target.Summoner != 0 {

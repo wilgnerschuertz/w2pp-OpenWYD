@@ -198,6 +198,21 @@ func applyAffectScoreWithItemAbility(e *world.Entity, itemAbility func(world.Ite
 			e.AffMaxMP -= mana
 		}
 	}
+	if e.HasAffect(world.AffectDivine) {
+		applyGoPotionJewels(e)
+	}
+}
+
+func applyGoPotionJewels(e *world.Entity) {
+	for k := range e.AffResist {
+		e.AffResist[k] += 25
+	}
+	e.Rsv |= world.RsvCast
+	e.AffHpAbs += 20
+	e.AffMaxHP += (e.MaxHP / 100) * 20
+	e.AffAC += (e.AC / 100) * 10
+	e.AffDamage += (e.Damage / 100) * 10
+	e.AffMagic += (int32(e.Magic) / 100) * 40
 }
 
 const (

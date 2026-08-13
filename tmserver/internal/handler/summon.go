@@ -38,6 +38,9 @@ const (
 	babyMountSummonAdd = -2320
 	babyMountFaceLo    = 315
 	babyMountFaceHi    = 345
+	// legacyMountMaxHP must remain <= math.MaxInt16 because mountHP is read by
+	// the legacy client/item code as STRUCT_ITEM::sValue (a signed short).
+	legacyMountMaxHP = 30000
 )
 
 // summonFollowMax / summonTeleport / summonFollowMin shape the follow AI
@@ -209,7 +212,7 @@ func (d *Dispatcher) generateSummon(w *world.World, s *world.Session, e *world.E
 		d.sendSummonPartySlot(w, leaderID, id, slot+1)
 
 		// Reveal with CreateType|=3 (the summon-appear effect, Server.cpp:3210-3218).
-		body := protocol.EncodeCreateMobBody(createMobFrom(mob, 3))
+		body := protocol.EncodeCreateMobBody(d.createMobFrom(mob, 3))
 		w.ForEachInView(id, func(vs *world.Session, _ *world.Entity) {
 			if w.MarkSeen(vs, id) {
 				w.SendTo(vs, protocol.Header{Type: protocol.MsgCreateMob, ID: protocol.IDScene}, body)
@@ -239,6 +242,103 @@ func mountHP(it world.Item) int16 {
 	return int16(uint16(it.Effects[0].Effect) | uint16(it.Effects[0].Value)<<8)
 }
 
+func isAdultMount(it world.Item) bool {
+	return it.Index >= 2362 && it.Index < 2390
+}
+
+// isMountFeed is TMFieldScene::IsFeedPotion.  The client searches for one of
+// these items before sending MSG_UseItem; the server repeats the check so a
+// forged Vol-15 packet cannot feed an unrelated mount.
+func isMountFeed(mountIndex, itemIndex int16) bool {
+	switch {
+	case (mountIndex == 2330 || mountIndex == 2360) && itemIndex == 2420:
+		return true
+	case (mountIndex == 2331 || mountIndex == 2361) && (itemIndex == 2421 || itemIndex == 3368):
+		return true
+	case (mountIndex == 2332 || mountIndex == 2362) && (itemIndex == 2422 || itemIndex == 3369):
+		return true
+	case (mountIndex == 2333 || mountIndex == 2363) && (itemIndex == 2423 || itemIndex == 3370):
+		return true
+	case (mountIndex == 2334 || mountIndex == 2364) && (itemIndex == 2424 || itemIndex == 3371):
+		return true
+	case (mountIndex == 2335 || mountIndex == 2365) && (itemIndex == 2425 || itemIndex == 3372):
+		return true
+	case ((mountIndex >= 2336 && mountIndex <= 2345) || (mountIndex >= 2366 && mountIndex <= 2375) || (mountIndex >= 2960 && mountIndex < 3000)) && (itemIndex == 2426 || itemIndex == 3373):
+		return true
+	case (mountIndex == 2346 || mountIndex == 2376) && (itemIndex == 2436 || itemIndex == 3383):
+		return true
+	case (mountIndex == 2347 || mountIndex == 2377) && (itemIndex == 2437 || itemIndex == 3384):
+		return true
+	case (mountIndex == 2348 || mountIndex == 2378) && (itemIndex == 2438 || itemIndex == 3465):
+		return true
+	case (mountIndex == 2349 || mountIndex == 2379) && (itemIndex == 2427 || itemIndex == 3374):
+		return true
+	case ((mountIndex >= 2350 && mountIndex <= 2353) || (mountIndex >= 2380 && mountIndex <= 2383)) && (itemIndex == 2428 || itemIndex == 3375):
+		return true
+	case ((mountIndex >= 2354 && mountIndex <= 2356) || (mountIndex >= 2384 && mountIndex <= 2386)) && (itemIndex == 2430 || itemIndex == 3377):
+		return true
+	case (mountIndex == 2357 || mountIndex == 2387) && (itemIndex == 2426 || itemIndex == 3373):
+		return true
+	case (mountIndex == 2358 || mountIndex == 2388) && (itemIndex == 2429 || itemIndex == 3376):
+		return true
+	case (mountIndex == 2359 || mountIndex == 2389) && (itemIndex == 2439 || itemIndex == 3466):
+		return true
+	}
+	return false
+}
+
+// damageRiddenMount makes the mount item, rather than client memory, own its
+// current HP.  An adult mount loses the same landed damage as its rider; when
+// it reaches zero mountBonusFor naturally removes its combat bonuses.
+func damageRiddenMount(it *world.Item, damage int32) bool {
+	if it == nil || !isAdultMount(*it) || damage <= 0 {
+		return false
+	}
+	hp := int32(mountHP(*it)) - damage
+	if hp < 0 {
+		hp = 0
+	}
+	if hp == int32(mountHP(*it)) {
+		return false
+	}
+	putShort(&it.Effects[0], uint16(hp))
+	return true
+}
+
+func goPotionProtectsMount(w *world.World, target *world.Entity) bool {
+	if target == nil {
+		return false
+	}
+	owner := target
+	if target.Summoner != 0 {
+		owner = w.Entity(target.Summoner)
+	}
+	return owner != nil && owner.HasAffect(world.AffectDivine) && owner.DivineEnd > w.Now()
+}
+
+// syncRiddenMountDamage publishes an equipped adult mount's changed HP.  The
+// regular autosave persists the item with the character snapshot; avoiding a
+// synchronous database write on every incoming hit keeps the world loop safe
+// under combat load.
+func (d *Dispatcher) syncRiddenMountDamage(w *world.World, target *world.Entity, damage int32) {
+	if goPotionProtectsMount(w, target) {
+		return
+	}
+	if target == nil || !world.IsPlayer(target.ID) || !damageRiddenMount(&target.Equip[mountEquipSlot], damage) {
+		return
+	}
+	s := w.Session(target.ID)
+	if s == nil {
+		return
+	}
+	mount := target.Equip[mountEquipSlot]
+	d.sendSlot(w, s, world.ItemPlaceEquip, mountEquipSlot, mount)
+	if mountHP(mount) == 0 {
+		d.refreshScore(target)
+		d.sendScore(w, s, target)
+	}
+}
+
 // syncBabyMountHP mirrors a summoned baby mount's authoritative HP into the
 // equipped item. The two bytes are the legacy STRUCT_ITEM.sValue union, so the
 // item itself—not client memory—is the durable source after every hit.
@@ -259,8 +359,8 @@ func (d *Dispatcher) syncBabyMountHP(w *world.World, pet *world.Entity) {
 	if hp < 0 {
 		hp = 0
 	}
-	if hp > 32767 {
-		hp = 32767
+	if hp > legacyMountMaxHP {
+		hp = legacyMountMaxHP
 	}
 	putShort(&mount.Effects[0], uint16(hp))
 	d.sendSlot(w, ownerSession, world.ItemPlaceEquip, mountEquipSlot, *mount)
@@ -337,8 +437,12 @@ func (d *Dispatcher) generateBabyMountSummon(w *world.World, s *world.Session, e
 		mountSanc = 100
 	}
 	mob.Damage += 6 * mountSanc
+	// The client has no separate mount-health structure: its item is the source
+	// of current HP, while the summoned entity exposes the compatible 30,000
+	// maximum for combat and its visible HP bar.
+	mob.MaxHP = legacyMountMaxHP
 	hp := int32(mountHP(mount))
-	if mob.MaxHP > 0 && hp > mob.MaxHP {
+	if hp > mob.MaxHP {
 		hp = mob.MaxHP
 	}
 	mob.HP = hp
@@ -346,7 +450,7 @@ func (d *Dispatcher) generateBabyMountSummon(w *world.World, s *world.Session, e
 	d.sendAddParty(w, leaderID, leaderID, 0)
 	d.sendSummonPartySlot(w, leaderID, id, slot+1)
 
-	body := protocol.EncodeCreateMobBody(createMobFrom(mob, 3))
+	body := protocol.EncodeCreateMobBody(d.createMobFrom(mob, 3))
 	w.ForEachInView(id, func(vs *world.Session, _ *world.Entity) {
 		if w.MarkSeen(vs, id) {
 			w.SendTo(vs, protocol.Header{Type: protocol.MsgCreateMob, ID: protocol.IDScene}, body)

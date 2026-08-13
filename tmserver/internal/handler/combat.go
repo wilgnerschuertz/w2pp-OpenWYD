@@ -285,9 +285,11 @@ func (d *Dispatcher) attack(w *world.World, s *world.Session, h protocol.Header,
 			dmg = applyLeCombatModifiers(e, target, dmg)
 			dmg = applyHuntressForceDamage(e, target, tid, dmg)
 			hpBefore := target.HP
-			target.HP -= int32(dmg)
-			if target.HP < 0 {
-				target.HP = 0
+			if !goPotionProtectsMount(w, target) {
+				target.HP -= int32(dmg)
+				if target.HP < 0 {
+					target.HP = 0
+				}
 			}
 			d.syncRiddenMountDamage(w, target, int32(dmg))
 			if !world.IsPlayer(tid) && target.Summoner != 0 {

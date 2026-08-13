@@ -2484,7 +2484,7 @@ func (d *Dispatcher) refreshScore(e *world.Entity) {
 func affectMul(e *world.Entity) int32 {
 	switch {
 	case e.HasAffect(world.AffectDivine):
-		return 120
+		return 130
 	case e.HasAffect(world.AffectVigor):
 		return 110
 	}
@@ -2501,7 +2501,11 @@ func effectiveMaxHP(e *world.Entity) int32 {
 // effectiveMaxMP is the player's real max MP: (flat MaxMP + affect deltas) ×
 // EF_MPADD% × buff.
 func effectiveMaxMP(e *world.Entity) int32 {
-	return (e.MaxMP + e.AffMaxMP) * (e.MpAddPct + 100) / 100 * affectMul(e) / 100
+	mult := affectMul(e)
+	if mult == 130 { // Poção Go: MP is +20%, while HP is +30%.
+		mult = 120
+	}
+	return (e.MaxMP + e.AffMaxMP) * (e.MpAddPct + 100) / 100 * mult / 100
 }
 
 // effectiveDamage is the attack power the client/combat see: the flat CurrentScore.Damage
