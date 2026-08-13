@@ -95,6 +95,7 @@ type Config struct {
 	ItemUnique map[int]int
 	ItemGrades map[int]int
 	ItemExtra  map[int]int
+	ItemNames  map[int]string
 
 	// SancRate is the dust-refine success table (Common/Settings/SancRate.txt over
 	// the Basedef.cpp defaults; *content.SancRate satisfies it). When nil the
@@ -170,6 +171,7 @@ type Dispatcher struct {
 	itemUnique      map[int]int                  // item index → nUnique (EF_DAMAGEADD gate)
 	itemGrades      map[int]int                  // item index → Grade (ExpBonus)
 	itemExtra       map[int]int                  // item index → Extra (Anct/Adamantita combine result)
+	itemNames       map[int]string               // item index → client display name (global notices)
 	sancRate        refine.RateTable             // dust-refine success table (g_pSancRate)
 	expEvents       level.ExpEvents              // global EXP event flags
 	partyExpBonus   int64
@@ -310,6 +312,7 @@ func New(cfg Config) *Dispatcher {
 		itemUnique:       cfg.ItemUnique,
 		itemGrades:       cfg.ItemGrades,
 		itemExtra:        cfg.ItemExtra,
+		itemNames:        cfg.ItemNames,
 		sancRate:         cfg.SancRate,
 		expEvents:        cfg.ExpEvents,
 		partyExpBonus:    cfg.PartyExpBonus,

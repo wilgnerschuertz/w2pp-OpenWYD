@@ -163,6 +163,7 @@ func run(logger *slog.Logger) error {
 	var itemReqs map[int]content.ItemReq
 	var itemVolatiles, itemPos, itemUnique, itemGrades, itemExtra map[int]int
 	var itemRanges map[int]int16
+	var itemNames map[int]string
 	var combineFamilies map[protocol.Type]handler.CombineFamily
 	var odinCatalog combine.Catalog
 	var itemCatalog *content.ItemList
@@ -181,6 +182,7 @@ func run(logger *slog.Logger) error {
 		itemGrades = items.Grades()
 		itemExtra = items.Extras()
 		itemRanges = items.Ranges()
+		itemNames = items.Names()
 		odinCatalog = handler.NewCombineCatalog(items, c.comp)
 		combineFamilies = handler.DefaultCombineFamilies(odinCatalog)
 		heights = c.heights
@@ -481,7 +483,7 @@ func run(logger *slog.Logger) error {
 	dispatch := handler.New(handler.Config{
 		Log: logger, ClientVersion: int32(*clientVersion), TicksPerSecond: ticksPerSecond, BaseMobs: baseMobs, SummonMobs: summonMobs, VineMob: vineMob, ItemPrices: itemPrices, ItemEffects: itemEffects, ItemReqs: itemReqs,
 		AutoSaveSeconds: *autoSaveSeconds,
-		ItemVolatiles:   itemVolatiles, ItemPos: itemPos, ItemUnique: itemUnique, ItemGrades: itemGrades, ItemExtra: itemExtra, Spells: spells, LiveRules: liveRules, Heights: heights,
+		ItemVolatiles:   itemVolatiles, ItemPos: itemPos, ItemUnique: itemUnique, ItemGrades: itemGrades, ItemExtra: itemExtra, ItemNames: itemNames, Spells: spells, LiveRules: liveRules, Heights: heights,
 		BuildGenerators: func(gens []content.NPCGenerator, drops map[string][]world.DropRule, behaviors map[string]world.BehaviorRule, stats map[string]mobstat.Override) ([]*world.Generator, error) {
 			if *contentDir == "" {
 				return nil, fmt.Errorf("NPC generator reload requires -content")

@@ -171,8 +171,27 @@ func (d *Dispatcher) combineItem(w *world.World, s *world.Session, h protocol.He
 	e.Carry[ipos] = fam.Apply(items)
 	w.Send(s, protocol.MsgSendItem, protocol.EncodeSendItemBody(protocol.ItemPlaceCarry, ipos, itemToSel(e.Carry[ipos])))
 	d.log.Info("combine succeeded", "conn", s.Conn, "family", fam.Name, "rate", rate, "result", e.Carry[ipos].Index)
+	if fam.Name == "Anct" {
+		d.broadcastAnctSuccess(w, e, e.Carry[ipos])
+	}
 	w.Send(s, protocol.MsgCombineComplete, parmPayload(combineSuccess))
 	w.SaveCharacterAsync(s)
+}
+
+func (d *Dispatcher) broadcastAnctSuccess(w *world.World, player *world.Entity, item world.Item) {
+	if player == nil {
+		return
+	}
+	itemName := d.itemNames[int(item.Index)]
+	if itemName == "" {
+		itemName = fmt.Sprintf("item %d", item.Index)
+	}
+	text := fmt.Sprintf("O Jogador %s passou item %s Anct", player.Name, itemName)
+	var payload [128]byte
+	copy(payload[:], protocol.EncodeClientText(text))
+	w.ForEachPlaying(-1, func(target *world.Session, _ *world.Entity) {
+		w.SendTo(target, protocol.Header{Type: protocol.MsgMessagePanel, ID: 0}, payload[:])
+	})
 }
 
 func formatTenthsPercent(rate int) string {

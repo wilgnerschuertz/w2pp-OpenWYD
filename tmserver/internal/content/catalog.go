@@ -29,6 +29,15 @@ type ItemList struct {
 // Get returns the entry for an item index.
 func (l *ItemList) Get(index int) (ItemEntry, bool) { e, ok := l.items[index]; return e, ok }
 
+// Names returns item index → display name for server-originated announcements.
+func (l *ItemList) Names() map[int]string {
+	out := make(map[int]string, len(l.items))
+	for index, item := range l.items {
+		out[index] = item.Name
+	}
+	return out
+}
+
 // Len returns the number of loaded items.
 func (l *ItemList) Len() int { return len(l.items) }
 
