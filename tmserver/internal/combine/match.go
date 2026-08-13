@@ -70,7 +70,7 @@ func MatchAnct(cat Catalog, items []world.Item) int {
 	if nUnique < 41 || nUnique > 49 {
 		return 0
 	}
-	if cat.Extra[target] <= 0 {
+	if cat.Extra[target] <= 0 || refine.Level(items[0]) != 9 {
 		return 0
 	}
 	if itemAbility(cat, items[0], efMobType) == 3 {
@@ -96,7 +96,7 @@ func MatchAnct(cat Catalog, items []world.Item) int {
 			rate += cat.AnctChance[0]
 		case 8:
 			rate += cat.AnctChance[1]
-		case 9:
+		case 9, 10:
 			rate += cat.AnctChance[2]
 		default:
 			return 0

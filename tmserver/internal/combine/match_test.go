@@ -18,9 +18,10 @@ func TestMatchAnctBaseRecipe(t *testing.T) {
 		Extra:      map[int]int{801: 2451},
 		AnctChance: [3]int{2, 4, 10},
 	}
-	// The base carries a sanc pair, so the result's +7 has a slot to land in.
+	// The selected target must be a +9 weapon and carries a sanc pair so the
+	// result's +7 has a slot to land in.
 	items := []world.Item{
-		{Index: 801, Effects: [3]world.Effect{{Effect: efSanc, Value: 0}}},
+		{Index: 801, Effects: [3]world.Effect{{Effect: efSanc, Value: 9}}},
 		{Index: 2442},
 	}
 	if got := MatchAnct(cat, items); got != 1 {
@@ -68,12 +69,32 @@ func TestMatchAnctSacrificeBonus(t *testing.T) {
 		AnctChance: [3]int{2, 4, 10},
 	}
 	items := []world.Item{
-		{Index: 801},
+		{Index: 801, Effects: [3]world.Effect{{Effect: efSanc, Value: 9}}},
 		{Index: 2441},
 		{Index: 900, Effects: [3]world.Effect{{Effect: efSanc, Value: 9}}},
 	}
 	if got := MatchAnct(cat, items); got != 11 {
 		t.Fatalf("rate = %d, want 11 (1 + AnctChance[2])", got)
+	}
+}
+
+func TestMatchAnctRequiresPlus9TargetAndAllowsPlus10Booster(t *testing.T) {
+	cat := Catalog{
+		Unique:     map[int]int{801: 41},
+		Extra:      map[int]int{801: 2451},
+		Effects:    map[int][]content.BaseEffect{900: {{Eff: efPos, Val: 4}}},
+		AnctChance: [3]int{2, 4, 10},
+	}
+	if got := MatchAnct(cat, []world.Item{{Index: 801}, {Index: 2441}}); got != 0 {
+		t.Fatalf("unrefined target rate = %d, want 0", got)
+	}
+	items := []world.Item{
+		{Index: 801, Effects: [3]world.Effect{{Effect: efSanc, Value: 9}}},
+		{Index: 2441},
+		{Index: 900, Effects: [3]world.Effect{{Effect: efSanc, Value: 230}}},
+	}
+	if got := MatchAnct(cat, items); got != 11 {
+		t.Fatalf("+10 booster rate = %d, want 11", got)
 	}
 }
 
