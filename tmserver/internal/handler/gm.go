@@ -131,6 +131,8 @@ func (d *Dispatcher) runAdminCommand(w *world.World, s *world.Session, args []by
 		d.gmSetGold(w, s, rest)
 	case "notice", "aviso":
 		d.gmNotice(w, s, rest)
+	case "nobuff":
+		d.clearBuffs(w, s)
 	default:
 		d.log.Warn("admin command: unknown subcommand", "account", s.AccountName, "cmd", sub)
 	}

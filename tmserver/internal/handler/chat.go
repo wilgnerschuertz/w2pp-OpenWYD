@@ -204,6 +204,10 @@ func (d *Dispatcher) runCommand(w *world.World, s *world.Session, name string, a
 		d.adminClearInventory(w, s)
 		return true
 	}
+	if cmd == "nobuff" {
+		d.runAdminCommand(w, s, []byte("nobuff"))
+		return true
+	}
 	if cmd == "nick" {
 		d.showNick(w, s, cstr(args))
 		return true
