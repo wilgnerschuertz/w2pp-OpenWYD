@@ -273,6 +273,25 @@ type Entity struct {
 	// clients can render them) — no gameplay effect modeled. Persisted.
 	CurKill uint8
 	TotKill uint16
+	// Persistent MobExtra state not represented in the legacy live MOB packet.
+	// It stays on the loop-owned Entity so periodic saves cannot erase direct DB edits.
+	MortalFace                                                                             uint8
+	MortalNewbieQuest, MortalMolarGargula, MortalPilulaOrc, MortalTraining                 uint8
+	ArchMortalSlot, ArchMortalLevel, ArchCristalQuest                                      uint8
+	ArchLevel355, ArchLevel370                                                             bool
+	CelestialArchLevel, CelestialOriginalLevel, SubcelestialOriginalLevel                  uint8
+	SubcelestialBonus120, SubcelestialBonus150, SubcelestialBonus180, SubcelestialBonus200 bool
+	CelestialArcana, CelestialResetCount                                                   uint8
+	NightmareTickets                                                                       int32
+	NightmareTicketIssuedAtUnix                                                            int64
+	KefraTickets                                                                           int32
+	LastGuildPenaltyAtUnix                                                                 int64
+	KersefBonusSeconds                                                                     int32
+	HeldExp, DailyExp                                                                      int64
+	DailyExpDay                                                                            int32
+	DonateLastAtUnix                                                                       int64
+	DonateCount                                                                            int32
+	CharacterRevision                                                                      int64
 
 	Str        int16 // CurrentScore attributes (base + equipment, kept live by refreshScore)
 	Int        int16

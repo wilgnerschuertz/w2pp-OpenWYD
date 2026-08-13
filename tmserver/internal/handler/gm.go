@@ -189,6 +189,17 @@ func (d *Dispatcher) adminReloadCharacter(w *world.World, s *world.Session) {
 			if e.PKPoint == 0 {
 				e.PKPoint = pkPointNeutral
 			}
+			e.MortalFace = state.MortalFace
+			e.MortalNewbieQuest, e.MortalMolarGargula, e.MortalPilulaOrc, e.MortalTraining = state.MortalNewbieQuest, state.MortalMolarGargula, state.MortalPilulaOrc, state.MortalTraining
+			e.ArchMortalSlot, e.ArchMortalLevel, e.ArchCristalQuest = state.ArchMortalSlot, state.ArchMortalLevel, state.ArchCristalQuest
+			e.ArchLevel355, e.ArchLevel370 = state.ArchLevel355, state.ArchLevel370
+			e.CelestialArchLevel, e.CelestialOriginalLevel, e.SubcelestialOriginalLevel = state.CelestialArchLevel, state.CelestialOriginalLevel, state.SubcelestialOriginalLevel
+			e.SubcelestialBonus120, e.SubcelestialBonus150, e.SubcelestialBonus180, e.SubcelestialBonus200 = state.SubcelestialBonus120, state.SubcelestialBonus150, state.SubcelestialBonus180, state.SubcelestialBonus200
+			e.CelestialArcana, e.CelestialResetCount = state.CelestialArcana, state.CelestialResetCount
+			e.NightmareTickets, e.NightmareTicketIssuedAtUnix, e.KefraTickets = state.NightmareTickets, state.NightmareTicketIssuedAtUnix, state.KefraTickets
+			e.LastGuildPenaltyAtUnix, e.KersefBonusSeconds = state.LastGuildPenaltyAtUnix, state.KersefBonusSeconds
+			e.HeldExp, e.DailyExp, e.DailyExpDay = state.HeldExp, state.DailyExp, state.DailyExpDay
+			e.DonateLastAtUnix, e.DonateCount, e.CharacterRevision = state.DonateLastAtUnix, state.DonateCount, state.Revision
 			// Character rows persist the current score. Re-derive the unequipped
 			// base before applying live equipment so an edited FOR is not counted
 			// twice and the client/server damage values agree.

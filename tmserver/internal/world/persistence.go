@@ -149,16 +149,33 @@ type CharacterState struct {
 	// PK/karma state (GetFunc.cpp KILL_MARK carry slot, issue #210). PKPoint == 0
 	// means "never persisted" (SetPKPoint never legitimately writes 0) — the login
 	// path treats that as neutral (75), the same convention as ClassMaster == 0.
-	PKPoint    uint8
-	Guilty     uint8
-	CurKill    uint8
-	TotKill    uint16
-	Str        int16
-	Int        int16
-	Dex        int16
-	Con        int16
-	ScoreBonus uint16
-	DivineEnd  int64 // Unix-seconds deadline of the Divine buff (0 = none)
+	PKPoint                                                                                uint8
+	Guilty                                                                                 uint8
+	CurKill                                                                                uint8
+	TotKill                                                                                uint16
+	MortalFace                                                                             uint8
+	MortalNewbieQuest, MortalMolarGargula, MortalPilulaOrc, MortalTraining                 uint8
+	ArchMortalSlot, ArchMortalLevel, ArchCristalQuest                                      uint8
+	ArchLevel355, ArchLevel370                                                             bool
+	CelestialArchLevel, CelestialOriginalLevel, SubcelestialOriginalLevel                  uint8
+	SubcelestialBonus120, SubcelestialBonus150, SubcelestialBonus180, SubcelestialBonus200 bool
+	CelestialArcana, CelestialResetCount                                                   uint8
+	NightmareTickets                                                                       int32
+	NightmareTicketIssuedAtUnix                                                            int64
+	KefraTickets                                                                           int32
+	LastGuildPenaltyAtUnix                                                                 int64
+	KersefBonusSeconds                                                                     int32
+	HeldExp, DailyExp                                                                      int64
+	DailyExpDay                                                                            int32
+	DonateLastAtUnix                                                                       int64
+	DonateCount                                                                            int32
+	Revision                                                                               int64
+	Str                                                                                    int16
+	Int                                                                                    int16
+	Dex                                                                                    int16
+	Con                                                                                    int16
+	ScoreBonus                                                                             uint16
+	DivineEnd                                                                              int64 // Unix-seconds deadline of the Divine buff (0 = none)
 
 	// Skill state (skills front). SkillBonus is not loaded from the DB — the
 	// login path re-derives it from Level and LearnedSkill, as the legacy
@@ -248,14 +265,31 @@ type CharacterSave struct {
 	CelCircle    uint8
 	TerraMistica uint8
 	// PK/karma state (issue #210) — see CharacterState for field meanings.
-	PKPoint     uint8
-	Guilty      uint8
-	CurKill     uint8
-	TotKill     uint16
-	BaseSpecial [4]int16
-	SkillBar    [4]uint8
-	ShortSkill  [16]uint8
-	Affects     []Affect // active buff slots (minus Divine — see DivineEnd)
+	PKPoint                                                                                uint8
+	Guilty                                                                                 uint8
+	CurKill                                                                                uint8
+	TotKill                                                                                uint16
+	MortalFace                                                                             uint8
+	MortalNewbieQuest, MortalMolarGargula, MortalPilulaOrc, MortalTraining                 uint8
+	ArchMortalSlot, ArchMortalLevel, ArchCristalQuest                                      uint8
+	ArchLevel355, ArchLevel370                                                             bool
+	CelestialArchLevel, CelestialOriginalLevel, SubcelestialOriginalLevel                  uint8
+	SubcelestialBonus120, SubcelestialBonus150, SubcelestialBonus180, SubcelestialBonus200 bool
+	CelestialArcana, CelestialResetCount                                                   uint8
+	NightmareTickets                                                                       int32
+	NightmareTicketIssuedAtUnix                                                            int64
+	KefraTickets                                                                           int32
+	LastGuildPenaltyAtUnix                                                                 int64
+	KersefBonusSeconds                                                                     int32
+	HeldExp, DailyExp                                                                      int64
+	DailyExpDay                                                                            int32
+	DonateLastAtUnix                                                                       int64
+	DonateCount                                                                            int32
+	Revision                                                                               int64
+	BaseSpecial                                                                            [4]int16
+	SkillBar                                                                               [4]uint8
+	ShortSkill                                                                             [16]uint8
+	Affects                                                                                []Affect // active buff slots (minus Divine — see DivineEnd)
 
 	Carry []SavedItem
 	Equip []SavedItem

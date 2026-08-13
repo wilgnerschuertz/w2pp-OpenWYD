@@ -226,6 +226,40 @@ message Character {
   // combinations such as a Huntress body using the TransKnight skill tree.
   int32 skill_class = 51;
   int64 gold = 52;
+
+  // Complete persistent 7.69 STRUCT_MOBExtra projection. These are character
+  // state, not account flags: quest progress and entrance tickets follow the
+  // selected character across reconnects.
+  int32 mortal_face = 53;
+  int32 mortal_newbie_quest = 54;
+  int32 mortal_molar_gargula = 55;
+  int32 mortal_pilula_orc = 56;
+  int32 mortal_training = 57;
+  int32 arch_mortal_slot = 58;
+  int32 arch_mortal_level = 59;
+  bool arch_level_355 = 60;
+  bool arch_level_370 = 61;
+  int32 arch_cristal_quest = 62;
+  int32 celestial_arch_level = 63;
+  int32 celestial_original_level = 64;
+  int32 subcelestial_original_level = 65;
+  bool subcelestial_bonus_120 = 66;
+  bool subcelestial_bonus_150 = 67;
+  bool subcelestial_bonus_180 = 68;
+  bool subcelestial_bonus_200 = 69;
+  int32 celestial_arcana = 70;
+  int32 celestial_reset_count = 71;
+  int32 nightmare_tickets = 72;
+  int64 nightmare_ticket_issued_at_unix = 73;
+  int32 kefra_tickets = 74;
+  int64 last_guild_penalty_at_unix = 75;
+  int32 kersef_bonus_seconds = 76;
+  int64 held_exp = 77;
+  int64 daily_exp = 78;
+  int32 daily_exp_day = 79;
+  int64 donate_last_at_unix = 80;
+  int32 donate_count = 81;
+  int64 revision = 82;
 }
 
 message Item {

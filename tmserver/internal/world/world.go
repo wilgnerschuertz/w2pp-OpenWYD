@@ -489,6 +489,17 @@ func (w *World) characterSave(s *Session) CharacterSave {
 	cs.LearnedSkill, cs.SecLearnedSkill, cs.BaseSpecial = e.LearnedSkill, e.SecLearnedSkill, e.BaseSpecial
 	cs.SkillBar, cs.ShortSkill = e.SkillBar, s.ShortSkill
 	cs.PKPoint, cs.Guilty, cs.CurKill, cs.TotKill = e.PKPoint, e.Guilty, e.CurKill, e.TotKill
+	cs.MortalFace = e.MortalFace
+	cs.MortalNewbieQuest, cs.MortalMolarGargula, cs.MortalPilulaOrc, cs.MortalTraining = e.MortalNewbieQuest, e.MortalMolarGargula, e.MortalPilulaOrc, e.MortalTraining
+	cs.ArchMortalSlot, cs.ArchMortalLevel, cs.ArchCristalQuest = e.ArchMortalSlot, e.ArchMortalLevel, e.ArchCristalQuest
+	cs.ArchLevel355, cs.ArchLevel370 = e.ArchLevel355, e.ArchLevel370
+	cs.CelestialArchLevel, cs.CelestialOriginalLevel, cs.SubcelestialOriginalLevel = e.CelestialArchLevel, e.CelestialOriginalLevel, e.SubcelestialOriginalLevel
+	cs.SubcelestialBonus120, cs.SubcelestialBonus150, cs.SubcelestialBonus180, cs.SubcelestialBonus200 = e.SubcelestialBonus120, e.SubcelestialBonus150, e.SubcelestialBonus180, e.SubcelestialBonus200
+	cs.CelestialArcana, cs.CelestialResetCount = e.CelestialArcana, e.CelestialResetCount
+	cs.NightmareTickets, cs.NightmareTicketIssuedAtUnix, cs.KefraTickets = e.NightmareTickets, e.NightmareTicketIssuedAtUnix, e.KefraTickets
+	cs.LastGuildPenaltyAtUnix, cs.KersefBonusSeconds = e.LastGuildPenaltyAtUnix, e.KersefBonusSeconds
+	cs.HeldExp, cs.DailyExp, cs.DailyExpDay = e.HeldExp, e.DailyExp, e.DailyExpDay
+	cs.DonateLastAtUnix, cs.DonateCount, cs.Revision = e.DonateLastAtUnix, e.DonateCount, e.CharacterRevision
 	for _, a := range e.Affect {
 		// Divine persists separately as the wall-clock DivineEnd; empty slots drop.
 		if a.Type == 0 || a.Type == AffectDivine {

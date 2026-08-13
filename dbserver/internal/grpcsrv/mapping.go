@@ -77,6 +77,13 @@ func characterToProto(ch domain.Character) *dbv1.Character {
 		ResistIce:          int32(ch.ResistIce),
 		ResistThunder:      int32(ch.ResistThunder),
 		ResistMagic:        int32(ch.ResistMagic),
+		MortalFace:         int32(ch.MortalFace), MortalNewbieQuest: int32(ch.MortalNewbieQuest), MortalMolarGargula: int32(ch.MortalMolarGargula), MortalPilulaOrc: int32(ch.MortalPilulaOrc), MortalTraining: int32(ch.MortalTraining),
+		ArchMortalSlot: int32(ch.ArchMortalSlot), ArchMortalLevel: int32(ch.ArchMortalLevel), ArchCristalQuest: int32(ch.ArchCristalQuest), ArchLevel_355: ch.ArchLevel355, ArchLevel_370: ch.ArchLevel370,
+		CelestialArchLevel: int32(ch.CelestialArchLevel), CelestialOriginalLevel: int32(ch.CelestialOriginalLevel), SubcelestialOriginalLevel: int32(ch.SubcelestialOriginalLevel),
+		SubcelestialBonus_120: ch.SubcelestialBonus120, SubcelestialBonus_150: ch.SubcelestialBonus150, SubcelestialBonus_180: ch.SubcelestialBonus180, SubcelestialBonus_200: ch.SubcelestialBonus200,
+		CelestialArcana: int32(ch.CelestialArcana), CelestialResetCount: int32(ch.CelestialResetCount),
+		NightmareTickets: ch.NightmareTickets, NightmareTicketIssuedAtUnix: ch.NightmareTicketIssuedAtUnix, KefraTickets: ch.KefraTickets, LastGuildPenaltyAtUnix: ch.LastGuildPenaltyAtUnix, KersefBonusSeconds: ch.KersefBonusSeconds,
+		HeldExp: ch.HeldExp, DailyExp: ch.DailyExp, DailyExpDay: ch.DailyExpDay, DonateLastAtUnix: ch.DonateLastAtUnix, DonateCount: ch.DonateCount, Revision: ch.Revision,
 	}
 }
 
@@ -197,6 +204,13 @@ func protoToCharacter(c *dbv1.Character) domain.Character {
 		ResistIce:       int8(c.GetResistIce()),
 		ResistThunder:   int8(c.GetResistThunder()),
 		ResistMagic:     int8(c.GetResistMagic()),
+		MortalFace:      uint8(c.GetMortalFace()), MortalNewbieQuest: uint8(c.GetMortalNewbieQuest()), MortalMolarGargula: uint8(c.GetMortalMolarGargula()), MortalPilulaOrc: uint8(c.GetMortalPilulaOrc()), MortalTraining: uint8(c.GetMortalTraining()),
+		ArchMortalSlot: uint8(c.GetArchMortalSlot()), ArchMortalLevel: uint8(c.GetArchMortalLevel()), ArchCristalQuest: uint8(c.GetArchCristalQuest()), ArchLevel355: c.GetArchLevel_355(), ArchLevel370: c.GetArchLevel_370(),
+		CelestialArchLevel: uint8(c.GetCelestialArchLevel()), CelestialOriginalLevel: uint8(c.GetCelestialOriginalLevel()), SubcelestialOriginalLevel: uint8(c.GetSubcelestialOriginalLevel()),
+		SubcelestialBonus120: c.GetSubcelestialBonus_120(), SubcelestialBonus150: c.GetSubcelestialBonus_150(), SubcelestialBonus180: c.GetSubcelestialBonus_180(), SubcelestialBonus200: c.GetSubcelestialBonus_200(),
+		CelestialArcana: uint8(c.GetCelestialArcana()), CelestialResetCount: uint8(c.GetCelestialResetCount()),
+		NightmareTickets: c.GetNightmareTickets(), NightmareTicketIssuedAtUnix: c.GetNightmareTicketIssuedAtUnix(), KefraTickets: c.GetKefraTickets(), LastGuildPenaltyAtUnix: c.GetLastGuildPenaltyAtUnix(), KersefBonusSeconds: c.GetKersefBonusSeconds(),
+		HeldExp: c.GetHeldExp(), DailyExp: c.GetDailyExp(), DailyExpDay: c.GetDailyExpDay(), DonateLastAtUnix: c.GetDonateLastAtUnix(), DonateCount: c.GetDonateCount(), Revision: c.GetRevision(),
 	}
 }
 

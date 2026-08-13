@@ -46,61 +46,78 @@ type ModerationAccount struct {
 
 // Character is one of an account's up to four characters.
 type Character struct {
-	Slot            int
-	Name            string
-	Class           uint8 // body/visual class sent to the legacy client
-	SkillClass      uint8 // class that owns skills and class-specific combat rules
-	Clan            uint8
-	GuildID         uint16
-	GuildLevel      uint8
-	Level           int32
-	Exp             int64
-	Coin            int32
-	Gold            int64
-	AC              int32
-	Damage          int32
-	Str             int16
-	Int             int16
-	Dex             int16
-	Con             int16
-	ScoreBonus      uint16
-	SpecialBonus    uint16
-	SkillBonus      uint16
-	Special         [4]int16 // BaseScore.Special[4]: allocated mastery points
-	MaxHp           int32
-	MaxMp           int32
-	Hp              int32
-	Mp              int32
-	Critical        uint8
-	RegenHP         uint16
-	RegenMP         uint16
-	ResistFire      int8
-	ResistIce       int8
-	ResistThunder   int8
-	ResistMagic     int8
-	LearnedSkill    int32
-	SecLearnedSkill int32
-	Magic           uint32
-	SaveX           int16
-	SaveY           int16
-	LastCity        int16  // last city (0..3); login spawn = that city's default area
-	Citizen         uint8  // MobExtra.Citizen
-	ClassMaster     uint8  // MobExtra.ClassMaster
-	CelLv40         uint8  // MobExtra.QuestInfo.Celestial.Lv40 (celestial level-40 gate)
-	CelLv90         uint8  // MobExtra.QuestInfo.Celestial.Lv90 (celestial level-90 gate)
-	CelCircle       uint8  // MobExtra.QuestInfo.Circle (Cythera Arcana quest done)
-	TerraMistica    uint8  // MobExtra.QuestInfo.Mortal.TerraMistica (AMU_MISTICO, issue #139)
-	Soul            uint8  // MobExtra.Soul
-	Fame            int32  // MobExtra.Fame
-	PKPoint         uint8  // GetFunc.cpp KILL_MARK slot: chaos/karma counter, 75 = neutral (issue #210)
-	Guilty          uint8  // KILL_MARK slot: PvP "red nick" decay counter
-	CurKill         uint8  // current PvP kill streak (MobName[13])
-	TotKill         uint16 // lifetime PvP kills (MobName[14..15])
-	SkillBar        [4]uint8
-	ShortSkill      [16]uint8
-	Equip           []Item // owner_kind = char_equip
-	Carry           []Item // owner_kind = char_carry
-	Affects         []Affect
+	Slot                                                                                   int
+	Name                                                                                   string
+	Class                                                                                  uint8 // body/visual class sent to the legacy client
+	SkillClass                                                                             uint8 // class that owns skills and class-specific combat rules
+	Clan                                                                                   uint8
+	GuildID                                                                                uint16
+	GuildLevel                                                                             uint8
+	Level                                                                                  int32
+	Exp                                                                                    int64
+	Coin                                                                                   int32
+	Gold                                                                                   int64
+	AC                                                                                     int32
+	Damage                                                                                 int32
+	Str                                                                                    int16
+	Int                                                                                    int16
+	Dex                                                                                    int16
+	Con                                                                                    int16
+	ScoreBonus                                                                             uint16
+	SpecialBonus                                                                           uint16
+	SkillBonus                                                                             uint16
+	Special                                                                                [4]int16 // BaseScore.Special[4]: allocated mastery points
+	MaxHp                                                                                  int32
+	MaxMp                                                                                  int32
+	Hp                                                                                     int32
+	Mp                                                                                     int32
+	Critical                                                                               uint8
+	RegenHP                                                                                uint16
+	RegenMP                                                                                uint16
+	ResistFire                                                                             int8
+	ResistIce                                                                              int8
+	ResistThunder                                                                          int8
+	ResistMagic                                                                            int8
+	LearnedSkill                                                                           int32
+	SecLearnedSkill                                                                        int32
+	Magic                                                                                  uint32
+	SaveX                                                                                  int16
+	SaveY                                                                                  int16
+	LastCity                                                                               int16  // last city (0..3); login spawn = that city's default area
+	Citizen                                                                                uint8  // MobExtra.Citizen
+	ClassMaster                                                                            uint8  // MobExtra.ClassMaster
+	CelLv40                                                                                uint8  // MobExtra.QuestInfo.Celestial.Lv40 (celestial level-40 gate)
+	CelLv90                                                                                uint8  // MobExtra.QuestInfo.Celestial.Lv90 (celestial level-90 gate)
+	CelCircle                                                                              uint8  // MobExtra.QuestInfo.Circle (Cythera Arcana quest done)
+	TerraMistica                                                                           uint8  // MobExtra.QuestInfo.Mortal.TerraMistica (AMU_MISTICO, issue #139)
+	Soul                                                                                   uint8  // MobExtra.Soul
+	Fame                                                                                   int32  // MobExtra.Fame
+	PKPoint                                                                                uint8  // GetFunc.cpp KILL_MARK slot: chaos/karma counter, 75 = neutral (issue #210)
+	Guilty                                                                                 uint8  // KILL_MARK slot: PvP "red nick" decay counter
+	CurKill                                                                                uint8  // current PvP kill streak (MobName[13])
+	TotKill                                                                                uint16 // lifetime PvP kills (MobName[14..15])
+	MortalFace                                                                             uint8
+	MortalNewbieQuest, MortalMolarGargula, MortalPilulaOrc, MortalTraining                 uint8
+	ArchMortalSlot, ArchMortalLevel, ArchCristalQuest                                      uint8
+	ArchLevel355, ArchLevel370                                                             bool
+	CelestialArchLevel, CelestialOriginalLevel, SubcelestialOriginalLevel                  uint8
+	SubcelestialBonus120, SubcelestialBonus150, SubcelestialBonus180, SubcelestialBonus200 bool
+	CelestialArcana, CelestialResetCount                                                   uint8
+	NightmareTickets                                                                       int32
+	NightmareTicketIssuedAtUnix                                                            int64
+	KefraTickets                                                                           int32
+	LastGuildPenaltyAtUnix                                                                 int64
+	KersefBonusSeconds                                                                     int32
+	HeldExp, DailyExp                                                                      int64
+	DailyExpDay                                                                            int32
+	DonateLastAtUnix                                                                       int64
+	DonateCount                                                                            int32
+	Revision                                                                               int64
+	SkillBar                                                                               [4]uint8
+	ShortSkill                                                                             [16]uint8
+	Equip                                                                                  []Item // owner_kind = char_equip
+	Carry                                                                                  []Item // owner_kind = char_carry
+	Affects                                                                                []Affect
 }
 
 // RankingEntry is a web-facing character ranking projection. Rank is assigned

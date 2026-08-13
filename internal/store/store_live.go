@@ -286,7 +286,15 @@ func (s *Store) LoadCharacter(ctx context.Context, accountID int64, slot int) (d
 		       resist_fire, resist_ice, resist_thunder, resist_magic,
 		       learned_skill, sec_learned_skill, magic, save_x, save_y, last_city, citizen, class_master, soul, fame,
 		       celestial_lv40, celestial_lv90, celestial_circle, terra_mistica,
-		       skill_bar, short_skill, special, pk_point, guilty, cur_kill, tot_kill
+		       skill_bar, short_skill, special, pk_point, guilty, cur_kill, tot_kill,
+		       mortal_face, mortal_newbie_quest, mortal_molar_gargula, mortal_pilula_orc, mortal_training,
+		       arch_mortal_slot, arch_mortal_level, arch_level_355, arch_level_370, arch_cristal_quest,
+		       celestial_arch_level, celestial_original_level, subcelestial_original_level,
+		       subcelestial_bonus_120, subcelestial_bonus_150, subcelestial_bonus_180, subcelestial_bonus_200,
+		       celestial_arcana, celestial_reset_count, nightmare_tickets,
+		       COALESCE(EXTRACT(EPOCH FROM nightmare_ticket_issued_at)::bigint, 0), kefra_tickets,
+		       COALESCE(EXTRACT(EPOCH FROM last_guild_penalty_at)::bigint, 0), kersef_bonus_seconds,
+		       held_exp, daily_exp, daily_exp_day, COALESCE(EXTRACT(EPOCH FROM donate_last_at)::bigint, 0), donate_count, revision
 		  FROM character WHERE account_id = $1 AND slot = $2`, accountID, slot).
 		Scan(&charID, &ch.Slot, &ch.Name, &ch.Class, &ch.SkillClass, &ch.Clan, &ch.GuildID, &ch.GuildLevel,
 			&ch.Level, &ch.Exp, &ch.Coin, &ch.Gold, &ch.AC, &ch.Damage, &ch.Str, &ch.Int, &ch.Dex, &ch.Con,
@@ -294,7 +302,13 @@ func (s *Store) LoadCharacter(ctx context.Context, accountID int64, slot int) (d
 			&ch.Critical, &ch.RegenHP, &ch.RegenMP, &ch.ResistFire, &ch.ResistIce, &ch.ResistThunder,
 			&ch.ResistMagic, &ch.LearnedSkill, &ch.SecLearnedSkill, &ch.Magic, &ch.SaveX, &ch.SaveY, &ch.LastCity, &ch.Citizen,
 			&ch.ClassMaster, &ch.Soul, &ch.Fame, &ch.CelLv40, &ch.CelLv90, &ch.CelCircle, &ch.TerraMistica, &skillBar, &shortSkill, &special,
-			&ch.PKPoint, &ch.Guilty, &ch.CurKill, &ch.TotKill)
+			&ch.PKPoint, &ch.Guilty, &ch.CurKill, &ch.TotKill,
+			&ch.MortalFace, &ch.MortalNewbieQuest, &ch.MortalMolarGargula, &ch.MortalPilulaOrc, &ch.MortalTraining,
+			&ch.ArchMortalSlot, &ch.ArchMortalLevel, &ch.ArchLevel355, &ch.ArchLevel370, &ch.ArchCristalQuest,
+			&ch.CelestialArchLevel, &ch.CelestialOriginalLevel, &ch.SubcelestialOriginalLevel,
+			&ch.SubcelestialBonus120, &ch.SubcelestialBonus150, &ch.SubcelestialBonus180, &ch.SubcelestialBonus200,
+			&ch.CelestialArcana, &ch.CelestialResetCount, &ch.NightmareTickets, &ch.NightmareTicketIssuedAtUnix, &ch.KefraTickets,
+			&ch.LastGuildPenaltyAtUnix, &ch.KersefBonusSeconds, &ch.HeldExp, &ch.DailyExp, &ch.DailyExpDay, &ch.DonateLastAtUnix, &ch.DonateCount, &ch.Revision)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return domain.Character{}, ErrNotFound
 	}
@@ -527,6 +541,32 @@ func saveCharacterTx(ctx context.Context, tx pgx.Tx, accountID int64, ch domain.
 	}
 	if err != nil {
 		return fmt.Errorf("store: update character %q: %w", ch.Name, err)
+	}
+
+	// Keep the complete MobExtra projection in the same transaction as the
+	// regular world save. The legacy fields have no wire representation, but
+	// dropping them here would silently erase direct database edits on logout.
+	if _, err := tx.Exec(ctx, `
+		UPDATE character SET
+			mortal_face=$2, mortal_newbie_quest=$3, mortal_molar_gargula=$4, mortal_pilula_orc=$5, mortal_training=$6,
+			arch_mortal_slot=$7, arch_mortal_level=$8, arch_level_355=$9, arch_level_370=$10, arch_cristal_quest=$11,
+			celestial_arch_level=$12, celestial_original_level=$13, subcelestial_original_level=$14,
+			subcelestial_bonus_120=$15, subcelestial_bonus_150=$16, subcelestial_bonus_180=$17, subcelestial_bonus_200=$18,
+			celestial_arcana=$19, celestial_reset_count=$20, nightmare_tickets=$21,
+			nightmare_ticket_issued_at=CASE WHEN $22=0 THEN NULL ELSE to_timestamp($22) END, kefra_tickets=$23,
+			last_guild_penalty_at=CASE WHEN $24=0 THEN NULL ELSE to_timestamp($24) END, kersef_bonus_seconds=$25,
+			held_exp=$26, daily_exp=$27, daily_exp_day=$28,
+			donate_last_at=CASE WHEN $29=0 THEN NULL ELSE to_timestamp($29) END, donate_count=$30
+		WHERE id=$1`,
+		charID,
+		ch.MortalFace, ch.MortalNewbieQuest, ch.MortalMolarGargula, ch.MortalPilulaOrc, ch.MortalTraining,
+		ch.ArchMortalSlot, ch.ArchMortalLevel, ch.ArchLevel355, ch.ArchLevel370, ch.ArchCristalQuest,
+		ch.CelestialArchLevel, ch.CelestialOriginalLevel, ch.SubcelestialOriginalLevel,
+		ch.SubcelestialBonus120, ch.SubcelestialBonus150, ch.SubcelestialBonus180, ch.SubcelestialBonus200,
+		ch.CelestialArcana, ch.CelestialResetCount, ch.NightmareTickets, ch.NightmareTicketIssuedAtUnix, ch.KefraTickets,
+		ch.LastGuildPenaltyAtUnix, ch.KersefBonusSeconds, ch.HeldExp, ch.DailyExp, ch.DailyExpDay, ch.DonateLastAtUnix, ch.DonateCount,
+	); err != nil {
+		return fmt.Errorf("store: update character extra state %q: %w", ch.Name, err)
 	}
 
 	if err := syncCharacterItems(ctx, tx, charID, "char_equip", ch.Equip); err != nil {

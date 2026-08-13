@@ -767,10 +767,43 @@ type Character struct {
 	ResistMagic   int32 `protobuf:"varint,50,opt,name=resist_magic,json=resistMagic,proto3" json:"resist_magic,omitempty"`
 	// Skill class is independent from class (the body/visual class). It enables
 	// combinations such as a Huntress body using the TransKnight skill tree.
-	SkillClass    int32 `protobuf:"varint,51,opt,name=skill_class,json=skillClass,proto3" json:"skill_class,omitempty"`
-	Gold          int64 `protobuf:"varint,52,opt,name=gold,proto3" json:"gold,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	SkillClass int32 `protobuf:"varint,51,opt,name=skill_class,json=skillClass,proto3" json:"skill_class,omitempty"`
+	Gold       int64 `protobuf:"varint,52,opt,name=gold,proto3" json:"gold,omitempty"`
+	// Complete persistent 7.69 STRUCT_MOBExtra projection. These are character
+	// state, not account flags: quest progress and entrance tickets follow the
+	// selected character across reconnects.
+	MortalFace                  int32 `protobuf:"varint,53,opt,name=mortal_face,json=mortalFace,proto3" json:"mortal_face,omitempty"`
+	MortalNewbieQuest           int32 `protobuf:"varint,54,opt,name=mortal_newbie_quest,json=mortalNewbieQuest,proto3" json:"mortal_newbie_quest,omitempty"`
+	MortalMolarGargula          int32 `protobuf:"varint,55,opt,name=mortal_molar_gargula,json=mortalMolarGargula,proto3" json:"mortal_molar_gargula,omitempty"`
+	MortalPilulaOrc             int32 `protobuf:"varint,56,opt,name=mortal_pilula_orc,json=mortalPilulaOrc,proto3" json:"mortal_pilula_orc,omitempty"`
+	MortalTraining              int32 `protobuf:"varint,57,opt,name=mortal_training,json=mortalTraining,proto3" json:"mortal_training,omitempty"`
+	ArchMortalSlot              int32 `protobuf:"varint,58,opt,name=arch_mortal_slot,json=archMortalSlot,proto3" json:"arch_mortal_slot,omitempty"`
+	ArchMortalLevel             int32 `protobuf:"varint,59,opt,name=arch_mortal_level,json=archMortalLevel,proto3" json:"arch_mortal_level,omitempty"`
+	ArchLevel_355               bool  `protobuf:"varint,60,opt,name=arch_level_355,json=archLevel355,proto3" json:"arch_level_355,omitempty"`
+	ArchLevel_370               bool  `protobuf:"varint,61,opt,name=arch_level_370,json=archLevel370,proto3" json:"arch_level_370,omitempty"`
+	ArchCristalQuest            int32 `protobuf:"varint,62,opt,name=arch_cristal_quest,json=archCristalQuest,proto3" json:"arch_cristal_quest,omitempty"`
+	CelestialArchLevel          int32 `protobuf:"varint,63,opt,name=celestial_arch_level,json=celestialArchLevel,proto3" json:"celestial_arch_level,omitempty"`
+	CelestialOriginalLevel      int32 `protobuf:"varint,64,opt,name=celestial_original_level,json=celestialOriginalLevel,proto3" json:"celestial_original_level,omitempty"`
+	SubcelestialOriginalLevel   int32 `protobuf:"varint,65,opt,name=subcelestial_original_level,json=subcelestialOriginalLevel,proto3" json:"subcelestial_original_level,omitempty"`
+	SubcelestialBonus_120       bool  `protobuf:"varint,66,opt,name=subcelestial_bonus_120,json=subcelestialBonus120,proto3" json:"subcelestial_bonus_120,omitempty"`
+	SubcelestialBonus_150       bool  `protobuf:"varint,67,opt,name=subcelestial_bonus_150,json=subcelestialBonus150,proto3" json:"subcelestial_bonus_150,omitempty"`
+	SubcelestialBonus_180       bool  `protobuf:"varint,68,opt,name=subcelestial_bonus_180,json=subcelestialBonus180,proto3" json:"subcelestial_bonus_180,omitempty"`
+	SubcelestialBonus_200       bool  `protobuf:"varint,69,opt,name=subcelestial_bonus_200,json=subcelestialBonus200,proto3" json:"subcelestial_bonus_200,omitempty"`
+	CelestialArcana             int32 `protobuf:"varint,70,opt,name=celestial_arcana,json=celestialArcana,proto3" json:"celestial_arcana,omitempty"`
+	CelestialResetCount         int32 `protobuf:"varint,71,opt,name=celestial_reset_count,json=celestialResetCount,proto3" json:"celestial_reset_count,omitempty"`
+	NightmareTickets            int32 `protobuf:"varint,72,opt,name=nightmare_tickets,json=nightmareTickets,proto3" json:"nightmare_tickets,omitempty"`
+	NightmareTicketIssuedAtUnix int64 `protobuf:"varint,73,opt,name=nightmare_ticket_issued_at_unix,json=nightmareTicketIssuedAtUnix,proto3" json:"nightmare_ticket_issued_at_unix,omitempty"`
+	KefraTickets                int32 `protobuf:"varint,74,opt,name=kefra_tickets,json=kefraTickets,proto3" json:"kefra_tickets,omitempty"`
+	LastGuildPenaltyAtUnix      int64 `protobuf:"varint,75,opt,name=last_guild_penalty_at_unix,json=lastGuildPenaltyAtUnix,proto3" json:"last_guild_penalty_at_unix,omitempty"`
+	KersefBonusSeconds          int32 `protobuf:"varint,76,opt,name=kersef_bonus_seconds,json=kersefBonusSeconds,proto3" json:"kersef_bonus_seconds,omitempty"`
+	HeldExp                     int64 `protobuf:"varint,77,opt,name=held_exp,json=heldExp,proto3" json:"held_exp,omitempty"`
+	DailyExp                    int64 `protobuf:"varint,78,opt,name=daily_exp,json=dailyExp,proto3" json:"daily_exp,omitempty"`
+	DailyExpDay                 int32 `protobuf:"varint,79,opt,name=daily_exp_day,json=dailyExpDay,proto3" json:"daily_exp_day,omitempty"`
+	DonateLastAtUnix            int64 `protobuf:"varint,80,opt,name=donate_last_at_unix,json=donateLastAtUnix,proto3" json:"donate_last_at_unix,omitempty"`
+	DonateCount                 int32 `protobuf:"varint,81,opt,name=donate_count,json=donateCount,proto3" json:"donate_count,omitempty"`
+	Revision                    int64 `protobuf:"varint,82,opt,name=revision,proto3" json:"revision,omitempty"`
+	unknownFields               protoimpl.UnknownFields
+	sizeCache                   protoimpl.SizeCache
 }
 
 func (x *Character) Reset() {
@@ -1163,6 +1196,216 @@ func (x *Character) GetSkillClass() int32 {
 func (x *Character) GetGold() int64 {
 	if x != nil {
 		return x.Gold
+	}
+	return 0
+}
+
+func (x *Character) GetMortalFace() int32 {
+	if x != nil {
+		return x.MortalFace
+	}
+	return 0
+}
+
+func (x *Character) GetMortalNewbieQuest() int32 {
+	if x != nil {
+		return x.MortalNewbieQuest
+	}
+	return 0
+}
+
+func (x *Character) GetMortalMolarGargula() int32 {
+	if x != nil {
+		return x.MortalMolarGargula
+	}
+	return 0
+}
+
+func (x *Character) GetMortalPilulaOrc() int32 {
+	if x != nil {
+		return x.MortalPilulaOrc
+	}
+	return 0
+}
+
+func (x *Character) GetMortalTraining() int32 {
+	if x != nil {
+		return x.MortalTraining
+	}
+	return 0
+}
+
+func (x *Character) GetArchMortalSlot() int32 {
+	if x != nil {
+		return x.ArchMortalSlot
+	}
+	return 0
+}
+
+func (x *Character) GetArchMortalLevel() int32 {
+	if x != nil {
+		return x.ArchMortalLevel
+	}
+	return 0
+}
+
+func (x *Character) GetArchLevel_355() bool {
+	if x != nil {
+		return x.ArchLevel_355
+	}
+	return false
+}
+
+func (x *Character) GetArchLevel_370() bool {
+	if x != nil {
+		return x.ArchLevel_370
+	}
+	return false
+}
+
+func (x *Character) GetArchCristalQuest() int32 {
+	if x != nil {
+		return x.ArchCristalQuest
+	}
+	return 0
+}
+
+func (x *Character) GetCelestialArchLevel() int32 {
+	if x != nil {
+		return x.CelestialArchLevel
+	}
+	return 0
+}
+
+func (x *Character) GetCelestialOriginalLevel() int32 {
+	if x != nil {
+		return x.CelestialOriginalLevel
+	}
+	return 0
+}
+
+func (x *Character) GetSubcelestialOriginalLevel() int32 {
+	if x != nil {
+		return x.SubcelestialOriginalLevel
+	}
+	return 0
+}
+
+func (x *Character) GetSubcelestialBonus_120() bool {
+	if x != nil {
+		return x.SubcelestialBonus_120
+	}
+	return false
+}
+
+func (x *Character) GetSubcelestialBonus_150() bool {
+	if x != nil {
+		return x.SubcelestialBonus_150
+	}
+	return false
+}
+
+func (x *Character) GetSubcelestialBonus_180() bool {
+	if x != nil {
+		return x.SubcelestialBonus_180
+	}
+	return false
+}
+
+func (x *Character) GetSubcelestialBonus_200() bool {
+	if x != nil {
+		return x.SubcelestialBonus_200
+	}
+	return false
+}
+
+func (x *Character) GetCelestialArcana() int32 {
+	if x != nil {
+		return x.CelestialArcana
+	}
+	return 0
+}
+
+func (x *Character) GetCelestialResetCount() int32 {
+	if x != nil {
+		return x.CelestialResetCount
+	}
+	return 0
+}
+
+func (x *Character) GetNightmareTickets() int32 {
+	if x != nil {
+		return x.NightmareTickets
+	}
+	return 0
+}
+
+func (x *Character) GetNightmareTicketIssuedAtUnix() int64 {
+	if x != nil {
+		return x.NightmareTicketIssuedAtUnix
+	}
+	return 0
+}
+
+func (x *Character) GetKefraTickets() int32 {
+	if x != nil {
+		return x.KefraTickets
+	}
+	return 0
+}
+
+func (x *Character) GetLastGuildPenaltyAtUnix() int64 {
+	if x != nil {
+		return x.LastGuildPenaltyAtUnix
+	}
+	return 0
+}
+
+func (x *Character) GetKersefBonusSeconds() int32 {
+	if x != nil {
+		return x.KersefBonusSeconds
+	}
+	return 0
+}
+
+func (x *Character) GetHeldExp() int64 {
+	if x != nil {
+		return x.HeldExp
+	}
+	return 0
+}
+
+func (x *Character) GetDailyExp() int64 {
+	if x != nil {
+		return x.DailyExp
+	}
+	return 0
+}
+
+func (x *Character) GetDailyExpDay() int32 {
+	if x != nil {
+		return x.DailyExpDay
+	}
+	return 0
+}
+
+func (x *Character) GetDonateLastAtUnix() int64 {
+	if x != nil {
+		return x.DonateLastAtUnix
+	}
+	return 0
+}
+
+func (x *Character) GetDonateCount() int32 {
+	if x != nil {
+		return x.DonateCount
+	}
+	return 0
+}
+
+func (x *Character) GetRevision() int64 {
+	if x != nil {
+		return x.Revision
 	}
 	return 0
 }
@@ -8351,7 +8594,7 @@ const file_api_db_v1_db_proto_rawDesc = "" +
 	"\x14LoadCharacterRequest\x12\x1d\n" +
 	"\n" +
 	"account_id\x18\x01 \x01(\x03R\taccountId\x12\x12\n" +
-	"\x04slot\x18\x02 \x01(\x05R\x04slot\"\xa6\v\n" +
+	"\x04slot\x18\x02 \x01(\x05R\x04slot\"\x81\x16\n" +
 	"\tCharacter\x12\x12\n" +
 	"\x04slot\x18\x01 \x01(\x05R\x04slot\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x14\n" +
@@ -8411,7 +8654,38 @@ const file_api_db_v1_db_proto_rawDesc = "" +
 	"\fresist_magic\x182 \x01(\x05R\vresistMagic\x12\x1f\n" +
 	"\vskill_class\x183 \x01(\x05R\n" +
 	"skillClass\x12\x12\n" +
-	"\x04gold\x184 \x01(\x03R\x04gold\"\xee\x01\n" +
+	"\x04gold\x184 \x01(\x03R\x04gold\x12\x1f\n" +
+	"\vmortal_face\x185 \x01(\x05R\n" +
+	"mortalFace\x12.\n" +
+	"\x13mortal_newbie_quest\x186 \x01(\x05R\x11mortalNewbieQuest\x120\n" +
+	"\x14mortal_molar_gargula\x187 \x01(\x05R\x12mortalMolarGargula\x12*\n" +
+	"\x11mortal_pilula_orc\x188 \x01(\x05R\x0fmortalPilulaOrc\x12'\n" +
+	"\x0fmortal_training\x189 \x01(\x05R\x0emortalTraining\x12(\n" +
+	"\x10arch_mortal_slot\x18: \x01(\x05R\x0earchMortalSlot\x12*\n" +
+	"\x11arch_mortal_level\x18; \x01(\x05R\x0farchMortalLevel\x12$\n" +
+	"\x0earch_level_355\x18< \x01(\bR\farchLevel355\x12$\n" +
+	"\x0earch_level_370\x18= \x01(\bR\farchLevel370\x12,\n" +
+	"\x12arch_cristal_quest\x18> \x01(\x05R\x10archCristalQuest\x120\n" +
+	"\x14celestial_arch_level\x18? \x01(\x05R\x12celestialArchLevel\x128\n" +
+	"\x18celestial_original_level\x18@ \x01(\x05R\x16celestialOriginalLevel\x12>\n" +
+	"\x1bsubcelestial_original_level\x18A \x01(\x05R\x19subcelestialOriginalLevel\x124\n" +
+	"\x16subcelestial_bonus_120\x18B \x01(\bR\x14subcelestialBonus120\x124\n" +
+	"\x16subcelestial_bonus_150\x18C \x01(\bR\x14subcelestialBonus150\x124\n" +
+	"\x16subcelestial_bonus_180\x18D \x01(\bR\x14subcelestialBonus180\x124\n" +
+	"\x16subcelestial_bonus_200\x18E \x01(\bR\x14subcelestialBonus200\x12)\n" +
+	"\x10celestial_arcana\x18F \x01(\x05R\x0fcelestialArcana\x122\n" +
+	"\x15celestial_reset_count\x18G \x01(\x05R\x13celestialResetCount\x12+\n" +
+	"\x11nightmare_tickets\x18H \x01(\x05R\x10nightmareTickets\x12D\n" +
+	"\x1fnightmare_ticket_issued_at_unix\x18I \x01(\x03R\x1bnightmareTicketIssuedAtUnix\x12#\n" +
+	"\rkefra_tickets\x18J \x01(\x05R\fkefraTickets\x12:\n" +
+	"\x1alast_guild_penalty_at_unix\x18K \x01(\x03R\x16lastGuildPenaltyAtUnix\x120\n" +
+	"\x14kersef_bonus_seconds\x18L \x01(\x05R\x12kersefBonusSeconds\x12\x19\n" +
+	"\bheld_exp\x18M \x01(\x03R\aheldExp\x12\x1b\n" +
+	"\tdaily_exp\x18N \x01(\x03R\bdailyExp\x12\"\n" +
+	"\rdaily_exp_day\x18O \x01(\x05R\vdailyExpDay\x12-\n" +
+	"\x13donate_last_at_unix\x18P \x01(\x03R\x10donateLastAtUnix\x12!\n" +
+	"\fdonate_count\x18Q \x01(\x05R\vdonateCount\x12\x1a\n" +
+	"\brevision\x18R \x01(\x03R\brevision\"\xee\x01\n" +
 	"\x04Item\x12\x12\n" +
 	"\x04slot\x18\x01 \x01(\x05R\x04slot\x12\x14\n" +
 	"\x05index\x18\x02 \x01(\x05R\x05index\x12\x12\n" +

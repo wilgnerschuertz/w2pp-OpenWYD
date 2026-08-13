@@ -384,6 +384,17 @@ func (d *Dispatcher) completeCharacterLogin(w *world.World, s *world.Session, st
 		// reads Lv40/Lv90 to unlock the 40/90 caps).
 		e.CelLv40, e.CelLv90, e.CelCircle = st.CelLv40, st.CelLv90, st.CelCircle
 		e.TerraMistica = st.TerraMistica
+		e.MortalFace = st.MortalFace
+		e.MortalNewbieQuest, e.MortalMolarGargula, e.MortalPilulaOrc, e.MortalTraining = st.MortalNewbieQuest, st.MortalMolarGargula, st.MortalPilulaOrc, st.MortalTraining
+		e.ArchMortalSlot, e.ArchMortalLevel, e.ArchCristalQuest = st.ArchMortalSlot, st.ArchMortalLevel, st.ArchCristalQuest
+		e.ArchLevel355, e.ArchLevel370 = st.ArchLevel355, st.ArchLevel370
+		e.CelestialArchLevel, e.CelestialOriginalLevel, e.SubcelestialOriginalLevel = st.CelestialArchLevel, st.CelestialOriginalLevel, st.SubcelestialOriginalLevel
+		e.SubcelestialBonus120, e.SubcelestialBonus150, e.SubcelestialBonus180, e.SubcelestialBonus200 = st.SubcelestialBonus120, st.SubcelestialBonus150, st.SubcelestialBonus180, st.SubcelestialBonus200
+		e.CelestialArcana, e.CelestialResetCount = st.CelestialArcana, st.CelestialResetCount
+		e.NightmareTickets, e.NightmareTicketIssuedAtUnix, e.KefraTickets = st.NightmareTickets, st.NightmareTicketIssuedAtUnix, st.KefraTickets
+		e.LastGuildPenaltyAtUnix, e.KersefBonusSeconds = st.LastGuildPenaltyAtUnix, st.KersefBonusSeconds
+		e.HeldExp, e.DailyExp, e.DailyExpDay = st.HeldExp, st.DailyExp, st.DailyExpDay
+		e.DonateLastAtUnix, e.DonateCount, e.CharacterRevision = st.DonateLastAtUnix, st.DonateCount, st.Revision
 		e.Str, e.Int, e.Dex, e.Con, e.ScoreBonus = st.Str, st.Int, st.Dex, st.Con, st.ScoreBonus
 		// Skill state: the learned mask, allocated mastery and the hotbar come
 		// straight from the DB; SkillBonus is re-derived from level + learned

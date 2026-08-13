@@ -735,6 +735,13 @@ func characterStateFromProto(c *dbv1.Character) world.CharacterState {
 		LearnedSkill:    c.GetLearnedSkill(),
 		SecLearnedSkill: c.GetSecLearnedSkill(),
 		Magic:           int16(c.GetMagic()),
+		MortalFace:      uint8(c.GetMortalFace()), MortalNewbieQuest: uint8(c.GetMortalNewbieQuest()), MortalMolarGargula: uint8(c.GetMortalMolarGargula()), MortalPilulaOrc: uint8(c.GetMortalPilulaOrc()), MortalTraining: uint8(c.GetMortalTraining()),
+		ArchMortalSlot: uint8(c.GetArchMortalSlot()), ArchMortalLevel: uint8(c.GetArchMortalLevel()), ArchCristalQuest: uint8(c.GetArchCristalQuest()), ArchLevel355: c.GetArchLevel_355(), ArchLevel370: c.GetArchLevel_370(),
+		CelestialArchLevel: uint8(c.GetCelestialArchLevel()), CelestialOriginalLevel: uint8(c.GetCelestialOriginalLevel()), SubcelestialOriginalLevel: uint8(c.GetSubcelestialOriginalLevel()),
+		SubcelestialBonus120: c.GetSubcelestialBonus_120(), SubcelestialBonus150: c.GetSubcelestialBonus_150(), SubcelestialBonus180: c.GetSubcelestialBonus_180(), SubcelestialBonus200: c.GetSubcelestialBonus_200(),
+		CelestialArcana: uint8(c.GetCelestialArcana()), CelestialResetCount: uint8(c.GetCelestialResetCount()),
+		NightmareTickets: c.GetNightmareTickets(), NightmareTicketIssuedAtUnix: c.GetNightmareTicketIssuedAtUnix(), KefraTickets: c.GetKefraTickets(), LastGuildPenaltyAtUnix: c.GetLastGuildPenaltyAtUnix(), KersefBonusSeconds: c.GetKersefBonusSeconds(),
+		HeldExp: c.GetHeldExp(), DailyExp: c.GetDailyExp(), DailyExpDay: c.GetDailyExpDay(), DonateLastAtUnix: c.GetDonateLastAtUnix(), DonateCount: c.GetDonateCount(), Revision: c.GetRevision(),
 	}
 	st.Resist = [4]int16{int16(c.GetResistFire()), int16(c.GetResistIce()), int16(c.GetResistThunder()), int16(c.GetResistMagic())}
 	for i, v := range c.GetSpecial() {
@@ -853,6 +860,13 @@ func characterSaveToProto(s world.CharacterSave) *dbv1.Character {
 		Special:         make([]int32, len(s.BaseSpecial)),
 		SkillBar:        make([]uint32, len(s.SkillBar)),
 		ShortSkill:      make([]uint32, len(s.ShortSkill)),
+		MortalFace:      int32(s.MortalFace), MortalNewbieQuest: int32(s.MortalNewbieQuest), MortalMolarGargula: int32(s.MortalMolarGargula), MortalPilulaOrc: int32(s.MortalPilulaOrc), MortalTraining: int32(s.MortalTraining),
+		ArchMortalSlot: int32(s.ArchMortalSlot), ArchMortalLevel: int32(s.ArchMortalLevel), ArchCristalQuest: int32(s.ArchCristalQuest), ArchLevel_355: s.ArchLevel355, ArchLevel_370: s.ArchLevel370,
+		CelestialArchLevel: int32(s.CelestialArchLevel), CelestialOriginalLevel: int32(s.CelestialOriginalLevel), SubcelestialOriginalLevel: int32(s.SubcelestialOriginalLevel),
+		SubcelestialBonus_120: s.SubcelestialBonus120, SubcelestialBonus_150: s.SubcelestialBonus150, SubcelestialBonus_180: s.SubcelestialBonus180, SubcelestialBonus_200: s.SubcelestialBonus200,
+		CelestialArcana: int32(s.CelestialArcana), CelestialResetCount: int32(s.CelestialResetCount),
+		NightmareTickets: s.NightmareTickets, NightmareTicketIssuedAtUnix: s.NightmareTicketIssuedAtUnix, KefraTickets: s.KefraTickets, LastGuildPenaltyAtUnix: s.LastGuildPenaltyAtUnix, KersefBonusSeconds: s.KersefBonusSeconds,
+		HeldExp: s.HeldExp, DailyExp: s.DailyExp, DailyExpDay: s.DailyExpDay, DonateLastAtUnix: s.DonateLastAtUnix, DonateCount: s.DonateCount, Revision: s.Revision,
 	}
 	for i, v := range s.BaseSpecial {
 		c.Special[i] = int32(v)
