@@ -2,6 +2,7 @@ package handler
 
 import (
 	"encoding/binary"
+	"fmt"
 
 	"github.com/jeanluca/w2pp-openwyd/tmserver/internal/combine"
 	"github.com/jeanluca/w2pp-openwyd/tmserver/internal/protocol"
@@ -158,6 +159,9 @@ func (d *Dispatcher) combineItem(w *world.World, s *world.Session, h protocol.He
 	}
 	if !success {
 		d.log.Info("combine failed", "conn", s.Conn, "family", fam.Name, "rate", rate)
+		if fam.TenthsRate {
+			d.sendPanelText(w, s, fmt.Sprintf("Falha na composição: %s de chance.", formatTenthsPercent(rate)))
+		}
 		w.Send(s, protocol.MsgCombineComplete, parmPayload(combineFailed))
 		w.SaveCharacterAsync(s)
 		return
@@ -169,6 +173,19 @@ func (d *Dispatcher) combineItem(w *world.World, s *world.Session, h protocol.He
 	d.log.Info("combine succeeded", "conn", s.Conn, "family", fam.Name, "rate", rate, "result", e.Carry[ipos].Index)
 	w.Send(s, protocol.MsgCombineComplete, parmPayload(combineSuccess))
 	w.SaveCharacterAsync(s)
+}
+
+func formatTenthsPercent(rate int) string {
+	if rate < 0 {
+		rate = 0
+	}
+	if rate > 1000 {
+		rate = 1000
+	}
+	if rate%10 == 0 {
+		return fmt.Sprintf("%d%%", rate/10)
+	}
+	return fmt.Sprintf("%d,%d%%", rate/10, rate%10)
 }
 
 // combineExtracao handles _MSG_CombineItemExtracao (0x02D4): Huntress extraction

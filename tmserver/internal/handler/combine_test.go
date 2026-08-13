@@ -132,3 +132,18 @@ func TestCombineInvalidRecipe(t *testing.T) {
 		t.Errorf("got %#x parm=%d ok=%v, want CombineComplete(0) with no prior SendItem", ty, parmOf(p), ok)
 	}
 }
+
+func TestFormatTenthsPercent(t *testing.T) {
+	for _, tt := range []struct {
+		rate int
+		want string
+	}{
+		{80, "8%"},
+		{345, "34,5%"},
+		{1000, "100%"},
+	} {
+		if got := formatTenthsPercent(tt.rate); got != tt.want {
+			t.Errorf("formatTenthsPercent(%d) = %q, want %q", tt.rate, got, tt.want)
+		}
+	}
+}
