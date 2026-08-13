@@ -1695,7 +1695,7 @@ func TestUseExpChestStack(t *testing.T) {
 // because Vol 63 had no case in the useItem switch. It should consume the item
 // and grant Affect 30 (AffectForceMobDamage) for 4h (_MSG_UseItem.cpp:2308-2341).
 func TestUseFrangoAssado(t *testing.T) {
-	addr, stop := startServerClockVol(t, expChestDB(), map[int]int{4140: volFrango})
+	addr, stop := startServerClockVol(t, expChestDBFor(3314), map[int]int{3314: volFrango})
 	defer stop()
 	c := enterWorld(t, addr)
 	defer c.Close()
