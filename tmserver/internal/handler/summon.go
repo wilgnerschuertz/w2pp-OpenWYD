@@ -313,7 +313,7 @@ func goPotionProtectsMount(w *world.World, target *world.Entity) bool {
 	if target.Summoner != 0 {
 		owner = w.Entity(target.Summoner)
 	}
-	return owner != nil && owner.HasAffect(world.AffectDivine) && owner.DivineEnd > w.Now()
+	return owner != nil && owner.HasAffect(world.AffectDivine) && owner.DivineEnd > int64(w.Now())
 }
 
 // syncRiddenMountDamage publishes an equipped adult mount's changed HP.  The
