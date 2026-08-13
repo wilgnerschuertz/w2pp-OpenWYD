@@ -14,14 +14,21 @@ import (
 
 // LiveRules is one coherent snapshot of every database-owned gameplay rule.
 type LiveRules struct {
-	Catalog   *content.ItemList
-	Combine   *content.CompRate
-	Sanc      *content.SancRate
-	HasRates  bool
-	Spells    *content.SkillData
-	Drops     map[string][]world.DropRule
-	Behaviors map[string]world.BehaviorRule
-	Stats     map[string]mobstat.Override
+	Catalog       *content.ItemList
+	Combine       *content.CompRate
+	Sanc          *content.SancRate
+	HasRates      bool
+	Spells        *content.SkillData
+	Drops         map[string][]world.DropRule
+	Behaviors     map[string]world.BehaviorRule
+	Stats         map[string]mobstat.Override
+	Generators    []content.NPCGenerator
+	HasGenerators bool
+	// RuntimeGenerators is built off-loop by the TM, because loading the binary
+	// NPC templates belongs to its mounted content tree rather than dbServer.
+	RuntimeGenerators []*world.Generator
+	StaticItems       []content.InitItem
+	HasStaticItems    bool
 }
 
 // LiveRuleSource polls the shared version and retrieves live gameplay snapshots.
@@ -65,5 +72,14 @@ func (s *LiveRuleSource) Fetch(ctx context.Context) (LiveRules, error) {
 	if err != nil {
 		return LiveRules{}, err
 	}
-	return LiveRules{Catalog: catalog, Combine: combine, Sanc: sanc, HasRates: hasRates, Spells: spells, Drops: drops, Behaviors: behaviors, Stats: stats}, nil
+	contentSource := NewGameContentSource(s.conn)
+	generators, hasGenerators, err := contentSource.FetchMobSpawnGenerators(ctx)
+	if err != nil {
+		return LiveRules{}, err
+	}
+	staticItems, hasStaticItems, err := contentSource.FetchStaticWorldItems(ctx)
+	if err != nil {
+		return LiveRules{}, err
+	}
+	return LiveRules{Catalog: catalog, Combine: combine, Sanc: sanc, HasRates: hasRates, Spells: spells, Drops: drops, Behaviors: behaviors, Stats: stats, Generators: generators, HasGenerators: hasGenerators, StaticItems: staticItems, HasStaticItems: hasStaticItems}, nil
 }

@@ -45,6 +45,16 @@ func (d *Dispatcher) pollLiveRules(w *world.World) {
 				d.log.Warn("live rule reload failed", "err", err)
 			}
 		}
+		if snap.HasGenerators && d.buildGenerators != nil {
+			generators, buildErr := d.buildGenerators(snap.Generators, snap.Drops, snap.Behaviors, snap.Stats)
+			if buildErr != nil {
+				return func(*world.World) {
+					d.liveRulePolling = false
+					d.log.Warn("live generator reload failed", "err", buildErr)
+				}
+			}
+			snap.RuntimeGenerators = generators
+		}
 		return func(w *world.World) {
 			d.applyLiveRules(w, version, snap)
 			d.liveRulePolling = false
@@ -73,6 +83,21 @@ func (d *Dispatcher) applyLiveRules(w *world.World, version int64, snap dbclient
 		d.sancRate = snap.Sanc
 		d.odinCatalog = NewCombineCatalog(snap.Catalog, snap.Combine)
 		d.combineFamilies = DefaultCombineFamilies(d.odinCatalog)
+	}
+	if snap.RuntimeGenerators != nil {
+		w.ReplaceGenerators(snap.RuntimeGenerators)
+	} else {
+		// Existing entities still carry snapshots of their old templates. Rebuild
+		// the NPCGener-owned population so HP, EXP, damage and drops all change at
+		// the same instant instead of leaving a mixed old/new world alive.
+		w.RebuildGeneratorPopulation()
+	}
+	if snap.HasStaticItems {
+		items := make([]world.StaticWorldItem, 0, len(snap.StaticItems))
+		for _, item := range snap.StaticItems {
+			items = append(items, world.StaticWorldItem{Item: world.Item{Index: item.Index}, X: item.PosX, Y: item.PosY, State: world.StateOpen})
+		}
+		w.ReplaceStaticWorldItems(items)
 	}
 	d.spells = snap.Spells
 	w.ForEachMob(func(_ int, e *world.Entity) {
@@ -107,10 +132,6 @@ func (d *Dispatcher) applyLiveRules(w *world.World, version int64, snap dbclient
 			g.FollowerTmpl = mobstat.Apply(g.FollowerTmpl, ov)
 		}
 	}
-	// Existing entities still carry snapshots of their old templates. Rebuild
-	// the NPCGener-owned population so HP, EXP, damage and drops all change at
-	// the same instant instead of leaving a mixed old/new world alive.
-	w.RebuildGeneratorPopulation()
 	d.liveRuleVersion = version
 	payload := protocol.EncodeMessageChatBody("!!!")
 	w.ForEachPlaying(-1, func(s *world.Session, _ *world.Entity) {

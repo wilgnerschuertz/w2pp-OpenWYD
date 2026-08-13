@@ -482,6 +482,12 @@ func run(logger *slog.Logger) error {
 		Log: logger, ClientVersion: int32(*clientVersion), TicksPerSecond: ticksPerSecond, BaseMobs: baseMobs, SummonMobs: summonMobs, VineMob: vineMob, ItemPrices: itemPrices, ItemEffects: itemEffects, ItemReqs: itemReqs,
 		AutoSaveSeconds: *autoSaveSeconds,
 		ItemVolatiles:   itemVolatiles, ItemPos: itemPos, ItemUnique: itemUnique, ItemGrades: itemGrades, ItemExtra: itemExtra, Spells: spells, LiveRules: liveRules, Heights: heights,
+		BuildGenerators: func(gens []content.NPCGenerator, drops map[string][]world.DropRule, behaviors map[string]world.BehaviorRule, stats map[string]mobstat.Override) ([]*world.Generator, error) {
+			if *contentDir == "" {
+				return nil, fmt.Errorf("NPC generator reload requires -content")
+			}
+			return buildNPCGeneratorList(gens, *contentDir, npcConfig != nil, stats, drops, behaviors, logger)
+		},
 		SancRate:        sancRate,
 		ExpEvents:       level.ExpEvents{DoubleMode: gameDoubleMode, NewbieEvent: *newbieEvent, KefraLive: *kefraLive},
 		PartyExpBonus:   partyExpBonus,
@@ -602,6 +608,25 @@ func spawnNPCs(w *world.World, dir string, skipMerchants bool, mobStatOverrides 
 // spawnNPCGeneratorList materializes a generator snapshot. The caller chooses
 // PostgreSQL or the compatibility parser; the world sees the same structures.
 func spawnNPCGeneratorList(w *world.World, gens []content.NPCGenerator, dir string, skipMerchants bool, mobStatOverrides map[string]mobstat.Override, mobDropRules map[string][]world.DropRule, mobBehaviorRules map[string]world.BehaviorRule, logger *slog.Logger) {
+	wgens, err := buildNPCGeneratorList(gens, dir, skipMerchants, mobStatOverrides, mobDropRules, mobBehaviorRules, logger)
+	if err != nil {
+		logger.Warn("NPC generator snapshot not built", "err", err)
+		return
+	}
+	w.RegisterGenerators(wgens)
+	total := 0
+	for i := range wgens {
+		if wgens[i] != nil {
+			total += len(w.GenerateMob(i))
+		}
+	}
+	logger.Info("NPCs spawned", "generators", len(gens), "mobs", total)
+}
+
+// buildNPCGeneratorList resolves a persisted NPCGener snapshot into immutable
+// runtime templates. It does no world mutation, so the live-rule poll may run
+// it off the single-owner loop before publishing via ReplaceGenerators.
+func buildNPCGeneratorList(gens []content.NPCGenerator, dir string, skipMerchants bool, mobStatOverrides map[string]mobstat.Override, mobDropRules map[string][]world.DropRule, mobBehaviorRules map[string]world.BehaviorRule, logger *slog.Logger) ([]*world.Generator, error) {
 	// A real monster whose kill reward is zero or beyond the legacy award gate
 	// (10M, MobKilled.cpp:1284) means the content tree wasn't restamped with
 	// cmd/exptool — players would gain nothing from those kills (issue #43).
@@ -705,14 +730,6 @@ func spawnNPCGeneratorList(w *world.World, gens []content.NPCGenerator, dir stri
 		}
 		wgens[i] = wg
 	}
-	w.RegisterGenerators(wgens)
-
-	total := 0
-	for i := range wgens {
-		if wgens[i] != nil {
-			total += len(w.GenerateMob(i))
-		}
-	}
 	if missingLeaderBlocks > 0 || missingFollowerBlocks > 0 {
 		logger.Warn("NPC templates missing",
 			"leader_blocks_skipped", missingLeaderBlocks,
@@ -722,8 +739,9 @@ func spawnNPCGeneratorList(w *world.World, gens []content.NPCGenerator, dir stri
 			"missing_follower_templates", len(missingFollowerNames),
 			"missing_follower_sample", sampleNames(missingFollowerNames, 10))
 	}
-	logger.Info("NPCs spawned", "generators", len(gens), "mobs", total, "templates", len(templates),
+	logger.Info("NPC generator snapshot built", "generators", len(gens), "templates", len(templates),
 		"merchant_blocks_skipped", skipped)
+	return wgens, nil
 }
 
 // seedWorldItems spawns the static world objects (gates/doors) from

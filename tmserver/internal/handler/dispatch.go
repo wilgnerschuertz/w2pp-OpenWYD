@@ -19,6 +19,7 @@ import (
 	"github.com/jeanluca/w2pp-openwyd/tmserver/internal/content"
 	"github.com/jeanluca/w2pp-openwyd/tmserver/internal/dbclient"
 	"github.com/jeanluca/w2pp-openwyd/tmserver/internal/level"
+	"github.com/jeanluca/w2pp-openwyd/tmserver/internal/mobstat"
 	"github.com/jeanluca/w2pp-openwyd/tmserver/internal/npccfg"
 	"github.com/jeanluca/w2pp-openwyd/tmserver/internal/protocol"
 	"github.com/jeanluca/w2pp-openwyd/tmserver/internal/refine"
@@ -112,6 +113,10 @@ type Config struct {
 	// rejected and skill learning is refused (no costs are knowable without it).
 	Spells    *content.SkillData
 	LiveRules *dbclient.LiveRuleSource
+	// BuildGenerators converts the persisted NPC generator records into runtime
+	// templates off the world loop. It is supplied by main because resolving a
+	// template requires the mounted client/content tree.
+	BuildGenerators func([]content.NPCGenerator, map[string][]world.DropRule, map[string]world.BehaviorRule, map[string]mobstat.Override) ([]*world.Generator, error)
 
 	// Heights is the walkability grid the mob AI paths over: HeightMap.dat with
 	// AttributeMap.dat already baked in (route.Bake, the boot-time
@@ -171,6 +176,7 @@ type Dispatcher struct {
 	partyDifference int
 	spells          *content.SkillData // skill catalog (g_pSpell)
 	liveRules       *dbclient.LiveRuleSource
+	buildGenerators func([]content.NPCGenerator, map[string][]world.DropRule, map[string]world.BehaviorRule, map[string]mobstat.Override) ([]*world.Generator, error)
 	liveRuleVersion int64
 	liveRulePolling bool
 	heights         *content.Grid    // baked walkability grid (mob pathfinding)
@@ -310,6 +316,7 @@ func New(cfg Config) *Dispatcher {
 		partyDifference:  cfg.PartyDifference,
 		spells:           cfg.Spells,
 		liveRules:        cfg.LiveRules,
+		buildGenerators:  cfg.BuildGenerators,
 		heights:          cfg.Heights,
 		now:              cfg.Now,
 		ticksPerSecond:   cfg.TicksPerSecond,
