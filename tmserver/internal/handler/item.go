@@ -328,6 +328,18 @@ func (d *Dispatcher) tryMergeItemStacks(src, dst *world.Item) bool {
 	return true
 }
 
+func fairyAllowsAutoStack(e *world.Entity) bool {
+	if e == nil {
+		return false
+	}
+	switch e.Equip[fairyEquipSlot].Index {
+	case 3902, 3905, 3908, 3914, 3915:
+		return true
+	default:
+		return false
+	}
+}
+
 // tryMergeItemStacks preserves the historical helper for unit fixtures. Runtime
 // item moves use the dispatcher method above, which reads ItemList stackability.
 func tryMergeItemStacks(src, dst *world.Item) bool {

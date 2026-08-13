@@ -4,11 +4,11 @@ import "testing"
 
 func TestQuestExpRewards(t *testing.T) {
 	want := map[int16]int64{
-		itemWisdomBox:    7_500,
-		itemAngelTear:    15_000,
-		itemKaizenHeart:  75_000,
-		itemBloodyEye:    150_000,
-		itemElfSoulStone: 300_000,
+		itemWisdomBox:    50_000,
+		itemAngelTear:    100_000,
+		itemKaizenHeart:  150_000,
+		itemBloodyEye:    200_000,
+		itemElfSoulStone: 250_000,
 	}
 	if len(questExpReward) != len(want) {
 		t.Fatalf("quest EXP reward count = %d, want %d", len(questExpReward), len(want))

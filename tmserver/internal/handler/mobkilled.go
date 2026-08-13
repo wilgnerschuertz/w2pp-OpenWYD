@@ -16,15 +16,15 @@ const (
 	itemKaizenHeart    int16 = 4119
 	itemBloodyEye      int16 = 4120
 	itemElfSoulStone   int16 = 4121
-	questExpStackLimit       = 255
+	questExpStackLimit       = maxExtendedStackAmount
 )
 
 var questExpReward = map[int16]int64{
-	itemWisdomBox:    7_500,
-	itemAngelTear:    15_000,
-	itemKaizenHeart:  75_000,
-	itemBloodyEye:    150_000,
-	itemElfSoulStone: 300_000,
+	itemWisdomBox:    50_000,
+	itemAngelTear:    100_000,
+	itemKaizenHeart:  150_000,
+	itemBloodyEye:    200_000,
+	itemElfSoulStone: 250_000,
 }
 
 func isQuestExpItem(index int16) bool {
@@ -72,13 +72,10 @@ func (d *Dispatcher) mobKilled(w *world.World, killer, mob *world.Entity) {
 	// the session is needed for gold/level-up packets (nil if it disconnected).
 	ks := w.Session(reward.ID)
 
-	// Gold drop → reward target's coin (clamped). The new total is pushed to the target's
+	// Gold drop → reward target's authoritative balance. The new total is pushed to the target's
 	// client (MSG_UpdateEtc); otherwise the gain isn't visible until relog.
 	if gold := loot.GoldDrop(w.Rand(), int(mob.Level), int(mob.Coin)); gold > 0 {
-		reward.Coin += int32(gold)
-		if reward.Coin > coinCap {
-			reward.Coin = coinCap
-		}
+		creditGold(reward, int64(gold))
 		if ks != nil {
 			d.sendEtc(w, ks, reward)
 		}
@@ -119,12 +116,14 @@ func (d *Dispatcher) deliverMobDrop(w *world.World, s *world.Session, reward *wo
 	if reward == nil {
 		return false
 	}
-	if slot, ok := tryStackMobDrop(reward, item); ok {
-		if s != nil {
-			w.Send(s, protocol.MsgSendItem, protocol.EncodeSendItemBody(protocol.ItemPlaceCarry, slot, itemToSel(reward.Carry[slot])))
+	if fairyAllowsAutoStack(reward) {
+		if slot, ok := tryStackMobDrop(reward, item); ok {
+			if s != nil {
+				w.Send(s, protocol.MsgSendItem, protocol.EncodeSendItemBody(protocol.ItemPlaceCarry, slot, itemToSel(reward.Carry[slot])))
+			}
+			d.log.Info("mob drop stacked", "mob", mobName, "item", item.Index, "character", reward.Name, "slot", slot, "amount", itemAmount(reward.Carry[slot]))
+			return true
 		}
-		d.log.Info("mob drop stacked", "mob", mobName, "item", item.Index, "character", reward.Name, "slot", slot, "amount", itemAmount(reward.Carry[slot]))
-		return true
 	}
 	slot := firstEmptyAccessibleCarry(reward)
 	if slot < 0 {
@@ -148,7 +147,7 @@ func tryStackMobDrop(reward *world.Entity, item world.Item) (int, bool) {
 	}
 	for slot := 0; slot < activeCarryLimit(reward); slot++ {
 		stack := &reward.Carry[slot]
-		if !sameMobDropStack(*stack, item) || itemAmount(*stack) >= questExpStackLimit || !canWriteItemAmount(*stack) {
+		if !sameMobDropStack(*stack, item) || itemAmount(*stack) >= questExpStackLimit || !canWriteItemAmount(*stack, itemAmount(*stack)+1) {
 			continue
 		}
 		setItemAmount(stack, itemAmount(*stack)+1)
