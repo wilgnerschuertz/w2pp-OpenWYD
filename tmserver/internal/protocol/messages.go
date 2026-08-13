@@ -743,7 +743,10 @@ const MaxTarget = 13
 // Attack Dam[] layout within the body: each STRUCT_DAM is {int32 TargetID; int32
 // Damage} at MsgAttackDamOffset + i*MsgAttackDamStride (protocol-spec.md §3.5).
 const (
-	MsgAttackDamOffset = 48 // doc offset 60 − HeaderSize 12
+	// The v769 WYD.exe packs MSG_Attack with /Zp1. Its Dam array starts at
+	// byte 40 of the body (absolute wire offset 52), not byte 48 as in the
+	// older TMSrv structure. See TMProject/Basedef.h in the client source.
+	MsgAttackDamOffset = 40
 	MsgAttackDamStride = 8
 )
 
@@ -782,6 +785,9 @@ func (m MsgCNFMobKillBody) Encode() []byte {
 // Dam entries is derived from the body length (the variants differ only in how
 // many targets they carry).
 type MsgAttackBody struct {
+	FakeExp int32
+	// CurrentHp is retained as a compatibility projection for server handlers.
+	// The v769 client does not read HP from MSG_Attack; its body byte 0 is FakeExp.
 	CurrentHp      int32
 	CurrentExp     int64
 	PosX           uint16
@@ -791,7 +797,9 @@ type MsgAttackBody struct {
 	AttackerID     uint16
 	Progress       uint16
 	Motion         uint8
+	FlagLocal      uint8
 	DoubleCritical uint8
+	SkillParm      uint8
 	CurrentMp      int32
 	SkillIndex     int16
 	ReqMp          int16
@@ -803,19 +811,22 @@ func (m *MsgAttackBody) Decode(b []byte) error {
 	if len(b) < MsgAttackDamOffset {
 		return fmt.Errorf("protocol: MsgAttackBody.Decode: have %d, need >= %d", len(b), MsgAttackDamOffset)
 	}
-	m.CurrentHp = int32(le.Uint32(b[4:8]))
-	m.CurrentExp = int64(le.Uint64(b[12:20]))
-	m.PosX = le.Uint16(b[22:24])
-	m.PosY = le.Uint16(b[24:26])
-	m.TargetX = le.Uint16(b[26:28])
-	m.TargetY = le.Uint16(b[28:30])
-	m.AttackerID = le.Uint16(b[30:32])
-	m.Progress = le.Uint16(b[32:34])
-	m.Motion = b[34]
-	m.DoubleCritical = b[36]
-	m.CurrentMp = int32(le.Uint32(b[40:44]))
-	m.SkillIndex = int16(le.Uint16(b[44:46]))
-	m.ReqMp = int16(le.Uint16(b[46:48]))
+	m.FakeExp = int32(le.Uint32(b[0:4]))
+	m.CurrentHp = m.FakeExp
+	m.ReqMp = int16(le.Uint32(b[4:8]))
+	m.CurrentExp = int64(le.Uint64(b[8:16]))
+	m.PosX = le.Uint16(b[18:20])
+	m.PosY = le.Uint16(b[20:22])
+	m.TargetX = le.Uint16(b[22:24])
+	m.TargetY = le.Uint16(b[24:26])
+	m.AttackerID = le.Uint16(b[26:28])
+	m.Progress = le.Uint16(b[28:30])
+	m.Motion = b[30]
+	m.FlagLocal = b[31]
+	m.DoubleCritical = b[32]
+	m.SkillParm = b[33]
+	m.CurrentMp = int32(le.Uint32(b[34:38]))
+	m.SkillIndex = int16(le.Uint16(b[38:40]))
 
 	n := (len(b) - MsgAttackDamOffset) / MsgAttackDamStride
 	if n > MaxTarget {
@@ -836,19 +847,25 @@ func (m *MsgAttackBody) Decode(b []byte) error {
 // bytes are zero.
 func (m *MsgAttackBody) Encode() []byte {
 	b := make([]byte, MsgAttackDamOffset+len(m.Dam)*MsgAttackDamStride)
-	le.PutUint32(b[4:8], uint32(m.CurrentHp))
-	le.PutUint64(b[12:20], uint64(m.CurrentExp))
-	le.PutUint16(b[22:24], m.PosX)
-	le.PutUint16(b[24:26], m.PosY)
-	le.PutUint16(b[26:28], m.TargetX)
-	le.PutUint16(b[28:30], m.TargetY)
-	le.PutUint16(b[30:32], m.AttackerID)
-	le.PutUint16(b[32:34], m.Progress)
-	b[34] = m.Motion
-	b[36] = m.DoubleCritical
-	le.PutUint32(b[40:44], uint32(m.CurrentMp))
-	le.PutUint16(b[44:46], uint16(m.SkillIndex))
-	le.PutUint16(b[46:48], uint16(m.ReqMp))
+	fakeExp := m.FakeExp
+	if m.CurrentHp != 0 {
+		fakeExp = m.CurrentHp
+	}
+	le.PutUint32(b[0:4], uint32(fakeExp))
+	le.PutUint32(b[4:8], uint32(m.ReqMp))
+	le.PutUint64(b[8:16], uint64(m.CurrentExp))
+	le.PutUint16(b[18:20], m.PosX)
+	le.PutUint16(b[20:22], m.PosY)
+	le.PutUint16(b[22:24], m.TargetX)
+	le.PutUint16(b[24:26], m.TargetY)
+	le.PutUint16(b[26:28], m.AttackerID)
+	le.PutUint16(b[28:30], m.Progress)
+	b[30] = m.Motion
+	b[31] = m.FlagLocal
+	b[32] = m.DoubleCritical
+	b[33] = m.SkillParm
+	le.PutUint32(b[34:38], uint32(m.CurrentMp))
+	le.PutUint16(b[38:40], uint16(m.SkillIndex))
 	for i, d := range m.Dam {
 		off := MsgAttackDamOffset + i*MsgAttackDamStride
 		le.PutUint32(b[off:off+4], uint32(d.TargetID))
