@@ -45,6 +45,13 @@ func (d *Dispatcher) attack(w *world.World, s *world.Session, h protocol.Header,
 	if err := body.Decode(payload); err != nil {
 		return
 	}
+	traceMana := e.Name == "1234"
+	if traceMana {
+		d.log.Info("mana trace: attack received",
+			"conn", s.Conn, "type", h.Type, "client_mp", body.CurrentMp,
+			"client_req_mp", body.ReqMp, "skill", body.SkillIndex,
+			"server_mp", e.MP, "server_req_mp", s.ReqMp)
+	}
 
 	// Liveness: the dead may only act with the resurrect skill (99). Use <= 0 (not
 	// == 0) so a negative-HP edge can never slip an action through.
@@ -381,16 +388,22 @@ func (d *Dispatcher) attack(w *world.World, s *world.Session, h protocol.Header,
 	// recipient (and the attacker's own client) sees the real HP/MP and the post-kill
 	// experience. CurrentExp is how the client refreshes its exp bar — there is no
 	// separate exp packet (MSG_UpdateScore carries no exp).
-	// The client may echo a stale/decreasing ReqMp in a normal physical hit.
-	// Returning that claimed value makes WYD animate a mana drain even though
-	// melee attacks do not spend MP. A macro can also leave its previous skill
-	// index in the physical packet; clear it in the response or the legacy
-	// client performs a local skill-mana animation before applying CurrentMp.
-	if !cast.isSkill && len(payload) >= protocol.MsgAttackDamOffset {
-		binary.LittleEndian.PutUint16(payload[44:46], 0)
+	// The physical-attack macro deliberately sends CurrentMp/SkillIndex as -1.
+	// The original server preserves that physical sentinel and overwrites only
+	// CurrentMp plus ReqMp, where ReqMp is exactly the current MP (not the
+	// session's potion/regen request target). Matching that layout prevents the
+	// 7.69 client from treating a normal hit as a local mana-consuming cast.
+	writeAttackerStatus(payload, e.HP, e.MP, e.Exp, int16(e.MP))
+	if traceMana {
+		out, err := decodeAttackTrace(payload)
+		if err != nil {
+			d.log.Warn("mana trace: response decode failed", "err", err)
+		} else {
+			d.log.Info("mana trace: attack response", "skill", out.SkillIndex,
+				"current_mp", out.CurrentMp, "req_mp", out.ReqMp,
+				"server_mp", e.MP, "server_req_mp", s.ReqMp, "is_skill", cast.isSkill)
+		}
 	}
-	// Always return the server-owned target.
-	writeAttackerStatus(payload, e.HP, e.MP, e.Exp, int16(s.ReqMp))
 
 	// Broadcast the server-authoritative result with HEADER.ID = ESCENE_FIELD, exactly
 	// as the original (_MSG_Attack.cpp:25 `m->ID = ESCENE_FIELD`). This matters for the
@@ -414,13 +427,6 @@ func (d *Dispatcher) attack(w *world.World, s *world.Session, h protocol.Header,
 	w.ForEachInView(s.Conn, func(vs *world.Session, _ *world.Entity) {
 		w.SendTo(vs, hdr, payload)
 	})
-	if !cast.isSkill {
-		// Some 7.69 clients locally decrement the blue bar while rendering a
-		// physical attack, even when the server-returned CurrentMp is unchanged.
-		// Follow the scene attack with the dedicated authoritative bar packet so
-		// only actual skill casts (or Mana Control on the victim) can show MP loss.
-		d.sendSetHpMp(w, s, e)
-	}
 	if hasExtraHits {
 		// AttackOne now carries exactly one target, so the client renders each
 		// reduced slice correctly without a delayed follow-up attack.
@@ -442,6 +448,14 @@ func (d *Dispatcher) attack(w *world.World, s *world.Session, h protocol.Header,
 			d.sendSetHpMp(w, ts, target)
 		}
 	}
+}
+
+// decodeAttackTrace keeps the temporary live-packet trace close to the attack
+// handler. It can be removed once the 7.69 client-side MP presentation is fully
+// captured; it never alters game state.
+func decodeAttackTrace(payload []byte) (protocol.MsgAttackBody, error) {
+	var body protocol.MsgAttackBody
+	return body, body.Decode(payload)
 }
 
 // attackHitCount returns the physical multi-hit tier. NPCs and speed <=199

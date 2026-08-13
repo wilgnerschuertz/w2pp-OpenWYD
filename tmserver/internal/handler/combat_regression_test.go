@@ -100,8 +100,8 @@ func TestMeleeAlwaysDamagesMob(t *testing.T) {
 			if got.CurrentMp != 500 {
 				t.Errorf("melee spent mana: CurrentMp = %d, want 500", got.CurrentMp)
 			}
-			if got.SkillIndex != 0 {
-				t.Errorf("melee echoed SkillIndex = %d, want 0 to prevent client-side mana drain", got.SkillIndex)
+			if int32(got.ReqMp) != got.CurrentMp {
+				t.Errorf("melee ReqMp = %d, want current MP %d", got.ReqMp, got.CurrentMp)
 			}
 			// The echoed Dam is written AFTER the loop applied it to the target's
 			// HP (same code path), so Dam > 0 ⇔ the mob really lost HP.

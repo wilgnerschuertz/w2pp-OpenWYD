@@ -111,6 +111,10 @@ func (d *Dispatcher) sendSetHpMp(w *world.World, s *world.Session, e *world.Enti
 		"mp", e.MP,
 		"req_hp", s.ReqHp,
 		"req_mp", s.ReqMp)
+	// The original SendSetHpMp zeroes ReqHp/ReqMp in the packet after it has
+	// updated the server-side targets. Those fields are not a client contract;
+	// sending our target values makes the 7.69 client animate an incorrect MP
+	// transition after a physical macro attack.
 	w.SendTo(s, protocol.Header{Type: protocol.MsgSetHpMp, ID: uint16(s.Conn)},
-		protocol.EncodeSetHpMp(e.HP, e.MP, s.ReqHp, s.ReqMp))
+		protocol.EncodeSetHpMp(e.HP, e.MP, 0, 0))
 }
