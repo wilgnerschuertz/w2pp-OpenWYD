@@ -138,10 +138,7 @@ func (l *ItemList) Volatiles() map[int]int {
 	out := make(map[int]int)
 	for idx, e := range l.items {
 		for i := 0; i+1 < len(e.Fields); i++ {
-			// The Global item list uses the canonical numeric form EF_38,
-			// while the legacy emulator list spells the same effect EF_VOLATILE.
-			// Accept both so the server can consume the exact Global catalog.
-			if strings.TrimSpace(e.Fields[i]) == "EF_VOLATILE" || strings.TrimSpace(e.Fields[i]) == "EF_38" {
+			if effectID(e.Fields[i]) == 38 {
 				if v, err := strconv.Atoi(strings.TrimSpace(e.Fields[i+1])); err == nil {
 					out[idx] = v
 				}
@@ -162,7 +159,7 @@ func (l *ItemList) Ranges() map[int]int16 {
 	out := make(map[int]int16)
 	for idx, e := range l.items {
 		for i := 0; i+1 < len(e.Fields); i++ {
-			if strings.TrimSpace(e.Fields[i]) == "EF_RANGE" {
+			if effectID(e.Fields[i]) == 27 {
 				if v, err := strconv.Atoi(strings.TrimSpace(e.Fields[i+1])); err == nil {
 					out[idx] = int16(v)
 				}
@@ -171,6 +168,19 @@ func (l *ItemList) Ranges() map[int]int16 {
 		}
 	}
 	return out
+}
+
+// effectID returns the wire id from either the Global EF_<NUMBER> spelling or
+// a legacy symbolic alias. The numeric spelling is the canonical catalog
+// format; aliases remain readable only for old fixtures and migration files.
+func effectID(token string) int {
+	token = strings.TrimSpace(token)
+	if strings.HasPrefix(token, "EF_") {
+		if id, err := strconv.Atoi(strings.TrimPrefix(token, "EF_")); err == nil {
+			return id
+		}
+	}
+	return int(efName[token])
 }
 
 // Grades returns item index → Grade (STRUCT_ITEMLIST.Grade — CSV column 8 per
