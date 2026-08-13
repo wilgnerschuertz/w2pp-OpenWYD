@@ -131,6 +131,27 @@ func TestApplyNPCConfigDisplayNameFallbackAndSharedTemplate(t *testing.T) {
 	}
 }
 
+// TestApplyNPCConfigMerchantOverride verifies that a database definition can
+// route a legacy template to another client-recognized NPC panel. The client
+// reads the live Merchant byte in MSG_CreateMob, not the original template.
+func TestApplyNPCConfigMerchantOverride(t *testing.T) {
+	d, w := newNPCDispatcher(nil)
+	tmpl := merchantTemplate("LegacyComposer")
+	tmpl[92+12] = 224 // legacy compositor panel, unsupported by this client runtime
+	d.applyNPCConfig(w, npccfg.Snapshot{
+		Version: 1,
+		Defs: []npccfg.Definition{{
+			Slug: "composer", Template: tmpl, DisplayName: "Compositor", Enabled: true,
+			X: 7, Y: 7, Merchant: 68, // Aylin panel
+		}},
+	}, false)
+
+	id := d.managedNPCs["composer"]
+	if got := w.Entity(id).Merchant; got != 68 {
+		t.Errorf("live Merchant = %d, want 68", got)
+	}
+}
+
 // TestApplyNPCConfigReconcile checks a second snapshot that disables the NPC and
 // clears the price override despawns the entity and restores the base price.
 func TestApplyNPCConfigReconcile(t *testing.T) {

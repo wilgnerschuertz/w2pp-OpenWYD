@@ -124,7 +124,14 @@ func (d *Dispatcher) applyNPCConfig(w *world.World, snap npccfg.Snapshot, reveal
 			continue
 		}
 		if def.Merchant != 0 {
-			applyShop(w.Entity(id), def.Shop)
+			e := w.Entity(id)
+			// The client selects an NPC panel from CurrentScore.Merchant carried
+			// by MSG_CreateMob. The raw mesh/template may have a legacy merchant
+			// code, while the database definition deliberately routes this NPC to
+			// another compatible panel (for example, the shared Aylin compositor).
+			// Apply the configured code to the live entity before it is revealed.
+			e.Merchant = def.Merchant
+			applyShop(e, def.Shop)
 		}
 		d.managedNPCs[def.Slug] = id
 		if reveal {
