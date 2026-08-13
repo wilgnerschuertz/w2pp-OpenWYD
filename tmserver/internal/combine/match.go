@@ -24,7 +24,7 @@ type Catalog struct {
 	Unique     map[int]int
 	Extra      map[int]int
 	Effects    map[int][]content.BaseEffect
-	AnctChance [3]int
+	AnctChance [3]int // retained for legacy CompRate compatibility; Go Anct uses item tier rates.
 	// Pos maps item index → nPos (equip-slot class), needed by MatchOdin's
 	// "+12+" recipe gate.
 	Pos map[int]int
@@ -51,8 +51,9 @@ var defaultOdinRates = [12]int{100, 35, 100, 40, 100, 100, 100, 100, 100, 100, 1
 
 // MatchAnct is the GetMatchCombine port (GetFunc.cpp:76). It returns the recipe
 // success rate (0 = invalid). The Go Compositor recipe requires one +9 base
-// weapon, one jewel, and exactly four +7..+10 equipment boosters. Each booster
-// adds g_pAnctChance[0..2] to the base rate.
+// weapon, one jewel, and exactly four +7..+10 equipment boosters. The chance
+// is the exact sum of each booster in tenths of a percent; there is no base
+// chance. Its A..E tier is EF_ITEMLEVEL 1..5.
 func MatchAnct(cat Catalog, items []world.Item) int {
 	for _, it := range items {
 		if int(it.Index) == blockedItem747 {
@@ -80,7 +81,10 @@ func MatchAnct(cat Catalog, items []world.Item) int {
 	if itemAbility(cat, items[0], efMobType) == 3 {
 		return 0
 	}
-	rate := 1
+	if itemAbility(cat, items[0], efItemLevel) < 1 || itemAbility(cat, items[0], efItemLevel) > 5 {
+		return 0
+	}
+	rate := 0
 	for j := 2; j < len(items); j++ {
 		it := items[j]
 		idx := int(it.Index)
@@ -89,21 +93,39 @@ func MatchAnct(cat Catalog, items []world.Item) int {
 		}
 		il1 := itemAbility(cat, items[0], efItemLevel)
 		il2 := itemAbility(cat, it, efItemLevel)
-		if il1 > il2 {
+		if il2 < 1 || il2 > 5 || il1 > il2 {
 			return 0
 		}
-		switch refine.Level(it) {
-		case 7:
-			rate += cat.AnctChance[0]
-		case 8:
-			rate += cat.AnctChance[1]
-		case 9, 10:
-			rate += cat.AnctChance[2]
-		default:
+		boosterRate := anctBoosterRate(int(il2), refine.Level(it))
+		if boosterRate == 0 {
 			return 0
 		}
+		rate += boosterRate
 	}
 	return rate
+}
+
+// anctBoosterRate returns the contribution in tenths of one percent. Tier A..E
+// at +9 contributes 2/3/4/5/6%; +7 and +8 are 20% and 40% of that value, and
+// +10 is 150%, rewarding the higher-risk refinement.
+func anctBoosterRate(tier, sanc int) int {
+	basePlus9 := [6]int{0, 20, 30, 40, 50, 60}
+	if tier < 1 || tier >= len(basePlus9) {
+		return 0
+	}
+	base := basePlus9[tier]
+	switch sanc {
+	case 7:
+		return base / 5
+	case 8:
+		return base * 2 / 5
+	case 9:
+		return base
+	case 10:
+		return base * 3 / 2
+	default:
+		return 0
+	}
 }
 
 func itemAbility(cat Catalog, it world.Item, eff uint8) int32 {

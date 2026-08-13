@@ -26,9 +26,10 @@ const (
 // variants differ ONLY in Rate (GetMatchCombine<X>) and Apply (the result), so
 // one engine handles them all (consolidation, guidelines §19.3).
 type CombineFamily struct {
-	Name  string
-	Rate  func(items []world.Item) int        // recipe rate 0..100; 0 = no match
-	Apply func(items []world.Item) world.Item // result item on success
+	Name       string
+	Rate       func(items []world.Item) int        // 0 = no match; unit follows TenthsRate.
+	TenthsRate bool                                // true when Rate is tenths of one percent.
+	Apply      func(items []world.Item) world.Item // result item on success
 }
 
 // combineItemTypes are the Item[]-based combine variants sharing the engine.
@@ -145,7 +146,13 @@ func (d *Dispatcher) combineItem(w *world.World, s *world.Session, h protocol.He
 		w.Send(s, protocol.MsgSendItem, slotPayload(sl))
 	}
 
-	if _, success := combine.Roll(w.Rand(), rate); !success {
+	var success bool
+	if fam.TenthsRate {
+		_, success = combine.RollTenths(w.Rand(), rate)
+	} else {
+		_, success = combine.Roll(w.Rand(), rate)
+	}
+	if !success {
 		w.Send(s, protocol.MsgCombineComplete, parmPayload(combineFailed))
 		w.SaveCharacterAsync(s)
 		return

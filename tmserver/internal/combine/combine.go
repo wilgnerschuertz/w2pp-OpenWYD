@@ -29,6 +29,21 @@ func Roll(r Rand, rate int) (value int, success bool) {
 	return v, v <= rate
 }
 
+// RollTenths performs an exact percentage roll with a rate in tenths of one
+// percent. It is intentionally separate from Roll: the Go Compositor uses
+// fractional chances (for example 4.5%) while legacy combine families retain
+// their original 115/-15 distribution.
+func RollTenths(r Rand, rate int) (value int, success bool) {
+	if rate <= 0 {
+		return 0, false
+	}
+	if rate > 1000 {
+		rate = 1000
+	}
+	v := r.Intn(1000)
+	return v, v < rate
+}
+
 // Odin roll constants (_MSG_CombineItemOdin.cpp:124-129): a distinct fold
 // from the base Roll — rand()%199, then values over 100 drop by 99. NOT the
 // same distribution as Roll's 115/-15 fold; the two must not be confused.

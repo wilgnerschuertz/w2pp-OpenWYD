@@ -20,9 +20,16 @@ func TestAnctCombineWithReleaseCatalog(t *testing.T) {
 		t.Skipf("CompRate.txt unavailable: %v", err)
 	}
 	cat := NewCombineCatalog(items, comp)
-	in := []world.Item{{Index: 801}, {Index: 2442}}
-	if got := combine.MatchAnct(cat, in); got != 1 {
-		t.Fatalf("MatchAnct(801+2442) = %d, want 1", got)
+	in := []world.Item{
+		{Index: 801, Effects: [3]world.Effect{{Effect: 43, Value: 9}}},
+		{Index: 2442},
+		{Index: 801, Effects: [3]world.Effect{{Effect: 43, Value: 9}}},
+		{Index: 801, Effects: [3]world.Effect{{Effect: 43, Value: 9}}},
+		{Index: 801, Effects: [3]world.Effect{{Effect: 43, Value: 9}}},
+		{Index: 801, Effects: [3]world.Effect{{Effect: 43, Value: 9}}},
+	}
+	if got := combine.MatchAnct(cat, in); got != 80 {
+		t.Fatalf("MatchAnct(A +9 x4) = %d, want 80 tenths (8%%)", got)
 	}
 	result := combine.AnctResult(cat, in)
 	if result.Index != 2452 {

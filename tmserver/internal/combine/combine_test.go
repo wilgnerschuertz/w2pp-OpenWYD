@@ -38,6 +38,22 @@ func TestRollWithLCG(t *testing.T) {
 	}
 }
 
+func TestRollTenths(t *testing.T) {
+	for _, tt := range []struct {
+		roll, rate int
+		want       bool
+	}{
+		{79, 80, true},  // 7.9% succeeds at an 8.0% threshold.
+		{80, 80, false}, // threshold is exclusive, so this remains exactly 8.0%.
+		{449, 450, true},
+		{450, 450, false},
+	} {
+		if _, got := RollTenths(fixedRand{tt.roll}, tt.rate); got != tt.want {
+			t.Errorf("RollTenths(%d, %d) success = %v, want %v", tt.roll, tt.rate, got, tt.want)
+		}
+	}
+}
+
 // TestRollDistribution validates the flattening: over many samples, values 85..99
 // occur ~2x as often per value as 0..84, and nothing lands in 100..114.
 func TestRollDistribution(t *testing.T) {
