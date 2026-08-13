@@ -200,6 +200,10 @@ func (d *Dispatcher) runCommand(w *world.World, s *world.Session, name string, a
 		d.adminEquipItem(w, s, args)
 		return true
 	}
+	if cmd == "clearinv" || cmd == "limparinv" {
+		d.adminClearInventory(w, s)
+		return true
+	}
 	if cmd == "nick" {
 		d.showNick(w, s, cstr(args))
 		return true
