@@ -183,7 +183,7 @@ func (d *Dispatcher) runCommand(w *world.World, s *world.Session, name string, a
 		d.runGMCommand(w, s, args)
 		return true
 	}
-	if cmd == "admin" {
+	if cmd == "admin" || cmd == "a" {
 		d.runAdminCommand(w, s, args)
 		return true
 	}
