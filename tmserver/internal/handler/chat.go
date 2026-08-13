@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/jeanluca/w2pp-openwyd/tmserver/internal/protocol"
+	"github.com/jeanluca/w2pp-openwyd/tmserver/internal/refine"
 	"github.com/jeanluca/w2pp-openwyd/tmserver/internal/world"
 )
 
@@ -214,19 +215,88 @@ func (d *Dispatcher) runCommand(w *world.World, s *world.Session, name string, a
 	return false
 }
 
-// adminGiveItem creates one unit of a catalog item in the administrator's first
+// parseAdminItemSpec accepts the admin item syntax:
+//
+//	<item_id> [+0..+15] [effect value] [effect value]
+//
+// The optional +level is encoded with the same EF_SANC representation used by
+// normal refinement. A refined item has one internal effect slot reserved for
+// that state and can therefore carry at most two manually supplied effects.
+// Legacy stack creation (<item_id> 61 <amount>) remains supported unchanged.
+func parseAdminItemSpec(args string) (world.Item, int, bool) {
+	fields := strings.Fields(args)
+	if len(fields) == 0 {
+		return world.Item{}, 0, false
+	}
+	index, err := strconv.Atoi(fields[0])
+	if err != nil || index <= 0 || index >= maxItemList {
+		return world.Item{}, 0, false
+	}
+
+	refineLevel := -1
+	arg := 1
+	if arg < len(fields) && strings.HasPrefix(fields[arg], "+") {
+		levelText := strings.TrimPrefix(fields[arg], "+")
+		level, levelErr := strconv.Atoi(levelText)
+		if levelErr != nil || level < 0 || level > 15 {
+			return world.Item{}, 0, false
+		}
+		refineLevel = level
+		arg++
+	}
+	if (len(fields)-arg)%2 != 0 || len(fields)-arg > 6 {
+		return world.Item{}, 0, false
+	}
+
+	it := world.Item{Index: int16(index)}
+	amount := -1
+	effectSlot := 0
+	for ; arg < len(fields); arg += 2 {
+		effect, effectErr := strconv.Atoi(fields[arg])
+		value, valueErr := strconv.Atoi(fields[arg+1])
+		maxValue := 255
+		if effect == efAmount {
+			maxValue = maxExtendedStackAmount
+		}
+		if effectErr != nil || valueErr != nil || effect < 0 || effect > 255 || value < 0 || value > maxValue {
+			return world.Item{}, 0, false
+		}
+		if effect == efAmount {
+			// Extended stacks occupy two effect slots; combining them with a
+			// refinement or other additions would corrupt the instance layout.
+			if refineLevel >= 0 || amount >= 0 || effectSlot != 0 || len(fields)-arg != 2 {
+				return world.Item{}, 0, false
+			}
+			amount = value
+			continue
+		}
+		if effectSlot >= len(it.Effects) {
+			return world.Item{}, 0, false
+		}
+		it.Effects[effectSlot] = world.Effect{Effect: uint8(effect), Value: uint8(value)}
+		effectSlot++
+	}
+
+	if refineLevel >= 0 {
+		if !refine.Bootstrap(&it) || !refine.Set(&it, refineLevel, 0) {
+			return world.Item{}, 0, false
+		}
+	}
+	if amount >= 0 {
+		setItemAmount(&it, amount)
+	}
+	return it, index, true
+}
+
+// adminGiveItem creates one item instance in the administrator's first
 // accessible carry slot. It is deliberately server-side and admin-only so test
 // items cannot be granted by ordinary chat or by a forged client packet.
 func (d *Dispatcher) adminGiveItem(w *world.World, s *world.Session, args []byte) {
 	if s.Mode != world.UserPlay || s.AccessLevel != world.AccessAdmin {
 		return
 	}
-	fields := strings.Fields(cstr(args))
-	if len(fields) == 0 {
-		return
-	}
-	index, err := strconv.Atoi(fields[0])
-	if err != nil || index <= 0 || index >= maxItemList || len(fields[1:])%2 != 0 || len(fields[1:]) > 6 {
+	it, index, ok := parseAdminItemSpec(cstr(args))
+	if !ok {
 		return
 	}
 	if _, ok := d.itemPrices[index]; !ok {
@@ -240,29 +310,9 @@ func (d *Dispatcher) adminGiveItem(w *world.World, s *world.Session, args []byte
 	if slot < 0 {
 		return
 	}
-	it := world.Item{Index: int16(index)}
-	for i := 1; i < len(fields); i += 2 {
-		effect, effectErr := strconv.Atoi(fields[i])
-		value, valueErr := strconv.Atoi(fields[i+1])
-		maxValue := 255
-		if effect == efAmount {
-			maxValue = maxExtendedStackAmount
-		}
-		if effectErr != nil || valueErr != nil || effect < 0 || effect > 255 || value < 0 || value > maxValue {
-			return
-		}
-		if effect == efAmount {
-			setItemAmount(&it, value)
-			continue
-		}
-		if i/2-1 >= len(it.Effects) {
-			return
-		}
-		it.Effects[i/2-1] = world.Effect{Effect: uint8(effect), Value: uint8(value)}
-	}
 	e.Carry[slot] = it
 	w.Send(s, protocol.MsgSendItem, protocol.EncodeSendItemBody(protocol.ItemPlaceCarry, slot, itemToSel(it)))
-	d.log.Info("admin item", "account", s.AccountName, "index", index, "slot", slot, "args", fields[1:])
+	d.log.Info("admin item", "account", s.AccountName, "index", index, "slot", slot, "args", strings.Fields(cstr(args))[1:])
 	w.SaveCharacterThen(s, func(*world.World, *world.Session) {})
 }
 
