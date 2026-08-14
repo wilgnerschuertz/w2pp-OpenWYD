@@ -119,7 +119,7 @@ func insertItem(ctx context.Context, tx pgx.Tx, kind string, accountID, charID *
 	if _, err := tx.Exec(ctx, `
 		INSERT INTO item
 			(owner_kind, account_id, character_id, slot, item_index, eff1, effv1, eff2, effv2, eff3, effv3, expires_at, le_modifier, instance_id)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,COALESCE(NULLIF($14,''), gen_random_uuid()))`,
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,COALESCE(NULLIF($14,'')::uuid, gen_random_uuid()))`,
 		kind, accountID, charID, it.Slot, it.Index,
 		it.Eff1, it.EffV1, it.Eff2, it.EffV2, it.Eff3, it.EffV3, expiryTime(it.ExpiresAt), it.LeModifier, it.InstanceID); err != nil {
 		return fmt.Errorf("store: insert %s item slot %d: %w", kind, it.Slot, err)

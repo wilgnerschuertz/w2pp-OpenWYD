@@ -237,6 +237,69 @@ func TestLiveCargo(t *testing.T) {
 	}
 }
 
+// TestLiveCommitSnapshotsPreservesInstanceIdentityAcrossTrade proves the
+// persistence half of a P2P swap: each physical item changes owner/slot while
+// retaining exactly one durable instance UUID.
+func TestLiveCommitSnapshotsPreservesInstanceIdentityAcrossTrade(t *testing.T) {
+	s, ctx := freshStore(t)
+	accountID, err := s.SaveAccount(ctx, domain.Account{
+		Name: "itemtrade", PassHash: "$argon2id$hash",
+		Characters: []domain.Character{
+			{Slot: 0, Name: "TradeLeft", Class: 1, Carry: []domain.Item{{Slot: 0, Index: 1100}}},
+			{Slot: 1, Name: "TradeRight", Class: 2, Carry: []domain.Item{{Slot: 0, Index: 2200}}},
+		},
+	})
+	if err != nil {
+		t.Fatalf("SaveAccount: %v", err)
+	}
+
+	left, err := s.LoadCharacter(ctx, accountID, 0)
+	if err != nil {
+		t.Fatalf("LoadCharacter(left): %v", err)
+	}
+	right, err := s.LoadCharacter(ctx, accountID, 1)
+	if err != nil {
+		t.Fatalf("LoadCharacter(right): %v", err)
+	}
+	leftItem, rightItem := left.Carry[0], right.Carry[0]
+	if leftItem.InstanceID == "" || rightItem.InstanceID == "" || leftItem.InstanceID == rightItem.InstanceID {
+		t.Fatalf("initial instance ids = %q, %q; want two distinct UUIDs", leftItem.InstanceID, rightItem.InstanceID)
+	}
+
+	left.Carry = []domain.Item{{Slot: 3, Index: rightItem.Index, InstanceID: rightItem.InstanceID}}
+	right.Carry = []domain.Item{{Slot: 4, Index: leftItem.Index, InstanceID: leftItem.InstanceID}}
+	if err := s.CommitSnapshots(ctx, []CharacterSnapshot{
+		{AccountID: accountID, Character: left},
+		{AccountID: accountID, Character: right},
+	}, nil); err != nil {
+		t.Fatalf("CommitSnapshots(trade): %v", err)
+	}
+
+	left, err = s.LoadCharacter(ctx, accountID, 0)
+	if err != nil {
+		t.Fatalf("reload left: %v", err)
+	}
+	right, err = s.LoadCharacter(ctx, accountID, 1)
+	if err != nil {
+		t.Fatalf("reload right: %v", err)
+	}
+	if got := left.Carry[0]; got.InstanceID != rightItem.InstanceID || got.Index != rightItem.Index || got.Slot != 3 {
+		t.Fatalf("left trade result = %+v, want right item at slot 3", got)
+	}
+	if got := right.Carry[0]; got.InstanceID != leftItem.InstanceID || got.Index != leftItem.Index || got.Slot != 4 {
+		t.Fatalf("right trade result = %+v, want left item at slot 4", got)
+	}
+	for _, instanceID := range []string{leftItem.InstanceID, rightItem.InstanceID} {
+		var count int
+		if err := s.pool.QueryRow(ctx, `SELECT count(*) FROM item WHERE instance_id = $1::uuid`, instanceID).Scan(&count); err != nil {
+			t.Fatalf("count instance %q: %v", instanceID, err)
+		}
+		if count != 1 {
+			t.Errorf("instance %q has %d rows, want exactly 1", instanceID, count)
+		}
+	}
+}
+
 func TestExpRankingOrder(t *testing.T) {
 	s, ctx := freshStore(t)
 

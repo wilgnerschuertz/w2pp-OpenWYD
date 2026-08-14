@@ -24,7 +24,7 @@ func syncCharacterItems(ctx context.Context, tx pgx.Tx, characterID int64, kind 
 	for _, it := range items {
 		if _, err := tx.Exec(ctx, `
 			INSERT INTO item (owner_kind, character_id, slot, item_index, eff1, effv1, eff2, effv2, eff3, effv3, expires_at, le_modifier, instance_id)
-			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,COALESCE(NULLIF($14,''), gen_random_uuid()))
+			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,COALESCE(NULLIF($13,'')::uuid, gen_random_uuid()))
 			ON CONFLICT (instance_id) DO UPDATE SET
 				owner_kind=EXCLUDED.owner_kind, account_id=NULL, character_id=EXCLUDED.character_id,
 				slot=EXCLUDED.slot, item_index=EXCLUDED.item_index,
@@ -52,7 +52,7 @@ func syncAccountItems(ctx context.Context, tx pgx.Tx, accountID int64, kind stri
 	for _, it := range items {
 		if _, err := tx.Exec(ctx, `
 			INSERT INTO item (owner_kind, account_id, slot, item_index, eff1, effv1, eff2, effv2, eff3, effv3, expires_at, le_modifier, instance_id)
-			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,COALESCE(NULLIF($14,''), gen_random_uuid()))
+			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,COALESCE(NULLIF($13,'')::uuid, gen_random_uuid()))
 			ON CONFLICT (instance_id) DO UPDATE SET
 				owner_kind=EXCLUDED.owner_kind, account_id=EXCLUDED.account_id, character_id=NULL,
 				slot=EXCLUDED.slot, item_index=EXCLUDED.item_index,
