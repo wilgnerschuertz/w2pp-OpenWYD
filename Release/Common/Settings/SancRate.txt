@@ -15,6 +15,7 @@ PL 6 80
 PL 7 70
 PL 8 70
 PL 9 10
+PL 10 10
 
 Âmago 0 100
 Âmago 1 80

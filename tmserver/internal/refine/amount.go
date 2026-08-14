@@ -8,7 +8,10 @@ import "github.com/jeanluca/w2pp-openwyd/tmserver/internal/world"
 const (
 	efAmount     = 61
 	efAmountHigh = 114 // matches the client/handler extended-stack marker
-	maxAmount    = 65_000
+	// Keep partial ingredient consumption aligned with the inventory's visible
+	// stack cap. The wire encoding can represent more, but WYD.exe is fixed at
+	// 9,999 and must never receive a larger stack from a composition result.
+	maxAmount = 9_999
 )
 
 // Amount returns an item's stack size (BASE_GetItemAmount), or 1 for an item

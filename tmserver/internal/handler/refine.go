@@ -75,6 +75,14 @@ const (
 
 func isEgg(it world.Item) bool { return it.Index >= eggLo && it.Index < eggHi }
 
+// lacExtendedTarget identifies the accessory family, including Pedra
+// Espiritual. Their ItemList nPos uses the accessory bit range (0xF00), so the
+// rule is catalog-owned and automatically covers every earring, necklace,
+// belt, amulet and planet variant.
+func (d *Dispatcher) lacExtendedTarget(it world.Item) bool {
+	return !it.Empty() && d.itemPos[int(it.Index)]&accessoryPosMask != 0
+}
+
 // Tintura items (3397-3406) don't refine — a dust converts them straight into
 // the matching Feijão Mágico (3407-3416 = tintura + 10, mirroring the color
 // order useMagicBean's color math already relies on, item.go:1072). This must
@@ -159,10 +167,20 @@ func (d *Dispatcher) refineItem(w *world.World, s *world.Session, e *world.Entit
 		d.refineReject(w, s, e, src, NoticeCantRefineMore)
 		return
 	}
-	// +9 is the dust path's wall. +10 is allowed through as the one special case
-	// (it becomes +11); +11 and up are refused (:802, where the legacy compares
-	// against the REF_11 sentinel).
-	if (!blessed && level == lacMaxSanc) || (!blessed && level >= sancHardCap) || (level >= sancHardCap && !blessed) {
+	// Ordinary Lac starts at +6. This preserves Ori's economic role for the
+	// +0→+6 progression while leaving the separate Lactolerium_100 item alone.
+	standardLac := vol == volDustLac && !blessed && e.Carry[src].Index != itemLacto100
+	if standardLac && level < oriMaxSanc {
+		d.refineReject(w, s, e, src, NoticeCantRefineMore)
+		return
+	}
+	// Only accessories (the 0xF00 family, including Pedra Espiritual) use Lac
+	// beyond +9. They may reach +10 and then the legacy +10→+11 special step.
+	allowLacToEleven := standardLac && d.lacExtendedTarget(*dst)
+	// +9 is the standard dust path's wall. The accessory exception admits +9 and
+	// the +10→+11 special step; +11 and up are refused (:802, where the legacy
+	// compares against the REF_11 sentinel).
+	if (!blessed && level >= sancHardCap) || (!blessed && level >= lacMaxSanc && !allowLacToEleven) {
 		d.refineReject(w, s, e, src, NoticeCantRefineMore)
 		return
 	}
@@ -248,7 +266,13 @@ func (d *Dispatcher) refineSucceed(w *world.World, s *world.Session, e *world.En
 			if level >= oriMaxSanc && vol == volDustOri {
 				level = oriMaxSanc
 			} else if level > lacMaxSanc {
-				level = lacMaxSanc
+				lacCap := lacMaxSanc
+				if vol == volDustLac && d.lacExtendedTarget(*dst) {
+					lacCap = sancHardCap
+				}
+				if level > lacCap {
+					level = lacCap
+				}
 			}
 		} else {
 			// No usable grade → a plain +1. Note the legacy skips BOTH caps on this
@@ -293,6 +317,15 @@ func (d *Dispatcher) refineFail(w *world.World, s *world.Session, e *world.Entit
 	}
 
 	dst := t.item
+	if anvil == refine.Lac && level >= lacMaxSanc && d.lacExtendedTarget(*dst) {
+		// The high-risk accessory path must be rebuilt through Ori and Lac after
+		// every miss; pity cannot survive a complete reset.
+		refine.Set(dst, 0, 0)
+		d.sendPanelText(w, s, "Falha na refinacao: item retornou para +0.")
+		d.sendSlot(w, s, t.place, t.slot, *dst)
+		w.SaveCharacterAsync(s)
+		return
+	}
 	if blessed && level == 12 {
 		refine.Set(dst, 11, 0)
 		d.sendSlot(w, s, t.place, t.slot, *dst)

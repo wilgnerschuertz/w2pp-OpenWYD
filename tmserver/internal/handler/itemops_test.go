@@ -293,12 +293,12 @@ func TestSetItemAmountRoundTrip(t *testing.T) {
 	if it.Effects[1] != (world.Effect{Effect: efAmountHigh, Value: 5}) {
 		t.Fatalf("high byte = %+v, want effect %d value 5", it.Effects[1], efAmountHigh)
 	}
-	setItemAmount(&it, 65_000)
-	if got := itemAmount(it); got != 65_000 {
-		t.Fatalf("itemAmount at policy cap = %d, want 65000", got)
+	setItemAmount(&it, 9_999)
+	if got := itemAmount(it); got != 9_999 {
+		t.Fatalf("itemAmount at policy cap = %d, want 9999", got)
 	}
-	setItemAmount(&it, 65_001)
-	if got := itemAmount(it); got != 65_000 {
-		t.Fatalf("itemAmount above policy cap = %d, want 65000", got)
+	setItemAmount(&it, 10_000)
+	if got := itemAmount(it); got != 9_999 {
+		t.Fatalf("itemAmount above policy cap = %d, want 9999", got)
 	}
 }

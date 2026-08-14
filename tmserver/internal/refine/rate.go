@@ -64,10 +64,10 @@ func SuccessRate(t RateTable, it world.Item, anvil int) int {
 	if anvil == Amago {
 		return 100 // the Lactolerium_100 guarantee, before any table lookup
 	}
-	// The dust path gates +9 and +11.. off before rolling, so only 0..8 reach a
-	// table lookup. The legacy would fold the REF_* sentinels with `sanc %= 10`
-	// and read a nonsense row here; returning 0 (always fails) keeps an
-	// unreachable input from indexing out of bounds.
+	// Only the accessory Lac exception can reach +9 here; +10 is handled above
+	// and +11.. are rejected by the dust path. The legacy would fold REF_*
+	// sentinels with `sanc %= 10` and read a nonsense row here; returning 0
+	// keeps an unreachable input from indexing out of bounds.
 	if level < 0 || level+1 >= len(pityWeight) {
 		return 0
 	}
