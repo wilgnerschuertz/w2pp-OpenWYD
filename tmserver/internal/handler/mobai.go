@@ -57,6 +57,13 @@ func (d *Dispatcher) Tick(w *world.World) {
 		d.playersY = append(d.playersY, e.Y)
 	})
 
+	// Character entry can discover an entire town scene at once. Drain its
+	// CreateMob snapshot in small batches so a valid client is never dropped by
+	// the outbound backpressure guard before its writer goroutine can run.
+	w.ForEachPlayer(func(s *world.Session, _ *world.Entity) {
+		d.flushPendingMobCreates(w, s, initialMobCreateBurst)
+	})
+
 	w.ForEachMob(func(id int, e *world.Entity) {
 		if !runsMobAI(e) || e.HP <= 0 {
 			return // town/service NPCs don't fight; dead mobs do nothing

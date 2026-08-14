@@ -278,7 +278,49 @@ func respawnDelay(e *Entity) uint32 {
 
 // ClearSeen resets a session's view set (e.g. on entering the world), so all
 // in-view entities get a fresh CreateMob.
-func (w *World) ClearSeen(s *Session) { s.seen = nil }
+func (w *World) ClearSeen(s *Session) {
+	s.seen = nil
+	s.pendingMobCreates = nil
+	s.pendingMobCreateSet = nil
+}
+
+// QueueMobCreate records an NPC/monster that is visible to s but has not yet
+// received its CreateMob packet. It is intentionally separate from MarkSeen:
+// an entity becomes seen only when its packet has actually been queued.
+func (w *World) QueueMobCreate(s *Session, id int) bool {
+	if s.pendingMobCreateSet == nil {
+		s.pendingMobCreateSet = make(map[int]struct{})
+	}
+	if _, queued := s.pendingMobCreateSet[id]; queued {
+		return false
+	}
+	if s.seen != nil {
+		if _, seen := s.seen[id]; seen {
+			return false
+		}
+	}
+	s.pendingMobCreateSet[id] = struct{}{}
+	s.pendingMobCreates = append(s.pendingMobCreates, id)
+	return true
+}
+
+// PopPendingMobCreates returns up to limit queued NPC/monster ids in FIFO
+// order. The handler validates the entities before creating their packets.
+func (w *World) PopPendingMobCreates(s *Session, limit int) []int {
+	if limit <= 0 || len(s.pendingMobCreates) == 0 {
+		return nil
+	}
+	if limit > len(s.pendingMobCreates) {
+		limit = len(s.pendingMobCreates)
+	}
+	ids := s.pendingMobCreates[:limit]
+	for _, id := range ids {
+		delete(s.pendingMobCreateSet, id)
+	}
+	copy(s.pendingMobCreates, s.pendingMobCreates[limit:])
+	s.pendingMobCreates = s.pendingMobCreates[:len(s.pendingMobCreates)-limit]
+	return ids
+}
 
 // MarkSeen records that session s's client now knows entity id; it returns true
 // only the first time (so a CreateMob is sent once per entity as it enters view).

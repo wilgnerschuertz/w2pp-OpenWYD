@@ -94,6 +94,13 @@ type Session struct {
 
 	seen map[int]struct{} // entity ids already create-mob'd to this client (view set)
 
+	// pendingMobCreates holds nearby NPC/monster ids that still need their initial
+	// CreateMob frame. A busy town can contain more entities than the non-blocking
+	// socket queue; spreading this snapshot across simulation pulses avoids
+	// disconnecting a healthy client during character entry.
+	pendingMobCreates   []int
+	pendingMobCreateSet map[int]struct{}
+
 	// S→C send diagnostics (sendstats.go): per-type counts, totals, the trailing
 	// frames and the out-queue high-water mark, dumped on disconnect so a frozen
 	// client leaves a post-mortem. Loop-owned like every other Session field.

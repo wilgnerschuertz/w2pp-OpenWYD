@@ -645,13 +645,27 @@ func (d *Dispatcher) enterWorldView(w *world.World, s *world.Session) {
 // revealMobsInView sends a MSG_CreateMob for every NPC/monster now in the player's
 // view that the client hasn't seen yet (once per entity). Called on entry and on
 // each move, so NPCs appear as the player explores.
+const initialMobCreateBurst = 16
+
 func (d *Dispatcher) revealMobsInView(w *world.World, s *world.Session) {
 	w.ForEachMobInView(s.Conn, func(me *world.Entity) {
-		if w.MarkSeen(s, me.ID) {
-			w.SendTo(s, protocol.Header{Type: protocol.MsgCreateMob, ID: protocol.IDScene},
-				protocol.EncodeCreateMobBody(d.createMobFrom(me, 0)))
-		}
+		w.QueueMobCreate(s, me.ID)
 	})
+	d.flushPendingMobCreates(w, s, initialMobCreateBurst)
+}
+
+// flushPendingMobCreates sends a bounded part of the scene snapshot. Keeping
+// the burst below the 64-frame socket queue leaves room for the character-login
+// frames and regular movement packets produced in the same world pulse.
+func (d *Dispatcher) flushPendingMobCreates(w *world.World, s *world.Session, limit int) {
+	for _, id := range w.PopPendingMobCreates(s, limit) {
+		me := w.Entity(id)
+		if me == nil || me.Mode == world.MobEmpty || !w.MarkSeen(s, id) {
+			continue
+		}
+		w.SendTo(s, protocol.Header{Type: protocol.MsgCreateMob, ID: protocol.IDScene},
+			protocol.EncodeCreateMobBody(d.createMobFrom(me, 0)))
+	}
 }
 
 // createMobFrom builds MSG_CreateMob data from a world entity (player or NPC).
