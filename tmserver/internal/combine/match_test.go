@@ -176,7 +176,7 @@ func TestMatchBlessedRefinementAndLevelChanges(t *testing.T) {
 		target,
 		{Index: 3338, Effects: [3]world.Effect{{Effect: efSanc, Value: 9}}}, {Index: 3338, Effects: [3]world.Effect{{Effect: efSanc, Value: 9}}},
 		{Index: 3338, Effects: [3]world.Effect{{Effect: efSanc, Value: 9}}}, {Index: 3338, Effects: [3]world.Effect{{Effect: efSanc, Value: 9}}},
-		{Index: 413, Effects: [3]world.Effect{{Effect: 61, Value: 50}}},
+		{Index: 4043},
 	}
 	if got := MatchBlessedRefinement(cat, items); got != 400 {
 		t.Fatalf("four +9 items at +11 rate = %d, want 400 tenths", got)
@@ -203,9 +203,9 @@ func TestMatchBlessedRefinementAndLevelChanges(t *testing.T) {
 	if got := MatchBlessedRefinement(cat, items); got != 280 {
 		t.Errorf("four +7 items at +11 rate = %d, want 280 tenths", got)
 	}
-	items[5].Effects[0].Value = 49
+	items[5] = world.Item{Index: 413, Effects: [3]world.Effect{{Effect: 61, Value: 50}}}
 	if got := MatchBlessedRefinement(cat, items); got != 0 {
-		t.Errorf("49 Lac rate = %d, want 0", got)
+		t.Errorf("Lac rate = %d, want 0", got)
 	}
 	items[5] = world.Item{Index: 4043}
 	if got := MatchBlessedRefinement(cat, items); got != 280 {

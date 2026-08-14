@@ -19,7 +19,6 @@ const (
 	anctResultSanc     = 7
 	lightStoneIndex    = 3140
 	blessedRefineIndex = 3338
-	lacDustIndex       = 413
 	protectionEmblem   = 4043
 )
 
@@ -62,7 +61,7 @@ func MatchBlessedRefinement(cat Catalog, items []world.Item) int {
 		}
 		rate += contribution
 	}
-	if (items[5].Index != lacDustIndex || refine.Amount(items[5]) < 50) && items[5].Index != protectionEmblem {
+	if items[5].Index != protectionEmblem {
 		return 0
 	}
 	return rate
