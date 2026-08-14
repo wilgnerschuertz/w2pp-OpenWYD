@@ -122,12 +122,6 @@ func DefaultCombineFamilies(cat combine.Catalog) map[protocol.Type]CombineFamily
 				// The source remains and loses one refine; all ingredients are spent.
 				return []int{1, 2, 3, 4, 5}
 			},
-			ConsumeAmount: func(input int, _ world.Item) int {
-				if input == 5 {
-					return 50 // Poeira de Lactolerium; Emblema is consumed whole.
-				}
-				return 0
-			},
 			ResultInput:  func(_ []world.Item, _ func(int) int) int { return 0 },
 			Apply:        combine.BlessedRefinementResult,
 			FailureApply: combine.BlessedRefinementFailure,
