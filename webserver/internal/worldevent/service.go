@@ -103,7 +103,7 @@ func (s *Service) authorize(ctx context.Context, moderatorID int64) (Result, err
 	if err != nil {
 		return Invalid, fmt.Errorf("worldevent: role lookup %d: %w", moderatorID, err)
 	}
-	if role != "moderator" && role != "admin" {
+	if role != "mod" && role != "developer" && role != "admin" && role != "moderator" {
 		return Forbidden, nil
 	}
 	return OK, nil

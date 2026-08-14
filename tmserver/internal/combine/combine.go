@@ -22,11 +22,20 @@ const (
 // both the original 85..99 and the reduced 100..114). This exact distribution is
 // part of the economy and must NOT be replaced with rand()%100.
 func Roll(r Rand, rate int) (value int, success bool) {
-	v := r.Intn(RollModulo)
-	if v >= FlattenThreshold {
-		v -= FlattenAmount
+	_, value, success = RollDetailed(r, rate)
+	return value, success
+}
+
+// RollDetailed is Roll with the original rand()%115 result preserved for UI
+// feedback. Raw is transformed into Value when it is in the legacy 100..114
+// range; game success must always use Value, never Raw.
+func RollDetailed(r Rand, rate int) (raw, value int, success bool) {
+	raw = r.Intn(RollModulo)
+	value = raw
+	if value >= FlattenThreshold {
+		value -= FlattenAmount
 	}
-	return v, v <= rate
+	return raw, value, value <= rate
 }
 
 // RollTenths performs an exact percentage roll with a rate in tenths of one

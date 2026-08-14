@@ -17,6 +17,8 @@ func TestParseAccess(t *testing.T) {
 		want world.AccessLevel
 	}{
 		{"admin", world.AccessAdmin},
+		{"developer", world.AccessDeveloper},
+		{"mod", world.AccessModerator},
 		{"moderator", world.AccessModerator},
 		{"player", world.AccessPlayer},
 		{"", world.AccessPlayer},

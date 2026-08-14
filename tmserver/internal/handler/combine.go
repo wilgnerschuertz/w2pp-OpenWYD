@@ -32,9 +32,11 @@ type CombineFamily struct {
 	TenthsRate      bool                                             // true when Rate is tenths of one percent.
 	Cost            int64                                            // charged only after a valid recipe match.
 	FailureInputs   func(items []world.Item) []int                   // nil consumes every input.
+	ConsumeAmount   func(input int, item world.Item) int             // 0 = consume the complete input item.
 	ResultInput     func(items []world.Item, roll func(int) int) int // source kept on success.
 	ResultFromInput bool                                             // Apply receives selected input as items[0].
 	Apply           func(items []world.Item) world.Item              // result item on success
+	FailureApply    func(items []world.Item) world.Item              // optional result placed at ResultInput on failure
 }
 
 // combineItemTypes are the Item[]-based combine variants sharing the engine.
@@ -142,8 +144,22 @@ func (d *Dispatcher) combineItem(w *world.World, s *world.Session, h protocol.He
 	if len(items) > 0 {
 		rate = fam.Rate(items)
 	}
+	// Development accounts still have to submit a valid recipe, but a fixed
+	// chance keeps functional testing practical without changing the public
+	// economy. Preserve the rate unit used by each protocol family.
+	adminTestRoll := rate > 0 && s.AccessLevel >= world.AccessDeveloper
+	if adminTestRoll {
+		if fam.TenthsRate {
+			rate = 500
+		} else {
+			rate = 50
+		}
+	}
 	d.log.Info("combine rate evaluated", "conn", s.Conn, "family", fam.Name, "rate", rate, "tenths", fam.TenthsRate)
 	if rate == 0 {
+		if fam.Name != "ArchWeaponAdditional" {
+			d.sendPanelText(w, s, "Composição incorreta. Os itens não foram consumidos.")
+		}
 		// _NN_Wrong_Combination — inputs are NOT consumed.
 		if fam.Name == "ArchWeaponAdditional" {
 			d.sendPanelText(w, s, "Composição incorreta")
@@ -153,6 +169,7 @@ func (d *Dispatcher) combineItem(w *world.World, s *world.Session, h protocol.He
 	}
 
 	if fam.Cost > 0 && !spendGold(e, fam.Cost) {
+		d.sendPanelText(w, s, "Gold insuficiente. Os itens não foram consumidos.")
 		w.Send(s, protocol.MsgCombineComplete, parmPayload(combineInvalid))
 		return
 	}
@@ -172,25 +189,47 @@ func (d *Dispatcher) combineItem(w *world.World, s *world.Session, h protocol.He
 				continue
 			}
 			sl := slots[i]
-			e.Carry[sl] = world.Item{}
+			amount := 0
+			if fam.ConsumeAmount != nil {
+				amount = fam.ConsumeAmount(i, e.Carry[sl])
+			}
+			if amount > 0 && amount < refine.Amount(e.Carry[sl]) {
+				refine.SetAmount(&e.Carry[sl], refine.Amount(e.Carry[sl])-amount)
+			} else {
+				e.Carry[sl] = world.Item{}
+			}
 			w.Send(s, protocol.MsgSendItem, protocol.EncodeSendItemBody(protocol.ItemPlaceCarry, sl, itemToSel(e.Carry[sl])))
 		}
 	}
 	consume(failedInputs)
 
+	var rawRoll, rollValue int
 	var success bool
 	if fam.TenthsRate {
-		_, success = combine.RollTenths(w.Rand(), rate)
+		rollValue, success = combine.RollTenths(w.Rand(), rate)
+		rawRoll = rollValue
+	} else if adminTestRoll {
+		// Administration is a testing mode: this unbiased 1..100 result makes
+		// the stated 50% chance exact without changing the player economy.
+		rollValue = w.Rand().Intn(100) + 1
+		rawRoll = rollValue
+		success = rollValue <= rate
 	} else {
-		_, success = combine.Roll(w.Rand(), rate)
+		rawRoll, rollValue, success = combine.RollDetailed(w.Rand(), rate)
 	}
 	if !success {
-		d.log.Info("combine failed", "conn", s.Conn, "family", fam.Name, "rate", rate)
-		if fam.TenthsRate {
+		d.log.Info("combine failed", "conn", s.Conn, "family", fam.Name, "rate", rate, "raw_roll", rawRoll, "roll", rollValue)
+		d.sendPanelText(w, s, combineFailurePanelText(fam, adminTestRoll, rate, rawRoll, rollValue))
+		if false { // superseded by combineFailurePanelText above
 			d.sendPanelText(w, s, fmt.Sprintf("Falha na composição: %s de chance.", formatTenthsPercent(rate)))
 		}
 		if fam.Cost > 0 {
 			d.sendEtc(w, s, e)
+		}
+		if fam.FailureApply != nil && len(slots) > 0 {
+			ipos := slots[0]
+			e.Carry[ipos] = fam.FailureApply(items)
+			w.Send(s, protocol.MsgSendItem, protocol.EncodeSendItemBody(protocol.ItemPlaceCarry, ipos, itemToSel(e.Carry[ipos])))
 		}
 		w.Send(s, protocol.MsgCombineComplete, parmPayload(combineFailed))
 		w.SaveCharacterAsync(s)
@@ -207,7 +246,7 @@ func (d *Dispatcher) combineItem(w *world.World, s *world.Session, h protocol.He
 		resultInput = 0
 	}
 	for i := range slots {
-		if i == resultInput && containsInput(failedInputs, i) {
+		if containsInput(failedInputs, i) || i == resultInput {
 			continue
 		}
 		sl := slots[i]
@@ -229,6 +268,16 @@ func (d *Dispatcher) combineItem(w *world.World, s *world.Session, h protocol.He
 	if fam.Name == "Aylin" {
 		d.broadcastAylinSuccess(w, e, e.Carry[ipos])
 	}
+	if fam.Name == "BlessedRefinement" {
+		d.broadcastBlessedRefinementSuccess(w, e, e.Carry[ipos])
+	}
+	if fam.Name == "ArchAdditional" {
+		d.broadcastArchAdditionalSuccess(w, e, e.Carry[ipos])
+	}
+	if fam.Name == "ArchWeaponAdditional" {
+		d.broadcastArchWeaponAdditionalSuccess(w, e, e.Carry[ipos])
+	}
+	d.sendPanelText(w, s, "Composição realizada com sucesso.")
 	if fam.Cost > 0 {
 		d.sendEtc(w, s, e)
 	}
@@ -277,6 +326,58 @@ func (d *Dispatcher) broadcastAnctSuccess(w *world.World, player *world.Entity, 
 	})
 }
 
+func (d *Dispatcher) broadcastBlessedRefinementSuccess(w *world.World, player *world.Entity, item world.Item) {
+	if player == nil {
+		return
+	}
+	itemName := d.itemNames[int(item.Index)]
+	if itemName == "" {
+		itemName = fmt.Sprintf("item %d", item.Index)
+	}
+	text := fmt.Sprintf("O Jogador %s refinou o item %s para +%d", player.Name, itemName, refine.Level(item))
+	var payload [128]byte
+	copy(payload[:], protocol.EncodeClientText(text))
+	w.ForEachPlaying(-1, func(target *world.Session, _ *world.Entity) {
+		w.SendTo(target, protocol.Header{Type: protocol.MsgMessagePanel, ID: 0}, payload[:])
+	})
+}
+
+// broadcastArchWeaponAdditionalSuccess announces a completed additional transfer
+// only after the destination item has been written back to the player's carry.
+func (d *Dispatcher) broadcastArchWeaponAdditionalSuccess(w *world.World, player *world.Entity, item world.Item) {
+	if player == nil {
+		return
+	}
+	itemName := d.itemNames[int(item.Index)]
+	if itemName == "" {
+		itemName = fmt.Sprintf("item %d", item.Index)
+	}
+	text := fmt.Sprintf("O Jogador %s passou adicional para a arma %s", player.Name, itemName)
+	var payload [128]byte
+	copy(payload[:], protocol.EncodeClientText(text))
+	w.ForEachPlaying(-1, func(target *world.Session, _ *world.Entity) {
+		w.SendTo(target, protocol.Header{Type: protocol.MsgMessagePanel, ID: 0}, payload[:])
+	})
+}
+
+// broadcastArchAdditionalSuccess announces a completed set-Arch additional
+// transfer only after the destination armour has been stored in the inventory.
+func (d *Dispatcher) broadcastArchAdditionalSuccess(w *world.World, player *world.Entity, item world.Item) {
+	if player == nil {
+		return
+	}
+	itemName := d.itemNames[int(item.Index)]
+	if itemName == "" {
+		itemName = fmt.Sprintf("item %d", item.Index)
+	}
+	text := fmt.Sprintf("O Jogador %s passou adicional para o set %s", player.Name, itemName)
+	var payload [128]byte
+	copy(payload[:], protocol.EncodeClientText(text))
+	w.ForEachPlaying(-1, func(target *world.Session, _ *world.Entity) {
+		w.SendTo(target, protocol.Header{Type: protocol.MsgMessagePanel, ID: 0}, payload[:])
+	})
+}
+
 func formatTenthsPercent(rate int) string {
 	if rate < 0 {
 		rate = 0
@@ -288,6 +389,28 @@ func formatTenthsPercent(rate int) string {
 		return fmt.Sprintf("%d%%", rate/10)
 	}
 	return fmt.Sprintf("%d,%d%%", rate/10, rate%10)
+}
+
+func combineFailurePanelText(fam CombineFamily, adminTestRoll bool, rate, rawRoll, rollValue int) string {
+	if fam.TenthsRate {
+		return fmt.Sprintf(
+			"Falha na composição. Resultado: %s | Necessário: abaixo de %s",
+			formatTenthsPercent(rollValue), formatTenthsPercent(rate),
+		)
+	}
+	if adminTestRoll {
+		return fmt.Sprintf(
+			"Falha na composição. Resultado: %d/100 | Necessário: até %d/100",
+			rollValue, rate,
+		)
+	}
+	if rawRoll != rollValue {
+		return fmt.Sprintf(
+			"Falha na composição. Rolagem: %d para %d | Limite: %d",
+			rawRoll, rollValue, rate,
+		)
+	}
+	return fmt.Sprintf("Falha na composição. Rolagem: %d | Limite: %d", rollValue, rate)
 }
 
 // combineExtracao handles _MSG_CombineItemExtracao (0x02D4): Huntress extraction

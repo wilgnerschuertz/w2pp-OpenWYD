@@ -292,7 +292,7 @@ func parseAdminItemSpec(args string) (world.Item, int, bool) {
 // accessible carry slot. It is deliberately server-side and admin-only so test
 // items cannot be granted by ordinary chat or by a forged client packet.
 func (d *Dispatcher) adminGiveItem(w *world.World, s *world.Session, args []byte) {
-	if s.Mode != world.UserPlay || s.AccessLevel != world.AccessAdmin {
+	if s.Mode != world.UserPlay || s.AccessLevel < world.AccessDeveloper {
 		return
 	}
 	it, index, ok := parseAdminItemSpec(cstr(args))
@@ -321,7 +321,7 @@ func (d *Dispatcher) adminGiveItem(w *world.World, s *world.Session, args []byte
 // Global body/class meshes without changing normal equipment flows.
 // Usage: /equip <slot> <item_id>
 func (d *Dispatcher) adminEquipItem(w *world.World, s *world.Session, args []byte) {
-	if s.Mode != world.UserPlay || s.AccessLevel != world.AccessAdmin {
+	if s.Mode != world.UserPlay || s.AccessLevel < world.AccessDeveloper {
 		return
 	}
 	fields := strings.Fields(cstr(args))

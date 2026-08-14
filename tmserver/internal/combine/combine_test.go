@@ -32,6 +32,13 @@ func TestRollExact(t *testing.T) {
 }
 
 // TestRollWithLCG ties to the real stream: first rand 41 ⇒ value 41.
+func TestRollDetailedRetainsLegacyRawValue(t *testing.T) {
+	raw, value, success := RollDetailed(fixedRand{100}, 84)
+	if raw != 100 || value != 85 || success {
+		t.Fatalf("RollDetailed(100, 84) = (%d, %d, %v), want (100, 85, false)", raw, value, success)
+	}
+}
+
 func TestRollWithLCG(t *testing.T) {
 	if v, ok := Roll(rng.New(), 50); v != 41 || !ok {
 		t.Errorf("Roll(LCG, 50) = (%d,%v), want (41,true)", v, ok)
