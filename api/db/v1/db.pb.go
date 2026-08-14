@@ -1426,7 +1426,10 @@ type Item struct {
 	// Per-instance Legionário (Le) PvP/PvM RNG modifier. It deliberately lives
 	// outside the three legacy STRUCT_ITEM effect pairs so it never displaces
 	// refinement, gems, or existing random effects.
-	LeModifier    int32 `protobuf:"varint,10,opt,name=le_modifier,json=leModifier,proto3" json:"le_modifier,omitempty"`
+	LeModifier int32 `protobuf:"varint,10,opt,name=le_modifier,json=leModifier,proto3" json:"le_modifier,omitempty"`
+	// Server-only durable identity. It never goes to WYD.exe's legacy item
+	// packet, but survives inventory, cargo and P2P ownership changes.
+	InstanceId    string `protobuf:"bytes,11,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1529,6 +1532,13 @@ func (x *Item) GetLeModifier() int32 {
 		return x.LeModifier
 	}
 	return 0
+}
+
+func (x *Item) GetInstanceId() string {
+	if x != nil {
+		return x.InstanceId
+	}
+	return ""
 }
 
 type Affect struct {
@@ -8685,7 +8695,7 @@ const file_api_db_v1_db_proto_rawDesc = "" +
 	"\rdaily_exp_day\x18O \x01(\x05R\vdailyExpDay\x12-\n" +
 	"\x13donate_last_at_unix\x18P \x01(\x03R\x10donateLastAtUnix\x12!\n" +
 	"\fdonate_count\x18Q \x01(\x05R\vdonateCount\x12\x1a\n" +
-	"\brevision\x18R \x01(\x03R\brevision\"\xee\x01\n" +
+	"\brevision\x18R \x01(\x03R\brevision\"\x8f\x02\n" +
 	"\x04Item\x12\x12\n" +
 	"\x04slot\x18\x01 \x01(\x05R\x04slot\x12\x14\n" +
 	"\x05index\x18\x02 \x01(\x05R\x05index\x12\x12\n" +
@@ -8699,7 +8709,9 @@ const file_api_db_v1_db_proto_rawDesc = "" +
 	"expires_at\x18\t \x01(\x03R\texpiresAt\x12\x1f\n" +
 	"\vle_modifier\x18\n" +
 	" \x01(\x05R\n" +
-	"leModifier\"\\\n" +
+	"leModifier\x12\x1f\n" +
+	"\vinstance_id\x18\v \x01(\tR\n" +
+	"instanceId\"\\\n" +
 	"\x06Affect\x12\x12\n" +
 	"\x04type\x18\x01 \x01(\x05R\x04type\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\x05R\x05value\x12\x14\n" +

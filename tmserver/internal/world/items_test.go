@@ -20,6 +20,9 @@ func TestAddToCargo(t *testing.T) {
 	if st.Items[1].Index != 100 {
 		t.Errorf("slot 1 index = %d, want 100", st.Items[1].Index)
 	}
+	if st.Items[1].InstanceID == "" {
+		t.Error("cargo item did not receive a durable instance id")
+	}
 
 	// Fill the rest; the cargo is now full and further adds are lost.
 	for i := 2; i < MaxCargo; i++ {
@@ -29,6 +32,19 @@ func TestAddToCargo(t *testing.T) {
 	}
 	if got := w.AddToCargo(st, Item{Index: 999}); got != -1 {
 		t.Errorf("AddToCargo into full cargo = %d, want -1 (lost)", got)
+	}
+}
+
+func TestEnsureItemInstanceIDIsStable(t *testing.T) {
+	it := Item{Index: 100}
+	EnsureItemInstanceID(&it)
+	if it.InstanceID == "" {
+		t.Fatal("instance id is empty")
+	}
+	first := it.InstanceID
+	EnsureItemInstanceID(&it)
+	if it.InstanceID != first {
+		t.Fatalf("instance id changed from %q to %q", first, it.InstanceID)
 	}
 }
 

@@ -200,6 +200,7 @@ type CharacterState struct {
 // SavedItem is one positional inventory/equip slot in a CharacterSave. Slot is
 // the array index (positional meaning preserved); empty slots are omitted.
 type SavedItem struct {
+	InstanceID string
 	Slot       int
 	Index      int16
 	Eff1       uint8

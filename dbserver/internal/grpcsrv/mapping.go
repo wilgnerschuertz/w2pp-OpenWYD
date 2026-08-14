@@ -232,6 +232,7 @@ func protoToByteArr(v []uint32, n int) []uint8 {
 
 func itemToProto(it domain.Item) *dbv1.Item {
 	return &dbv1.Item{
+		InstanceId: it.InstanceID,
 		Slot:       int32(it.Slot),
 		Index:      int32(it.Index),
 		Eff1:       int32(it.Eff1),
@@ -263,6 +264,7 @@ func protoToItems(items []*dbv1.Item) []domain.Item {
 	out := make([]domain.Item, 0, len(items))
 	for _, it := range items {
 		out = append(out, domain.Item{
+			InstanceID: it.GetInstanceId(),
 			Slot:       int(it.GetSlot()),
 			Index:      int16(it.GetIndex()),
 			Eff1:       uint8(it.GetEff1()),

@@ -278,6 +278,9 @@ message Item {
   // outside the three legacy STRUCT_ITEM effect pairs so it never displaces
   // refinement, gems, or existing random effects.
   int32 le_modifier = 10;
+  // Server-only durable identity. It never goes to WYD.exe's legacy item
+  // packet, but survives inventory, cargo and P2P ownership changes.
+  string instance_id = 11;
 }
 
 message Affect {

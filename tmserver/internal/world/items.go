@@ -1,5 +1,10 @@
 package world
 
+import (
+	cryptorand "crypto/rand"
+	"fmt"
+)
+
 // Effect is one of an item's three effect/value pairs (STRUCT_ITEM, data-formats
 // §1.5). World-local mirror, kept separate from internal/savefmt on purpose: this
 // type backs the hot wire/world path, while internal/savefmt models the on-disk
@@ -11,8 +16,11 @@ type Effect struct {
 
 // Item is an in-memory STRUCT_ITEM. Index==0 means an empty slot.
 type Item struct {
-	Index   int16
-	Effects [3]Effect
+	// InstanceID is server-only durable identity. It is intentionally outside
+	// STRUCT_ITEM, whose eight-byte wire representation must stay untouched.
+	InstanceID string
+	Index      int16
+	Effects    [3]Effect
 	// ExpiresAt is the Unix-seconds expiry for timed items (0 = permanent). It is
 	// carried through persistence; the world drops the item once it passes.
 	ExpiresAt int64
@@ -23,6 +31,22 @@ type Item struct {
 
 // Empty reports whether the slot holds no item.
 func (it Item) Empty() bool { return it.Index == 0 }
+
+// EnsureItemInstanceID assigns a random UUID to a newly-created item. A failed
+// OS entropy read leaves it empty; persistence then generates the UUID inside
+// its transaction instead of risking a predictable fallback identifier.
+func EnsureItemInstanceID(it *Item) {
+	if it == nil || it.Empty() || it.InstanceID != "" {
+		return
+	}
+	var raw [16]byte
+	if _, err := cryptorand.Read(raw[:]); err != nil {
+		return
+	}
+	raw[6] = (raw[6] & 0x0f) | 0x40
+	raw[8] = (raw[8] & 0x3f) | 0x80
+	it.InstanceID = fmt.Sprintf("%x-%x-%x-%x-%x", raw[0:4], raw[4:6], raw[6:8], raw[8:10], raw[10:16])
+}
 
 // Item container kinds (ITEM_PLACE_*), confirmed by Basedef.h:146-148.
 const (
@@ -68,6 +92,7 @@ type StaticWorldItem struct {
 // spatial grid. It returns the new ground id (∈ [1, MaxItem)) or -1 if the floor
 // is full. Loop-only.
 func (w *World) CreateGroundItem(item Item, x, y int16) int {
+	EnsureItemInstanceID(&item)
 	for id := 1; id < MaxItem; id++ {
 		if w.ground[id] == nil {
 			w.ground[id] = &GroundItem{ID: id, Item: item, X: x, Y: y, Mode: 1}
@@ -148,6 +173,7 @@ func (w *World) RemoveGroundItem(id int) {
 // AddToCarry puts item in the entity's first empty inventory slot, returning the
 // slot index, or -1 if the inventory is full. Loop-only.
 func (w *World) AddToCarry(e *Entity, item Item) int {
+	EnsureItemInstanceID(&item)
 	return addFirstEmpty(e.Carry[:], item)
 }
 
@@ -159,6 +185,7 @@ func (w *World) AddToCargo(st *CargoState, item Item) int {
 	if st == nil {
 		return -1
 	}
+	EnsureItemInstanceID(&item)
 	return addFirstEmpty(st.Items[:], item)
 }
 

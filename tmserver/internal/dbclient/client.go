@@ -797,7 +797,8 @@ func characterStateFromProto(c *dbv1.Character) world.CharacterState {
 // itemFromProto maps one persisted item to the in-world STRUCT_ITEM shape.
 func itemFromProto(it *dbv1.Item) world.Item {
 	return world.Item{
-		Index: int16(it.GetIndex()),
+		InstanceID: it.GetInstanceId(),
+		Index:      int16(it.GetIndex()),
 		Effects: [3]world.Effect{
 			{Effect: uint8(it.GetEff1()), Value: uint8(it.GetEffv1())},
 			{Effect: uint8(it.GetEff2()), Value: uint8(it.GetEffv2())},
@@ -904,6 +905,7 @@ func savedItemsToProto(items []world.SavedItem) []*dbv1.Item {
 	out := make([]*dbv1.Item, 0, len(items))
 	for _, it := range items {
 		out = append(out, &dbv1.Item{
+			InstanceId: it.InstanceID,
 			Slot:       int32(it.Slot),
 			Index:      int32(it.Index),
 			Eff1:       int32(it.Eff1),

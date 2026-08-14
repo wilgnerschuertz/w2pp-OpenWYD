@@ -230,14 +230,17 @@ type PartyGroupMember struct {
 // Item is a normalized inventory/equip/cargo entry. Slot preserves the array
 // index (positional meaning); empty slots are not represented.
 type Item struct {
-	Slot  int
-	Index int16
-	Eff1  uint8
-	EffV1 uint8
-	Eff2  uint8
-	EffV2 uint8
-	Eff3  uint8
-	EffV3 uint8
+	// InstanceID is the stable UUID of this physical item. It remains unchanged
+	// when the item moves across slots, characters, cargo or a P2P trade.
+	InstanceID string
+	Slot       int
+	Index      int16
+	Eff1       uint8
+	EffV1      uint8
+	Eff2       uint8
+	EffV2      uint8
+	Eff3       uint8
+	EffV3      uint8
 	// ExpiresAt is the Unix-seconds expiry for timed items (0 = permanent).
 	ExpiresAt  int64
 	LeModifier uint8
