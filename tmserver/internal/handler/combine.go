@@ -147,7 +147,8 @@ func (d *Dispatcher) combineItem(w *world.World, s *world.Session, h protocol.He
 	// Development accounts still have to submit a valid recipe, but a fixed
 	// chance keeps functional testing practical without changing the public
 	// economy. Preserve the rate unit used by each protocol family.
-	if rate > 0 && s.AccessLevel >= world.AccessDeveloper {
+	adminTestRoll := rate > 0 && s.AccessLevel >= world.AccessDeveloper
+	if adminTestRoll {
 		if fam.TenthsRate {
 			rate = 500
 		} else {
@@ -156,6 +157,9 @@ func (d *Dispatcher) combineItem(w *world.World, s *world.Session, h protocol.He
 	}
 	d.log.Info("combine rate evaluated", "conn", s.Conn, "family", fam.Name, "rate", rate, "tenths", fam.TenthsRate)
 	if rate == 0 {
+		if fam.Name != "ArchWeaponAdditional" {
+			d.sendPanelText(w, s, "Composição incorreta. Os itens não foram consumidos.")
+		}
 		// _NN_Wrong_Combination — inputs are NOT consumed.
 		if fam.Name == "ArchWeaponAdditional" {
 			d.sendPanelText(w, s, "Composição incorreta")
@@ -165,6 +169,7 @@ func (d *Dispatcher) combineItem(w *world.World, s *world.Session, h protocol.He
 	}
 
 	if fam.Cost > 0 && !spendGold(e, fam.Cost) {
+		d.sendPanelText(w, s, "Gold insuficiente. Os itens não foram consumidos.")
 		w.Send(s, protocol.MsgCombineComplete, parmPayload(combineInvalid))
 		return
 	}
@@ -198,15 +203,24 @@ func (d *Dispatcher) combineItem(w *world.World, s *world.Session, h protocol.He
 	}
 	consume(failedInputs)
 
+	var rawRoll, rollValue int
 	var success bool
 	if fam.TenthsRate {
-		_, success = combine.RollTenths(w.Rand(), rate)
+		rollValue, success = combine.RollTenths(w.Rand(), rate)
+		rawRoll = rollValue
+	} else if adminTestRoll {
+		// Administration is a testing mode: this unbiased 1..100 result makes
+		// the stated 50% chance exact without changing the player economy.
+		rollValue = w.Rand().Intn(100) + 1
+		rawRoll = rollValue
+		success = rollValue <= rate
 	} else {
-		_, success = combine.Roll(w.Rand(), rate)
+		rawRoll, rollValue, success = combine.RollDetailed(w.Rand(), rate)
 	}
 	if !success {
-		d.log.Info("combine failed", "conn", s.Conn, "family", fam.Name, "rate", rate)
-		if fam.TenthsRate {
+		d.log.Info("combine failed", "conn", s.Conn, "family", fam.Name, "rate", rate, "raw_roll", rawRoll, "roll", rollValue)
+		d.sendPanelText(w, s, combineFailurePanelText(fam, adminTestRoll, rate, rawRoll, rollValue))
+		if false { // superseded by combineFailurePanelText above
 			d.sendPanelText(w, s, fmt.Sprintf("Falha na composição: %s de chance.", formatTenthsPercent(rate)))
 		}
 		if fam.Cost > 0 {
@@ -263,6 +277,7 @@ func (d *Dispatcher) combineItem(w *world.World, s *world.Session, h protocol.He
 	if fam.Name == "ArchWeaponAdditional" {
 		d.broadcastArchWeaponAdditionalSuccess(w, e, e.Carry[ipos])
 	}
+	d.sendPanelText(w, s, "Composição realizada com sucesso.")
 	if fam.Cost > 0 {
 		d.sendEtc(w, s, e)
 	}
@@ -374,6 +389,28 @@ func formatTenthsPercent(rate int) string {
 		return fmt.Sprintf("%d%%", rate/10)
 	}
 	return fmt.Sprintf("%d,%d%%", rate/10, rate%10)
+}
+
+func combineFailurePanelText(fam CombineFamily, adminTestRoll bool, rate, rawRoll, rollValue int) string {
+	if fam.TenthsRate {
+		return fmt.Sprintf(
+			"Falha na composição. Resultado: %s | Necessário: abaixo de %s",
+			formatTenthsPercent(rollValue), formatTenthsPercent(rate),
+		)
+	}
+	if adminTestRoll {
+		return fmt.Sprintf(
+			"Falha na composição. Resultado: %d/100 | Necessário: até %d/100",
+			rollValue, rate,
+		)
+	}
+	if rawRoll != rollValue {
+		return fmt.Sprintf(
+			"Falha na composição. Rolagem: %d para %d | Limite: %d",
+			rawRoll, rollValue, rate,
+		)
+	}
+	return fmt.Sprintf("Falha na composição. Rolagem: %d | Limite: %d", rollValue, rate)
 }
 
 // combineExtracao handles _MSG_CombineItemExtracao (0x02D4): Huntress extraction
