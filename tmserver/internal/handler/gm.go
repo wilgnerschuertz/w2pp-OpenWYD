@@ -81,7 +81,7 @@ func (d *Dispatcher) runGMCommand(w *world.World, s *world.Session, args []byte)
 // Equipment and cargo are intentionally preserved so this remains a safe test
 // reset rather than a destructive character wipe.
 func (d *Dispatcher) adminClearInventory(w *world.World, s *world.Session) {
-	if s.Mode != world.UserPlay || s.AccessLevel != world.AccessAdmin {
+	if s.Mode != world.UserPlay || s.AccessLevel < world.AccessDeveloper {
 		return
 	}
 	e := w.Entity(s.Conn)
@@ -99,7 +99,7 @@ func (d *Dispatcher) adminClearInventory(w *world.World, s *world.Session) {
 // runAdminCommand contains operations reserved for account.role=admin. It is
 // separate from /gm so moderators never acquire administrative movement tools.
 func (d *Dispatcher) runAdminCommand(w *world.World, s *world.Session, args []byte) {
-	if s.Mode != world.UserPlay || s.AccessLevel != world.AccessAdmin {
+	if s.Mode != world.UserPlay || s.AccessLevel < world.AccessDeveloper {
 		d.log.Warn("admin command denied", "conn", s.Conn, "account", s.AccountName, "role", s.AccessLevel)
 		return
 	}
@@ -144,7 +144,7 @@ func (d *Dispatcher) runAdminCommand(w *world.World, s *world.Session, args []by
 // notice panel. It intentionally lives on the /a bus so moderators cannot use
 // the server-wide panel reserved for operational announcements.
 func (d *Dispatcher) adminNotice(w *world.World, s *world.Session, text string) {
-	if s.Mode != world.UserPlay || s.AccessLevel != world.AccessAdmin {
+	if s.Mode != world.UserPlay || s.AccessLevel < world.AccessDeveloper {
 		return
 	}
 	text = strings.TrimSpace(text)
@@ -165,7 +165,7 @@ func (d *Dispatcher) adminNotice(w *world.World, s *world.Session, text string) 
 // This is intentionally scoped to fields safe to edit while online. Equipment,
 // inventory and affects remain authoritative in the current live session.
 func (d *Dispatcher) adminReloadCharacter(w *world.World, s *world.Session) {
-	if s.Mode != world.UserPlay || s.AccessLevel != world.AccessAdmin {
+	if s.Mode != world.UserPlay || s.AccessLevel < world.AccessDeveloper {
 		return
 	}
 	accountID, slot := s.AccountID, s.Slot
@@ -251,7 +251,7 @@ func (d *Dispatcher) adminReloadCharacter(w *world.World, s *world.Session) {
 // Effects[0] stores mount HP, Effects[1] stores level/sanctity and Effects[2]
 // stores the legacy feed counter (100 for a test pet).
 func (d *Dispatcher) adminGivePet(w *world.World, s *world.Session, rest string) {
-	if s.Mode != world.UserPlay || s.AccessLevel != world.AccessAdmin {
+	if s.Mode != world.UserPlay || s.AccessLevel < world.AccessDeveloper {
 		return
 	}
 	index, err := strconv.Atoi(firstToken(rest))

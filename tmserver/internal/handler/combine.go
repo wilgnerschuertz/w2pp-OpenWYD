@@ -144,6 +144,16 @@ func (d *Dispatcher) combineItem(w *world.World, s *world.Session, h protocol.He
 	if len(items) > 0 {
 		rate = fam.Rate(items)
 	}
+	// Development accounts still have to submit a valid recipe, but a fixed
+	// chance keeps functional testing practical without changing the public
+	// economy. Preserve the rate unit used by each protocol family.
+	if rate > 0 && s.AccessLevel >= world.AccessDeveloper {
+		if fam.TenthsRate {
+			rate = 500
+		} else {
+			rate = 50
+		}
+	}
 	d.log.Info("combine rate evaluated", "conn", s.Conn, "family", fam.Name, "rate", rate, "tenths", fam.TenthsRate)
 	if rate == 0 {
 		// _NN_Wrong_Combination — inputs are NOT consumed.

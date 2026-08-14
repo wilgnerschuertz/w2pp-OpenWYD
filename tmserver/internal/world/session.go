@@ -22,17 +22,20 @@ type AccessLevel uint8
 // Access tiers. Player is the zero value: an unknown/absent role is never a GM.
 const (
 	AccessPlayer    AccessLevel = iota // no GM privilege
-	AccessModerator                    // in-game moderation (the first-batch commands)
-	AccessAdmin                        // reserved for future destructive/server-wide ops
+	AccessModerator                    // in-game moderation commands
+	AccessDeveloper                    // test/development commands and rules
+	AccessAdmin                        // full administrative authority
 )
 
-// ParseAccess maps an account.role string ('player'/'moderator'/'admin') to its
+// ParseAccess maps an account.role string ('player'/'mod'/'developer'/'admin') to its
 // AccessLevel. Any unrecognized value is AccessPlayer (fail closed).
 func ParseAccess(role string) AccessLevel {
 	switch role {
 	case "admin":
 		return AccessAdmin
-	case "moderator":
+	case "developer":
+		return AccessDeveloper
+	case "mod", "moderator": // moderator is accepted only for pre-enum compatibility.
 		return AccessModerator
 	default:
 		return AccessPlayer
@@ -44,8 +47,10 @@ func (a AccessLevel) String() string {
 	switch a {
 	case AccessAdmin:
 		return "admin"
+	case AccessDeveloper:
+		return "developer"
 	case AccessModerator:
-		return "moderator"
+		return "mod"
 	default:
 		return "player"
 	}
