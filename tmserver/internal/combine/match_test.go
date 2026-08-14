@@ -140,7 +140,9 @@ func TestMatchAnctRejectsInvalid(t *testing.T) {
 }
 
 func TestMatchAilynRequiresTwoPlus9ItemsSageAndEqualJewels(t *testing.T) {
-	cat := Catalog{Pos: map[int]int{801: 2}}
+	// Weapons use the legacy 192 slot mask and must be eligible, including
+	// Anct weapons created by the preceding Compositor recipe.
+	cat := Catalog{Pos: map[int]int{801: 192}}
 	items := []world.Item{
 		{Index: 801, Effects: [3]world.Effect{{Effect: efSanc, Value: 9}, {Effect: 2, Value: 20}}},
 		{Index: 801, Effects: [3]world.Effect{{Effect: efSanc, Value: 9}, {Effect: 2, Value: 24}}},

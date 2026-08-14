@@ -181,7 +181,10 @@ func MatchAilyn(cat Catalog, items []world.Item) int {
 		return 0
 	}
 	switch cat.Pos[int(items[0].Index)] {
-	case 2, 4, 8, 16, 32:
+	case 2, 4, 8, 16, 32, 192:
+		// 192 is the legacy weapon slot mask. It must be accepted here as
+		// well as the armour slots: a +9 Anct weapon remains a valid +10
+		// candidate, just like a +9 set piece.
 	default:
 		return 0
 	}
