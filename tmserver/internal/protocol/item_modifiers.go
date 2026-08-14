@@ -19,6 +19,20 @@ const (
 	ItemModifierDefensePvP
 	ItemModifierDamagePvM
 	ItemModifierDefensePvM
+	ItemModifierDefense
+	ItemModifierDamage
+	ItemModifierAttackSpeed
+	ItemModifierMagicAttack
+	ItemModifierHP
+	// Critical stores hundredths of one percent: 500 means 5.00%.
+	ItemModifierCritical
+	ItemModifierSkillLearning
+	ItemModifierImmunity
+	ItemModifierSkillDelay
+	ItemModifierDamageAbsorb
+	ItemModifierDamagePiercing
+	ItemModifierExperienceBonus
+	ItemModifierDropBonus
 )
 
 // EncodeItemModifiers encodes a variable list: place u16, slot u16, count u16,

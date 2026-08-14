@@ -157,20 +157,20 @@ func TestWeaponDamage(t *testing.T) {
 		t.Errorf("one-handed weaponDamage = %d, want 40", got)
 	}
 	e.Equip[weaponSlotL] = world.Item{Index: 101}
-	if got := d.weaponDamage(e); got != 50 { // 40 + 20/2
-		t.Errorf("dual-wield weaponDamage = %d, want 50", got)
+	if got := d.weaponDamage(e); got != 46 { // 40 + 20/3
+		t.Errorf("dual-wield weaponDamage = %d, want 46", got)
 	}
 	e.Class = 0
 	e.SkillClass = 0
 	e.LearnedSkill = 1 << 9
-	if got := d.weaponDamage(e); got != 60 { // Mestre das Armas: 40 + 20
-		t.Errorf("TK Mestre das Armas weaponDamage = %d, want 60", got)
+	if got := d.weaponDamage(e); got != 46 { // GetWeaponDamage has no skill exception
+		t.Errorf("TK Mestre das Armas weaponDamage = %d, want 46", got)
 	}
 	e.Class = 3
 	e.SkillClass = 3
 	e.LearnedSkill = 1 << 10
-	if got := d.weaponDamage(e); got != 60 { // Pericia do Cacador: 40 + 20
-		t.Errorf("HT Pericia do Cacador weaponDamage = %d, want 60", got)
+	if got := d.weaponDamage(e); got != 46 { // GetWeaponDamage has no skill exception
+		t.Errorf("HT Pericia do Cacador weaponDamage = %d, want 46", got)
 	}
 }
 

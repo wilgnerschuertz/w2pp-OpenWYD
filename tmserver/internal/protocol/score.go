@@ -6,6 +6,28 @@ package protocol
 // fields, pack(1) (Basedef.h:1823) → 152 bytes total.
 const updateScoreSize = 152
 
+// AdvancedStatsData is the private server-authoritative snapshot rendered by
+// the maintained client's advanced status panel.
+type AdvancedStatsData struct {
+	Values [21]int32
+	Exp    int64
+}
+
+const advancedStatsSize = HeaderSize + 23*4
+
+// EncodeAdvancedStats builds MSG_AdvancedStats (0x0EDD).
+func EncodeAdvancedStats(s AdvancedStatsData) []byte {
+	b := make([]byte, advancedStatsSize-HeaderSize)
+	for i, value := range s.Values {
+		le.PutUint32(b[i*4:], uint32(value))
+	}
+	// The client keeps EXP as two dwords so the legacy x86 compiler cannot
+	// introduce padding for an int64 field in the packet structure.
+	le.PutUint32(b[21*4:], uint32(s.Exp))
+	le.PutUint32(b[22*4:], uint32(uint64(s.Exp)>>32))
+	return b
+}
+
 // ScoreData is the subset of STRUCT_SCORE/MSG_UpdateScore the world fills.
 type ScoreData struct {
 	Level     int32

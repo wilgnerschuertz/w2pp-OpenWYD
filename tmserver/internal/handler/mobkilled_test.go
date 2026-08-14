@@ -381,7 +381,7 @@ func TestBabyMountKillEligible(t *testing.T) {
 		ID:          world.MaxUser,
 		Clan:        summonClan,
 		Summoner:    1,
-		EquipVisual: [world.MaxEquip]uint16{babyMountFaceLo},
+		EquipVisual: [16]uint16{babyMountFaceLo},
 	}
 	mob := &world.Entity{ID: world.MaxUser + 1, Clan: 0}
 	if !babyMountKillEligible(killer, mob) {

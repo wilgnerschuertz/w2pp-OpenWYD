@@ -13,7 +13,7 @@ import "context"
 type ShopItem struct {
 	Slot     int
 	Index    uint16
-	Quantity uint8
+	Quantity uint16
 	Eff      [3][2]uint8
 }
 

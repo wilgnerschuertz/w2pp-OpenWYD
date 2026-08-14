@@ -50,6 +50,7 @@ func (d *Dispatcher) applyEnvDamage(w *world.World, s *world.Session, e *world.E
 		dmg = e.HP
 	}
 	e.HP -= dmg
+	d.syncRiddenMountDamage(w, e, dmg)
 	damageReqHp(s, e, dmg)
 	d.tryNyerdesRevive(w, e)
 	setReqMp(s, e)

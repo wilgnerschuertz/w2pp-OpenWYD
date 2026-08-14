@@ -35,8 +35,8 @@ func TestEquipGemSapphireExpBonus(t *testing.T) {
 	if got := itemGem(e.Equip[1]); got != 2 {
 		t.Fatalf("itemGem(232) = %d, want 2", got)
 	}
-	if got := d.equipExpBonus(e); got != 2 {
-		t.Errorf("safira gem = %d, want 2", got)
+	if got := d.equipExpBonus(e); got != 8 {
+		t.Errorf("safira gem = %d, want 8", got)
 	}
 }
 
@@ -45,11 +45,11 @@ func TestDiamondGemDropBonus(t *testing.T) {
 	e.Equip[1] = world.Item{Index: 100, Effects: [3]world.Effect{{Effect: efSanc, Value: 230}}}
 	e.Equip[2] = world.Item{Index: 101, Effects: [3]world.Effect{{Effect: efSanc, Value: 234}}}
 	e.Equip[weaponSlotR] = world.Item{Index: 102, Effects: [3]world.Effect{{Effect: efSanc, Value: 238}}}
-	if got := equipDropBonus(e); got != 8 {
-		t.Fatalf("diamond drop bonus = %d, want set 4 + weapon 4", got)
+	if got := equipDropBonus(e); got != 24 {
+		t.Fatalf("diamond drop bonus = %d, want 8 per equipped gem", got)
 	}
-	if got := modifiedDropChanceBPS(1_500, equipDropBonus(e)); got != 1_620 {
-		t.Fatalf("modified chance = %d, want 1620", got)
+	if got := modifiedDropChanceBPS(1_500, equipDropBonus(e)); got != 1_860 {
+		t.Fatalf("modified chance = %d, want 1860", got)
 	}
 }
 

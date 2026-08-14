@@ -48,6 +48,7 @@ func TestRespawnMob(t *testing.T) {
 	}
 }
 
+
 // TestRespawnSkipsNPC verifies that a non-monster NPC (Merchant != 0) is never
 // queued for respawn — shops/quest givers don't die.
 func TestRespawnSkipsNPC(t *testing.T) {

@@ -55,7 +55,7 @@ services:
     environment:
       W2PP_DB_DSN: postgres://postgres:${POSTGRES_PASSWORD:-dev}@db:5432/postgres
       W2PP_CONTENT: /Release
-    command: ["-addr", ":7600", "-content", "/Release"]
+    command: ["-addr", ":7600", "-http-addr", ":7601", "-content", "/Release"]
     volumes:
       - ./Release:/Release:ro   # merchant NPC templates for ListMerchantTemplates
     depends_on:
@@ -65,6 +65,7 @@ services:
     # the web-api over gRPC. In production the BFF lives inside the network.
     ports:
       - "7600:7600"
+      - "7601:7601"
 
   frontend:
     build:
@@ -93,7 +94,7 @@ services:
       W2PP_NPC_EDITING: "true"      # merchant stock/price is owned by npc_definition
     command:
       - "-addr"
-      - ":8281"
+      - ":7556"
       - "-dbserver"
       - "dbserver:7514"
       - "-binserver"
@@ -103,16 +104,17 @@ services:
       - "-status-addr"
       - ":80"
       - "-client-version"
-      - "12000"
+      - "18175"
     depends_on:
       dbserver:
         condition: service_started
       binserver:
         condition: service_started
-    volumes:
-      - ./Release:/Release:ro   # content tree (rates/catalogs/maps), validated at boot
+    # Release is copied into the production image by Dockerfile.  Keeping a
+    # second host bind here makes the game server depend on Docker Desktop's
+    # Windows mount bridge and can prevent the service from starting entirely.
     ports:
-      - "8281:8281"            # TMSrv CPSock client edge (game)
+      - "7556:7556"            # TMSrv CPSock client edge (game)
       - "80:80"                # channel-status HTTP (serv00.htm), real WYD uses :80
 
 volumes:

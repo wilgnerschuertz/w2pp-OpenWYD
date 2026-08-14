@@ -47,10 +47,10 @@ func CityTax(village int) int16 {
 }
 
 // CitySpawn returns a default spawn position for the given city (CitySpawn +
-// rand%15). city is clamped to 0..3 (the saved "last city" only holds 2 bits;
-// Noatum=4 falls back to Armia, mirroring the original Merchant<<6 overflow).
+// rand%15). PostgreSQL persists LastCity independently of the legacy two-bit
+// Merchant field, so Noatun (4) is a valid server-side destination as well.
 func CitySpawn(city int) (int16, int16) {
-	if city < 0 || city > 3 {
+	if city < 0 || city >= len(cities) {
 		city = 0
 	}
 	c := cities[city]

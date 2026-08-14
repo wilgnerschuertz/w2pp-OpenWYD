@@ -50,7 +50,7 @@ const (
 // slots 0..26. maxSlot bounds shop-item validation.
 const (
 	maxSlot       = 26
-	maxQuantity   = 255
+	maxQuantity   = 9_999
 	amountEffect  = 61
 	defaultAmount = 1
 )
@@ -204,8 +204,20 @@ func (s *Service) SetShop(ctx context.Context, moderatorID, npcID int64, items [
 		if it.Eff1 == amountEffect || it.Eff2 == amountEffect || it.Eff3 == amountEffect {
 			return Invalid, nil
 		}
-		if it.Quantity > defaultAmount && it.Eff1 != 0 && it.Eff2 != 0 && it.Eff3 != 0 {
-			return Invalid, nil
+		if it.Quantity > defaultAmount {
+			emptyEffects := 0
+			for _, effect := range []uint8{it.Eff1, it.Eff2, it.Eff3} {
+				if effect == 0 {
+					emptyEffects++
+				}
+			}
+			requiredEffects := 1
+			if it.Quantity > 255 {
+				requiredEffects = 2
+			}
+			if emptyEffects < requiredEffects {
+				return Invalid, nil
+			}
 		}
 		seen[it.Slot] = true
 	}

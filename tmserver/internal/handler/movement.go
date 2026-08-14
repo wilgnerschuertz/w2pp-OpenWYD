@@ -121,7 +121,7 @@ func (d *Dispatcher) action(w *world.World, s *world.Session, h protocol.Header,
 	w.SetEntityPos(s.Conn, body.TargetX, body.TargetY)
 	e.Route = body.Route
 	// Track the last city the player is in (for the city-based respawn rule).
-	if city := world.Village(body.TargetX, body.TargetY); city >= 0 && city <= 3 {
+	if city := world.Village(body.TargetX, body.TargetY); city >= 0 && city <= 4 {
 		e.LastCity = int16(city)
 	}
 	// GridMulticast: view create/remove deltas + raw frame (original Type) to
@@ -143,6 +143,15 @@ func movementRestriction(e *world.Entity, x, y int16) (int16, int16, bool) {
 	if e == nil {
 		return 0, 0, false
 	}
+	// The narrow bridge at the Campo de Treino entrance is an explicit server
+	// boundary, not merely scenery.  The client renders internal level 34 as
+	// level 35, therefore level 35 is the first value that must be denied.
+	// Keep this separate from trainingFieldContains: the bridge extends a few
+	// tiles past the Regions.txt rectangle and is the path a forged movement
+	// packet would otherwise use to cross the level gate.
+	if trainingFieldBridge.contains(x, y) && trainingFieldGraduate(int(e.Level), e.ClassMaster) {
+		return trainingFieldExitX, trainingFieldExitY, true
+	}
 	if trainingFieldContains(x, y) && trainingFieldGraduate(int(e.Level), e.ClassMaster) {
 		return trainingFieldExitX, trainingFieldExitY, true
 	}
@@ -155,6 +164,10 @@ func movementRestriction(e *world.Entity, x, y int16) (int16, int16, bool) {
 	return 0, 0, false
 }
 
+// trainingFieldBridge is the two-tile passage between Armia and Campo de
+// Treino, inclusive: (2111,2050) through (2113,2065).
+var trainingFieldBridge = areaBox{2111, 2050, 2113, 2065}
+
 type guildAccessArea struct {
 	zone       int
 	x1, y1     int16
@@ -166,11 +179,15 @@ func (a guildAccessArea) contains(x, y int16) bool {
 	return x >= a.x1 && x <= a.x2 && y >= a.y1 && y <= a.y2
 }
 
-// Azran's guild-owned compound, delimited by the user-confirmed north and
-// south walls. More cities can be added only when their map coordinates are
-// confirmed, rather than treating an entire town rectangle as guild-only.
+// Guild-owned compounds, delimited by the city walls confirmed for this shard.
+// These are intentionally small rectangles; a whole city is never treated as
+// guild-only. zone follows world.cities: Armia, Azran, Erion, Gelo, Noatun.
 var guildAccessAreas = []guildAccessArea{
+	{zone: 0, x1: 2073, y1: 2139, x2: 2102, y2: 2158, returnCity: 0}, // Armia
 	{zone: 1, x1: 2529, y1: 1680, x2: 2554, y2: 1709, returnCity: 1},
+	{zone: 2, x1: 2449, y1: 1968, x2: 2469, y2: 1982, returnCity: 2}, // Erion
+	{zone: 3, x1: 3606, y1: 3101, x2: 3631, y2: 3143, returnCity: 3}, // Gelo
+	{zone: 4, x1: 1041, y1: 1755, x2: 1060, y2: 1771, returnCity: 4}, // Noatun
 }
 
 func (d *Dispatcher) guildZoneMovementRestriction(e *world.Entity, x, y int16) (int16, int16, bool) {
@@ -315,7 +332,7 @@ func (d *Dispatcher) doTeleport(w *world.World, s *world.Session, x, y int16) {
 	cmBefore := w.SentOfType(s, protocol.MsgCreateMob)
 	rmBefore := w.SentOfType(s, protocol.MsgRemoveMob)
 	w.SetEntityPos(s.Conn, x, y)
-	if c := world.Village(x, y); c >= 0 && c <= 3 {
+	if c := world.Village(x, y); c >= 0 && c <= 4 {
 		e.LastCity = int16(c)
 	}
 	// Jump the player's own avatar: MSG_Action, Effect=1 (PosX/Y old → TargetX/Y dest).
@@ -361,7 +378,7 @@ func (d *Dispatcher) noViewMob(w *world.World, s *world.Session, _ protocol.Head
 	}
 	if inPlay && self != nil && chebyshev(self.X, self.Y, target.X, target.Y) <= world.NoViewRange {
 		w.MarkSeen(s, id)
-		ty, body := createMobViewPacket(w, target, 1)
+		ty, body := d.createMobViewPacket(w, target, 1)
 		w.SendTo(s, protocol.Header{Type: ty, ID: protocol.IDScene}, body)
 		if id < world.MaxUser {
 			// PKInfo travels only about players (SendPKInfo, SendFunc.cpp:1869).

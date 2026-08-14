@@ -56,12 +56,10 @@ func (d *Dispatcher) applyScoreBonus(w *world.World, s *world.Session, e *world.
 		e.BaseStr += points
 	case protocol.DetailInt:
 		e.BaseInt += points
-		e.BaseMaxMP += 2 * int32(points)
 	case protocol.DetailDex:
 		e.BaseDex += points
 	case protocol.DetailCon:
 		e.BaseCon += points
-		e.BaseMaxHP += 2 * int32(points)
 	default:
 		return
 	}

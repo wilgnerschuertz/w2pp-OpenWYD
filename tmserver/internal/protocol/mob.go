@@ -248,6 +248,15 @@ func EncodeUpdateEquip(visual [16]uint16, anct [16]uint8) []byte {
 	return b
 }
 
+// EncodeUpdateJoias builds the 7.69 jewelry snapshot. The client maps Joias[1]
+// to necklace slot 17 and Joias[0] to belt slot 18.
+func EncodeUpdateJoias(necklace, belt SelItem) []byte {
+	b := make([]byte, 16)
+	writeSelItem(b[0:], belt)
+	writeSelItem(b[8:], necklace)
+	return b
+}
+
 // EncodeCNFCharacterLoginBody builds the body of MSG_CNFCharacterLogin (0x0114):
 // the in-world snapshot. loginX/loginY are the packet entry position; m.SPX/SPY
 // stays as the embedded save point. Send with HEADER.ID = IDScene (30000).

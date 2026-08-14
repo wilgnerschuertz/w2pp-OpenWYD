@@ -55,6 +55,24 @@ func validClass(cls uint8) int {
 func IncHP(cls uint8) int32 { return incHP[validClass(cls)] }
 func IncMP(cls uint8) int32 { return incMP[validClass(cls)] }
 
+// BaseHP and BaseMP reproduce BASE_GetHpMp (Basedef.cpp:1214).  HP/MP are not
+// an independently authored character stat: they are always derived from the
+// class baseline, the current level and CON/INT respectively.  Keeping that
+// rule in one place prevents an old persisted score from changing when the
+// player equips or removes an item.
+func BaseHP(cls uint8, currentLevel int32, con int16) int32 {
+	c := validClass(cls)
+	value := baseSIDCHM[c][4] + (int32(con)-baseSIDCHM[c][3])*2 + currentLevel*incHP[c]
+	return min(max(value, 1), MaxHPCap)
+}
+
+// BaseMP is the INT counterpart to BaseHP.
+func BaseMP(cls uint8, currentLevel int32, intel int16) int32 {
+	c := validClass(cls)
+	value := baseSIDCHM[c][5] + (int32(intel)-baseSIDCHM[c][1])*2 + currentLevel*incMP[c]
+	return min(max(value, 0), MaxMPCap)
+}
+
 // NextLevelExp returns g_pNextLevel[curLevel+1]: the total experience needed to
 // reach the next level. Levels at or above MaxLevel return MaxExp (no further
 // level-up). curLevel is clamped so the lookup never goes out of range.

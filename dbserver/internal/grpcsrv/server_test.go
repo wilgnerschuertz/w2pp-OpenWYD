@@ -393,7 +393,8 @@ func TestCreateCharacterUniqueViolation(t *testing.T) {
 }
 
 func TestCreateCharacterOK(t *testing.T) {
-	s := New(&fakeStore{})
+	fs := &fakeStore{}
+	s := New(fs)
 	resp, err := s.CreateCharacter(context.Background(),
 		&dbv1.CreateCharacterRequest{AccountId: 1, Slot: 0, Name: "hero", Class: 1})
 	if err != nil {
@@ -401,6 +402,9 @@ func TestCreateCharacterOK(t *testing.T) {
 	}
 	if !resp.GetOk() || resp.GetCharacterId() != 42 {
 		t.Fatalf("got ok=%v id=%d, want ok=true id=42", resp.GetOk(), resp.GetCharacterId())
+	}
+	if got := fs.createdChar; got.MaxHp != 101 || got.Hp != 101 || got.MaxMp != 102 || got.Mp != 102 {
+		t.Fatalf("FM starter HP/MP = %+v, want 101/102 at full health", got)
 	}
 }
 

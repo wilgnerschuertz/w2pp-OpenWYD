@@ -13,8 +13,8 @@ func TestMountBonusForTemp(t *testing.T) {
 	if !ok {
 		t.Fatalf("mountBonusFor(3987) ok = false, want true")
 	}
-	if mb.damage != 750 || mb.magicRaw != 110 || mb.parry != 80 || mb.resist != 32 {
-		t.Errorf("temp mount bonus = %+v, want {damage:750 magicRaw:110 parry:80 resist:32}", mb)
+	if mb.damage != 450 || mb.magicRaw != 72 || mb.parry != 10 || mb.resist != 28 {
+		t.Errorf("temp mount bonus = %+v, want {damage:450 magicRaw:72 parry:10 resist:28}", mb)
 	}
 }
 
@@ -30,8 +30,8 @@ func TestMountBonusForAdult(t *testing.T) {
 		t.Fatalf("mountBonusFor(adult, HP>0) ok = false, want true")
 	}
 	// damage = (5+20)*750/100 = 187; magicRaw = (5+15)*110/100 = 22.
-	if mb.damage != 187 || mb.magicRaw != 22 || mb.parry != 80 || mb.resist != 32 {
-		t.Errorf("adult mount bonus = %+v, want {damage:187 magicRaw:22 parry:80 resist:32}", mb)
+	if mb.damage != 12 || mb.magicRaw != 2 || mb.parry != 0 || mb.resist != 0 {
+		t.Errorf("adult mount bonus = %+v, want {damage:12 magicRaw:2 parry:0 resist:0}", mb)
 	}
 
 	// HP = 0 → dead mount grants nothing (legacy stEffect[0].sValue <= 0 guard).
@@ -45,9 +45,44 @@ func TestMountBonusForAdult(t *testing.T) {
 // TestMountBonusForNonMount: display/permanent mounts (315-346, e.g. Shire 342) and
 // baby mounts get nothing, matching legacy BASE_GetItemAbility coverage.
 func TestMountBonusForNonMount(t *testing.T) {
-	for _, idx := range []int16{0, 342, 2330, 2361, 3995} {
+	for _, idx := range []int16{0, 342, 2330, 2361} {
 		if _, ok := mountBonusFor(world.Item{Index: idx}); ok {
 			t.Errorf("mountBonusFor(%d) ok = true, want false", idx)
+		}
+	}
+}
+
+func TestDamageRiddenMount(t *testing.T) {
+	it := world.Item{Index: 2362}
+	it.Effects[0] = world.Effect{Effect: 100, Value: 0}
+	if !damageRiddenMount(&it, 35) {
+		t.Fatal("damageRiddenMount = false, want true")
+	}
+	if got := mountHP(it); got != 65 {
+		t.Fatalf("mount HP = %d, want 65", got)
+	}
+	if !damageRiddenMount(&it, 500) || mountHP(it) != 0 {
+		t.Fatalf("mount should reach 0, got %d", mountHP(it))
+	}
+	if damageRiddenMount(&it, 1) {
+		t.Fatal("dead mount changed HP")
+	}
+	if damageRiddenMount(&world.Item{Index: 3987}, 10) {
+		t.Fatal("temporary mount must not use the adult mount HP field")
+	}
+}
+
+func TestIsMountFeed(t *testing.T) {
+	for _, tt := range []struct {
+		mount, feed int16
+		want        bool
+	}{
+		{2362, 2422, true}, {2362, 3369, true}, {2387, 3373, true},
+		{2338, 2426, true}, {2389, 2439, true}, {2362, 2423, false},
+		{3987, 2422, false},
+	} {
+		if got := isMountFeed(tt.mount, tt.feed); got != tt.want {
+			t.Errorf("isMountFeed(%d, %d) = %v, want %v", tt.mount, tt.feed, got, tt.want)
 		}
 	}
 }
@@ -71,23 +106,23 @@ func TestMountEquipScore(t *testing.T) {
 	// Equip the Thoroughbred and refresh (what refreshEquip does on a drag-equip).
 	e.Equip[mountEquipSlot] = world.Item{Index: 3987}
 	d.refreshScore(e)
-	if e.Damage != baseDamage+750 {
-		t.Errorf("mounted Damage = %d, want %d (+750 attack)", e.Damage, baseDamage+750)
+	if e.Damage != baseDamage+450 {
+		t.Errorf("mounted Damage = %d, want %d (+450 attack)", e.Damage, baseDamage+450)
 	}
-	if e.Magic != baseMagic+27 { // (110+1)/4 = 27
-		t.Errorf("mounted Magic = %d, want %d (+27)", e.Magic, baseMagic+27)
+	if e.Magic != baseMagic+18 { // (72+1)/4 = 18
+		t.Errorf("mounted Magic = %d, want %d (+18)", e.Magic, baseMagic+18)
 	}
-	if e.Parry != baseParry+80 {
-		t.Errorf("mounted Parry = %d, want %d (+80 evasion)", e.Parry, baseParry+80)
+	if e.Parry != baseParry+10 {
+		t.Errorf("mounted Parry = %d, want %d (+10 evasion)", e.Parry, baseParry+10)
 	}
 	for i := range e.Resist {
-		if e.Resist[i] != 32 {
-			t.Errorf("mounted Resist[%d] = %d, want 32", i, e.Resist[i])
+		if e.Resist[i] != 28 {
+			t.Errorf("mounted Resist[%d] = %d, want 28", i, e.Resist[i])
 		}
 	}
-	if sc := d.computeScore(e); sc.Damage != baseDamage+750 || sc.Magic != int32(baseMagic)+27 || sc.Resist[0] != 32 {
-		t.Errorf("computeScore = Damage %d Magic %d Resist0 %d, want %d/%d/32",
-			sc.Damage, sc.Magic, sc.Resist[0], baseDamage+750, int32(baseMagic)+27)
+	if sc := d.computeScore(e); sc.Damage != baseDamage+450 || sc.Magic != int32(baseMagic)+18 || sc.Resist[0] != 28 {
+		t.Errorf("computeScore = Damage %d Magic %d Resist0 %d, want %d/%d/28",
+			sc.Damage, sc.Magic, sc.Resist[0], baseDamage+450, int32(baseMagic)+18)
 	}
 
 	// Unequip → everything returns to the unmounted baseline.
@@ -106,17 +141,17 @@ func TestMountEquipScore(t *testing.T) {
 // whatever a fresh Entity starts with, which is exactly what avoids the login zero-out.
 func TestMountScoreRoundTrip(t *testing.T) {
 	d := New(Config{})
-	e := &world.Entity{ID: 1, Level: 50, Damage: 955, Magic: 60}
+	e := &world.Entity{ID: 1, Level: 50, Damage: 655, Magic: 60}
 	e.Equip[0] = world.Item{Index: 11}
 	e.Equip[mountEquipSlot] = world.Item{Index: 3987}
 	d.deriveBaseScore(e)
 	d.refreshScore(e)
-	if e.Damage != 955 || e.Magic != 60 || e.Parry != 80 {
-		t.Errorf("round-trip = Damage %d Magic %d Parry %d, want 955/60/80", e.Damage, e.Magic, e.Parry)
+	if e.Damage != 655 || e.Magic != 60 || e.Parry != 10 {
+		t.Errorf("round-trip = Damage %d Magic %d Parry %d, want 655/60/10", e.Damage, e.Magic, e.Parry)
 	}
 	for i := range e.Resist {
-		if e.Resist[i] != 32 {
-			t.Errorf("round-trip Resist[%d] = %d, want 32", i, e.Resist[i])
+		if e.Resist[i] != 28 {
+			t.Errorf("round-trip Resist[%d] = %d, want 28", i, e.Resist[i])
 		}
 	}
 }

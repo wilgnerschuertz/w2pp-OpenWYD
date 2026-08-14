@@ -24,9 +24,8 @@ func TestVillage(t *testing.T) {
 }
 
 func TestCitySpawn(t *testing.T) {
-	// Spawn is CitySpawn base + rand%15 → must land in the city and on Armia for
-	// out-of-range ids (the saved last-city only holds 2 bits; Noatum=4 → Armia).
-	for city := 0; city < 4; city++ {
+	// Spawn is CitySpawn base + rand%15 → must land in the requested city.
+	for city := 0; city < len(cities); city++ {
 		for i := 0; i < 50; i++ {
 			x, y := CitySpawn(city)
 			base := cities[city]
@@ -38,9 +37,9 @@ func TestCitySpawn(t *testing.T) {
 			}
 		}
 	}
-	x, y := CitySpawn(4) // Noatum not savable → Armia
+	x, y := CitySpawn(5) // out of range → Armia
 	if Village(x, y) != 0 {
-		t.Errorf("CitySpawn(4) should fall back to Armia, got village %d", Village(x, y))
+		t.Errorf("CitySpawn(5) should fall back to Armia, got village %d", Village(x, y))
 	}
 }
 

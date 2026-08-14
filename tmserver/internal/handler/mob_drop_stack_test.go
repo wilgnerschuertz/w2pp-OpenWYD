@@ -6,11 +6,11 @@ import (
 	"github.com/jeanluca/w2pp-openwyd/tmserver/internal/world"
 )
 
-func TestWisdomBoxMobDropStacksToProtocolLimit(t *testing.T) {
+func TestWisdomBoxMobDropStacksPastLegacyLimit(t *testing.T) {
 	reward := &world.Entity{}
 	reward.Carry[0] = world.Item{Index: itemWisdomBox}
 
-	for want := 2; want <= questExpStackLimit; want++ {
+	for want := 2; want <= 300; want++ {
 		slot, ok := tryStackMobDrop(reward, world.Item{Index: itemWisdomBox})
 		if !ok || slot != 0 {
 			t.Fatalf("drop %d stack result slot=%d ok=%v, want slot 0", want, slot, ok)
@@ -19,8 +19,8 @@ func TestWisdomBoxMobDropStacksToProtocolLimit(t *testing.T) {
 			t.Fatalf("drop %d amount=%d, want %d", want, got, want)
 		}
 	}
-	if slot, ok := tryStackMobDrop(reward, world.Item{Index: itemWisdomBox}); ok || slot != -1 {
-		t.Fatalf("stack at 255 = slot %d ok=%v, want no merge", slot, ok)
+	if got := reward.Carry[0].Effects[1]; got != (world.Effect{Effect: efAmountHigh, Value: 1}) {
+		t.Fatalf("high byte = %+v, want effect %d value 1", got, efAmountHigh)
 	}
 }
 

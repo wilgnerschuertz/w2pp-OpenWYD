@@ -9,64 +9,33 @@ import "github.com/jeanluca/w2pp-openwyd/tmserver/internal/world"
 // {Attack, Magic, Evasion, Resist, Speed}; the Speed column is applied separately
 // by attackRunOf (issue #64), so only the first four matter here.
 //
-// Both tables are ported verbatim from the current legacy Source, where every row
-// has been flattened to {750,110,80,32,6} (the per-mount names are kept in comments
-// for a future re-balance; the original values live in Basedef.cpp:242-292).
+// Both tables are ported verbatim from Basedef.h. They intentionally differ by
+// mount; flattening them makes a Porco provide the same combat score as a Grifo.
 
 // mountBonusTable is g_pMountBonus[30][5] — persistent/adult mounts (item indices
 // 2360-2389, indexed by sIndex-2360). Basedef.cpp:238.
 var mountBonusTable = [30][5]int32{
-	{750, 110, 80, 32, 6}, // Porco
-	{750, 110, 80, 32, 6}, // Javali
-	{750, 110, 80, 32, 6}, // Lobo
-	{750, 110, 80, 32, 6}, // Dragao menor
-	{750, 110, 80, 32, 6}, // Urso
-	{750, 110, 80, 32, 6}, // Dente de sabre
-	{750, 110, 80, 32, 6}, // Cavalo s/sela N
-	{750, 110, 80, 32, 6}, // Fantasma N
-	{750, 110, 80, 32, 6}, // Leve N
-	{750, 110, 80, 32, 6}, // Equip N
-	{750, 110, 80, 32, 6}, // Andaluz N
-	{750, 110, 80, 32, 6}, // Cavalo s/sela B
-	{750, 110, 80, 32, 6}, // Fantasma B
-	{750, 110, 80, 32, 6}, // Leve B
-	{750, 110, 80, 32, 6}, // Equip B
-	{750, 110, 80, 32, 6}, // Andaluz B
-	{750, 110, 80, 32, 6}, // Fenrir
-	{750, 110, 80, 32, 6}, // Dragao
-	{750, 110, 80, 32, 6}, // Fenrir das sombras
-	{750, 110, 80, 32, 6}, // Tigre de fogo
-	{750, 110, 80, 32, 6}, // Dragao vermelho
-	{750, 110, 80, 32, 6}, // Unicornio
-	{750, 110, 80, 32, 6}, // Pegasus
-	{750, 110, 80, 32, 6}, // Unisus
-	{750, 110, 80, 32, 6}, // Grifo
-	{750, 110, 80, 32, 6}, // HipoGrifo
-	{750, 110, 80, 32, 6}, // Sangrento
-	{750, 110, 80, 32, 6}, // Svaldfire
-	{750, 110, 80, 32, 6}, // Sleipnir
-	{750, 110, 80, 32, 6}, // Pantera negra
+	{10, 1, 0, 0, 4}, {10, 1, 0, 0, 4}, {50, 10, 0, 0, 5}, {80, 15, 0, 0, 5},
+	{100, 20, 0, 0, 4}, {150, 25, 0, 0, 5}, {250, 50, 40, 0, 6}, {300, 60, 50, 0, 6},
+	{350, 65, 60, 0, 6}, {400, 70, 70, 0, 6}, {500, 85, 80, 0, 6}, {250, 50, 0, 16, 6},
+	{300, 60, 0, 20, 6}, {350, 65, 0, 24, 6}, {400, 70, 0, 28, 6}, {500, 85, 0, 32, 6},
+	{550, 90, 0, 0, 6}, {600, 90, 0, 0, 6}, {550, 90, 0, 20, 6}, {650, 100, 60, 28, 6},
+	{700, 110, 80, 32, 6}, {570, 90, 20, 16, 6}, {570, 90, 30, 8, 6}, {570, 90, 40, 12, 6},
+	{590, 95, 30, 20, 6}, {600, 95, 40, 16, 6}, {600, 95, 50, 16, 6}, {600, 40, 60, 28, 6},
+	{300, 95, 60, 28, 6}, {150, 25, 0, 20, 5},
 }
 
 // mountTempBonusTable is g_pMountTempBonus[20][5] — temporary/premium mounts (item
 // indices 3980-3994, indexed by sIndex-3980). Only 15 rows are defined in the legacy
 // Source; the rest stay zero. Basedef.cpp:274.
 var mountTempBonusTable = [20][5]int32{
-	{750, 110, 80, 32, 6}, // Shire 3D
-	{750, 110, 80, 32, 6}, // Thoroughbred 3D
-	{750, 110, 80, 32, 6}, // Klazedale 3D
-	{750, 110, 80, 32, 6}, // Shire 15D
-	{750, 110, 80, 32, 6}, // Thoroughbred 15D
-	{750, 110, 80, 32, 6}, // Klazedale 15D
-	{750, 110, 80, 32, 6}, // Shire 30D
-	{750, 110, 80, 32, 6}, // Thoroughbred 30D
-	{750, 110, 80, 32, 6}, // Klazedale 30D
-	{750, 110, 80, 32, 6}, // Gullfaxi 30D
-	{750, 110, 80, 32, 6}, // Tigre de Fogo
-	{750, 110, 80, 32, 6}, // Dragao Vermelho
-	{750, 110, 80, 32, 6}, // Dragao Menor
-	{750, 110, 80, 32, 6}, // Dragao Akelo
-	{750, 110, 80, 32, 6}, // Dragao Hekalo
+	{35, 7, 0, 0, 6}, {350, 55, 10, 28, 6}, {450, 55, 0, 0, 6},
+	{35, 7, 0, 0, 6}, {450, 72, 10, 28, 6}, {450, 72, 0, 0, 6},
+	{120, 45, 0, 0, 6}, {450, 72, 10, 28, 6}, {450, 72, 0, 0, 6},
+	{325, 35, 16, 28, 6}, {350, 45, 10, 4, 6}, {250, 25, 0, 31, 6},
+	{80, 15, 0, 31, 6}, {950, 145, 60, 20, 6}, {950, 145, 60, 20, 6},
+	{300, 60, 50, 0, 6}, {350, 65, 60, 0, 6}, {400, 70, 70, 0, 6},
+	{500, 85, 80, 0, 6},
 }
 
 // mountAttrBonus is one mount's flat contribution to CurrentScore. resist is applied
@@ -107,7 +76,7 @@ func mountBonusFor(it world.Item) (mountAttrBonus, bool) {
 		}, true
 
 	// Temporary/premium mounts: flat table values, no HP gate or level scaling.
-	case idx >= 3980 && idx <= 3994:
+	case idx >= 3980 && idx < 4000:
 		row := mountTempBonusTable[idx-3980]
 		return mountAttrBonus{
 			damage:   row[0],

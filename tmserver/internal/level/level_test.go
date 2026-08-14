@@ -73,3 +73,25 @@ func TestScoreBonus(t *testing.T) {
 		t.Errorf("ScoreBonus(HT starter, lvl10) = %d, want 50", got)
 	}
 }
+
+func TestBaseHpMp(t *testing.T) {
+	tests := []struct {
+		class   uint8
+		wantHP  int32
+		wantMP  int32
+		comment string
+	}{
+		{0, 121, 88, "TK"},
+		{1, 101, 102, "FM"},
+		{2, 111, 95, "BM"},
+		{3, 115, 93, "HT"},
+	}
+	for _, tt := range tests {
+		if got := BaseHP(tt.class, 1, 25); got != tt.wantHP {
+			t.Errorf("BaseHP(%s) = %d, want %d", tt.comment, got, tt.wantHP)
+		}
+		if got := BaseMP(tt.class, 1, 25); got != tt.wantMP {
+			t.Errorf("BaseMP(%s) = %d, want %d", tt.comment, got, tt.wantMP)
+		}
+	}
+}

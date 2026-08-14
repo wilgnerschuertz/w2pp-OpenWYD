@@ -166,24 +166,30 @@ func (s *Server) ListCharacters(ctx context.Context, req *dbv1.ListCharactersReq
 	out := make([]*dbv1.CharacterSummary, 0, len(chars))
 	for _, ch := range chars {
 		out = append(out, &dbv1.CharacterSummary{
-			Slot:       int32(ch.Slot),
-			Name:       ch.Name,
-			Class:      int32(ch.Class),
-			SkillClass: int32(ch.SkillClass),
-			Level:      ch.Level,
-			Exp:        ch.Exp,
-			GuildId:    uint32(ch.GuildID),
-			Coin:       ch.Coin,
-			Gold:       ch.Gold,
-			MaxHp:      ch.MaxHp,
-			Hp:         ch.Hp,
-			MaxMp:      ch.MaxMp,
-			Mp:         ch.Mp,
-			Str:        int32(ch.Str),
-			Int:        int32(ch.Int),
-			Dex:        int32(ch.Dex),
-			Con:        int32(ch.Con),
-			Equip:      itemsToProto(ch.Equip),
+			Slot:         int32(ch.Slot),
+			Name:         ch.Name,
+			Class:        int32(ch.Class),
+			SkillClass:   int32(ch.SkillClass),
+			Level:        ch.Level,
+			Exp:          ch.Exp,
+			GuildId:      uint32(ch.GuildID),
+			Coin:         ch.Coin,
+			Gold:         ch.Gold,
+			Citizen:      int32(ch.Citizen),
+			LastCity:     int32(ch.LastCity),
+			ScoreBonus:   int32(ch.ScoreBonus),
+			SpecialBonus: int32(ch.SpecialBonus),
+			SkillBonus:   int32(ch.SkillBonus),
+			Special:      int16ArrToProto(ch.Special[:]),
+			MaxHp:        ch.MaxHp,
+			Hp:           ch.Hp,
+			MaxMp:        ch.MaxMp,
+			Mp:           ch.Mp,
+			Str:          int32(ch.Str),
+			Int:          int32(ch.Int),
+			Dex:          int32(ch.Dex),
+			Con:          int32(ch.Con),
+			Equip:        itemsToProto(ch.Equip),
 		})
 	}
 	return &dbv1.ListCharactersResponse{Characters: out}, nil
@@ -544,12 +550,17 @@ func (s *Server) CreateCharacter(ctx context.Context, req *dbv1.CreateCharacterR
 		ClassMaster: classMasterMortal,
 		Level:       1,
 		Str:         25, Int: 25, Dex: 25, Con: 25,
-		MaxHp: 100, Hp: 100, MaxMp: 100, Mp: 100,
-		Coin:  1000000,           // starting gold (so the shop is usable)
-		SaveX: 2096, SaveY: 2096, // matches the BaseMob template spawn
+		// CurrentScore.Damage at level 1: FOR/2 + DES/3 + level = 21.
+		// Persisting it avoids treating a new row as a stale score on first login.
+		Damage: 21,
+		MaxHp:  starterMaxHP(uint8(req.GetClass())),
+		MaxMp:  starterMaxMP(uint8(req.GetClass())),
+		Coin:   1000000,           // starting gold (so the shop is usable)
+		SaveX:  2096, SaveY: 2096, // matches the BaseMob template spawn
 		PKPoint:    pkPointNeutral, // Pontos Caos: a fresh character starts clean (issue #210)
 		ScoreBonus: 250,
 	}
+	ch.Hp, ch.Mp = ch.MaxHp, ch.MaxMp
 	if equip, ok := starterEquipment(ch.Class); ok {
 		ch.Equip = equip
 	} else {
@@ -563,6 +574,27 @@ func (s *Server) CreateCharacter(ctx context.Context, req *dbv1.CreateCharacterR
 		return nil, status.Errorf(codes.Internal, "create character: %v", err)
 	}
 	return &dbv1.CreateCharacterResponse{Ok: true, CharacterId: id}, nil
+}
+
+// starterMaxHP/starterMaxMP mirror BASE_GetHpMp for the fixed level-1 starter
+// package (25 in every attribute).  dbserver owns creation and cannot import
+// tmserver/internal/level, so the small immutable legacy table lives here too.
+func starterMaxHP(class uint8) int32 {
+	base := [4][3]int32{{6, 80, 3}, {5, 60, 1}, {5, 70, 1}, {6, 75, 2}}
+	c := int(class)
+	if c < 0 || c >= len(base) {
+		c = 0
+	}
+	return base[c][1] + (25-base[c][0])*2 + base[c][2]
+}
+
+func starterMaxMP(class uint8) int32 {
+	base := [4][3]int32{{4, 45, 1}, {8, 65, 3}, {6, 55, 2}, {9, 60, 1}}
+	c := int(class)
+	if c < 0 || c >= len(base) {
+		c = 0
+	}
+	return base[c][1] + (25-base[c][0])*2 + base[c][2]
 }
 
 func starterEquipment(class uint8) ([]domain.Item, bool) {

@@ -23,7 +23,7 @@ func (d *Dispatcher) equipExpBonus(e *world.Entity) int32 {
 			bonus += 2
 		}
 		if itemGem(it) == 2 {
-			bonus += gemPercentForSlot(slot)
+			bonus += gemPercent(it, slot)
 		}
 	}
 	return bonus
@@ -40,20 +40,24 @@ func equipDropBonus(e *world.Entity) int32 {
 	var bonus int32
 	for slot, it := range e.Equip {
 		if itemGem(it) == 0 {
-			bonus += gemPercentForSlot(slot)
+			bonus += gemPercent(it, slot)
 		}
 	}
 	return bonus
 }
 
-// gemPercentForSlot is the shard's common base-gem scale. Sets grant two
-// percent while either weapon hand grants four percent; the packed gem remains
-// the sole persisted source of the bonus.
-func gemPercentForSlot(slot int) int32 {
-	if slot == weaponSlotR || slot == weaponSlotL {
-		return 4
+// gemPercent is the server-owned base-gem policy. Coral and Diamond grant
+// eight percent; Emerald and Garnet grant two percent. The slot is retained in
+// the signature so future weapon-specific tiers do not require another API.
+func gemPercent(it world.Item, _ int) int32 {
+	switch itemGem(it) {
+	case 0, 2: // Diamond Drop, Coral EXP
+		return 8
+	case 1, 3: // Emerald piercing, Garnet absorption
+		return 2
+	default:
+		return 0
 	}
-	return 2
 }
 
 func modifiedDropChanceBPS(base int32, bonusPct int32) int32 {
