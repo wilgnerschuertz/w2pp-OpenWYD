@@ -172,12 +172,12 @@ func TestMatchBlessedRefinementAndLevelChanges(t *testing.T) {
 	target := world.Item{Index: 801, Effects: [3]world.Effect{{Effect: efSanc, Value: 234}}} // +11
 	items := []world.Item{
 		target,
-		{Index: 3338}, {Index: 3338, Effects: [3]world.Effect{{Effect: efSanc, Value: 9}}},
-		{Index: 3338}, {Index: 3338},
-		{Index: 413, Effects: [3]world.Effect{{Effect: 61, Value: 10}}},
+		{Index: 3338, Effects: [3]world.Effect{{Effect: efSanc, Value: 9}}}, {Index: 3338, Effects: [3]world.Effect{{Effect: efSanc, Value: 9}}},
+		{Index: 3338, Effects: [3]world.Effect{{Effect: efSanc, Value: 9}}}, {Index: 3338, Effects: [3]world.Effect{{Effect: efSanc, Value: 9}}},
+		{Index: 413, Effects: [3]world.Effect{{Effect: 61, Value: 50}}},
 	}
-	if got := MatchBlessedRefinement(cat, items); got != 30 {
-		t.Fatalf("+11 rate = %d, want 30", got)
+	if got := MatchBlessedRefinement(cat, items); got != 400 {
+		t.Fatalf("four +9 items at +11 rate = %d, want 400 tenths", got)
 	}
 	if got := BlessedRefinementResult(items); refine.Level(got) != 12 {
 		t.Errorf("success level = %d, want 12", refine.Level(got))
@@ -187,16 +187,27 @@ func TestMatchBlessedRefinementAndLevelChanges(t *testing.T) {
 	}
 
 	refine.Set(&items[0], 14, refine.Gem(items[0]))
-	if got := MatchBlessedRefinement(cat, items); got != 6 {
-		t.Errorf("+14 rate = %d, want 6", got)
+	if got := MatchBlessedRefinement(cat, items); got != 100 {
+		t.Errorf("four +9 items at +14 rate = %d, want 100 tenths", got)
 	}
 	refine.Set(&items[0], 15, refine.Gem(items[0]))
 	if got := MatchBlessedRefinement(cat, items); got != 0 {
 		t.Errorf("+15 rate = %d, want 0", got)
 	}
-	items[5].Effects[0].Value = 9
+	for i := 1; i <= 4; i++ {
+		items[i].Effects[0].Value = 7
+	}
+	refine.Set(&items[0], 11, refine.Gem(items[0]))
+	if got := MatchBlessedRefinement(cat, items); got != 280 {
+		t.Errorf("four +7 items at +11 rate = %d, want 280 tenths", got)
+	}
+	items[5].Effects[0].Value = 49
 	if got := MatchBlessedRefinement(cat, items); got != 0 {
-		t.Errorf("nine Lac rate = %d, want 0", got)
+		t.Errorf("49 Lac rate = %d, want 0", got)
+	}
+	items[5] = world.Item{Index: 4043}
+	if got := MatchBlessedRefinement(cat, items); got != 280 {
+		t.Errorf("protection emblem rate = %d, want 280 tenths", got)
 	}
 }
 

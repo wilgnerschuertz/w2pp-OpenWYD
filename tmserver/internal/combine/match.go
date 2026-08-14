@@ -20,6 +20,7 @@ const (
 	lightStoneIndex    = 3140
 	blessedRefineIndex = 3338
 	lacDustIndex       = 413
+	protectionEmblem   = 4043
 )
 
 // Catalog holds the item metadata GetMatchCombine reads from g_pItemList.
@@ -39,8 +40,9 @@ type Catalog struct {
 }
 
 // MatchBlessedRefinement validates the Go Compositor's high-refine recipe.
-// Its probabilities deliberately fall sharply at the top end so +15 remains
-// an achievement: +11→12 30%, +12→13 20%, +13→14 12%, +14→15 6%.
+// Each +7/+8/+9 Blessed Refinement adds a portion of the chance. Four +9
+// ingredients produce exactly +11→12 40%, +12→13 30%, +13→14 20% and
+// +14→15 10%; lower-refined materials deliberately give less chance.
 func MatchBlessedRefinement(cat Catalog, items []world.Item) int {
 	if len(items) != 6 || items[0].Empty() {
 		return 0
@@ -49,26 +51,37 @@ func MatchBlessedRefinement(cat Catalog, items []world.Item) int {
 	if level < 11 || level >= 15 || cat.Pos[int(items[0].Index)] == 0 {
 		return 0
 	}
+	rate := 0
 	for _, blessed := range items[1:5] {
-		if blessed.Index != blessedRefineIndex || refine.Level(blessed) < 0 || refine.Level(blessed) > 9 {
+		if blessed.Index != blessedRefineIndex {
 			return 0
 		}
+		contribution := blessedRefinementContribution(level, refine.Level(blessed))
+		if contribution == 0 {
+			return 0
+		}
+		rate += contribution
 	}
-	if items[5].Index != lacDustIndex || refine.Amount(items[5]) < 10 {
+	if (items[5].Index != lacDustIndex || refine.Amount(items[5]) < 50) && items[5].Index != protectionEmblem {
 		return 0
 	}
-	switch level {
-	case 11:
-		return 30
-	case 12:
-		return 20
-	case 13:
-		return 12
-	case 14:
-		return 6
-	default:
+	return rate
+}
+
+// blessedRefinementContribution is in tenths of a percent. The quality curve
+// is intentionally nonlinear: +8 is a meaningful improvement over +7, while
+// four +9 materials establish the published final chances.
+func blessedRefinementContribution(targetLevel, blessedLevel int) int {
+	if blessedLevel < 7 || blessedLevel > 9 {
 		return 0
 	}
+	byTarget := map[int][3]int{
+		11: {70, 85, 100}, // 28%, 34%, 40% with four equal materials
+		12: {50, 64, 75},  // 20%, 25.6%, 30%
+		13: {35, 43, 50},  // 14%, 17.2%, 20%
+		14: {18, 21, 25},  // 7.2%, 8.4%, 10%
+	}
+	return byTarget[targetLevel][blessedLevel-7]
 }
 
 // BlessedRefinementResult raises the supplied +11..+14 item one step while

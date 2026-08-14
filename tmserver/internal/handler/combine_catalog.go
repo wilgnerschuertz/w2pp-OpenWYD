@@ -112,7 +112,8 @@ func DefaultCombineFamilies(cat combine.Catalog) map[protocol.Type]CombineFamily
 			Apply:       combine.ArchWeaponAdditionalResult,
 		},
 		protocol.MsgCombineItemEhre: {
-			Name: "BlessedRefinement",
+			Name:       "BlessedRefinement",
+			TenthsRate: true,
 			Rate: func(items []world.Item) int {
 				return combine.MatchBlessedRefinement(cat, items)
 			},
@@ -123,7 +124,7 @@ func DefaultCombineFamilies(cat combine.Catalog) map[protocol.Type]CombineFamily
 			},
 			ConsumeAmount: func(input int, _ world.Item) int {
 				if input == 5 {
-					return 10 // Poeira de Lactolerium
+					return 50 // Poeira de Lactolerium; Emblema is consumed whole.
 				}
 				return 0
 			},
