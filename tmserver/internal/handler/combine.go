@@ -32,9 +32,11 @@ type CombineFamily struct {
 	TenthsRate      bool                                             // true when Rate is tenths of one percent.
 	Cost            int64                                            // charged only after a valid recipe match.
 	FailureInputs   func(items []world.Item) []int                   // nil consumes every input.
+	ConsumeAmount   func(input int, item world.Item) int             // 0 = consume the complete input item.
 	ResultInput     func(items []world.Item, roll func(int) int) int // source kept on success.
 	ResultFromInput bool                                             // Apply receives selected input as items[0].
 	Apply           func(items []world.Item) world.Item              // result item on success
+	FailureApply    func(items []world.Item) world.Item              // optional result placed at ResultInput on failure
 }
 
 // combineItemTypes are the Item[]-based combine variants sharing the engine.
@@ -172,7 +174,15 @@ func (d *Dispatcher) combineItem(w *world.World, s *world.Session, h protocol.He
 				continue
 			}
 			sl := slots[i]
-			e.Carry[sl] = world.Item{}
+			amount := 0
+			if fam.ConsumeAmount != nil {
+				amount = fam.ConsumeAmount(i, e.Carry[sl])
+			}
+			if amount > 0 && amount < refine.Amount(e.Carry[sl]) {
+				refine.SetAmount(&e.Carry[sl], refine.Amount(e.Carry[sl])-amount)
+			} else {
+				e.Carry[sl] = world.Item{}
+			}
 			w.Send(s, protocol.MsgSendItem, protocol.EncodeSendItemBody(protocol.ItemPlaceCarry, sl, itemToSel(e.Carry[sl])))
 		}
 	}
@@ -192,6 +202,11 @@ func (d *Dispatcher) combineItem(w *world.World, s *world.Session, h protocol.He
 		if fam.Cost > 0 {
 			d.sendEtc(w, s, e)
 		}
+		if fam.FailureApply != nil && len(slots) > 0 {
+			ipos := slots[0]
+			e.Carry[ipos] = fam.FailureApply(items)
+			w.Send(s, protocol.MsgSendItem, protocol.EncodeSendItemBody(protocol.ItemPlaceCarry, ipos, itemToSel(e.Carry[ipos])))
+		}
 		w.Send(s, protocol.MsgCombineComplete, parmPayload(combineFailed))
 		w.SaveCharacterAsync(s)
 		return
@@ -207,7 +222,7 @@ func (d *Dispatcher) combineItem(w *world.World, s *world.Session, h protocol.He
 		resultInput = 0
 	}
 	for i := range slots {
-		if i == resultInput && containsInput(failedInputs, i) {
+		if containsInput(failedInputs, i) || i == resultInput {
 			continue
 		}
 		sl := slots[i]

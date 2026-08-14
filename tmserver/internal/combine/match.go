@@ -16,8 +16,10 @@ const (
 
 	// anctResultSanc is the refine level BASE_SetItemSanc stamps on an Anct
 	// success (_MSG_CombineItem.cpp:100).
-	anctResultSanc  = 7
-	lightStoneIndex = 3140
+	anctResultSanc     = 7
+	lightStoneIndex    = 3140
+	blessedRefineIndex = 3338
+	lacDustIndex       = 413
 )
 
 // Catalog holds the item metadata GetMatchCombine reads from g_pItemList.
@@ -34,6 +36,55 @@ type Catalog struct {
 	OdinRates         [12]int
 	OdinRefineBonus   [11]int
 	OdinRefinePenalty [4]int
+}
+
+// MatchBlessedRefinement validates the Go Compositor's high-refine recipe.
+// Its probabilities deliberately fall sharply at the top end so +15 remains
+// an achievement: +11→12 30%, +12→13 20%, +13→14 12%, +14→15 6%.
+func MatchBlessedRefinement(cat Catalog, items []world.Item) int {
+	if len(items) != 6 || items[0].Empty() {
+		return 0
+	}
+	level := refine.Level(items[0])
+	if level < 11 || level >= 15 || cat.Pos[int(items[0].Index)] == 0 {
+		return 0
+	}
+	for _, blessed := range items[1:5] {
+		if blessed.Index != blessedRefineIndex || refine.Level(blessed) < 0 || refine.Level(blessed) > 9 {
+			return 0
+		}
+	}
+	if items[5].Index != lacDustIndex || refine.Amount(items[5]) < 10 {
+		return 0
+	}
+	switch level {
+	case 11:
+		return 30
+	case 12:
+		return 20
+	case 13:
+		return 12
+	case 14:
+		return 6
+	default:
+		return 0
+	}
+}
+
+// BlessedRefinementResult raises the supplied +11..+14 item one step while
+// retaining its gem. The matcher guarantees the upper limit.
+func BlessedRefinementResult(items []world.Item) world.Item {
+	result := items[0]
+	refine.Set(&result, refine.Level(result)+1, refine.Gem(result))
+	return result
+}
+
+// BlessedRefinementFailure lowers the supplied +11..+14 item one step. A
+// failed +11 attempt therefore returns it to +10, never lower.
+func BlessedRefinementFailure(items []world.Item) world.Item {
+	result := items[0]
+	refine.Set(&result, refine.Level(result)-1, refine.Gem(result))
+	return result
 }
 
 // OdinRate returns a recipe's persisted chance, falling back to the original

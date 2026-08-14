@@ -167,6 +167,39 @@ func TestAilynResultPreservesChosenItemAndRaisesOnlyRefinement(t *testing.T) {
 	}
 }
 
+func TestMatchBlessedRefinementAndLevelChanges(t *testing.T) {
+	cat := Catalog{Pos: map[int]int{801: 2}}
+	target := world.Item{Index: 801, Effects: [3]world.Effect{{Effect: efSanc, Value: 234}}} // +11
+	items := []world.Item{
+		target,
+		{Index: 3338}, {Index: 3338, Effects: [3]world.Effect{{Effect: efSanc, Value: 9}}},
+		{Index: 3338}, {Index: 3338},
+		{Index: 413, Effects: [3]world.Effect{{Effect: 61, Value: 10}}},
+	}
+	if got := MatchBlessedRefinement(cat, items); got != 30 {
+		t.Fatalf("+11 rate = %d, want 30", got)
+	}
+	if got := BlessedRefinementResult(items); refine.Level(got) != 12 {
+		t.Errorf("success level = %d, want 12", refine.Level(got))
+	}
+	if got := BlessedRefinementFailure(items); refine.Level(got) != 10 {
+		t.Errorf("failure level = %d, want 10", refine.Level(got))
+	}
+
+	refine.Set(&items[0], 14, refine.Gem(items[0]))
+	if got := MatchBlessedRefinement(cat, items); got != 6 {
+		t.Errorf("+14 rate = %d, want 6", got)
+	}
+	refine.Set(&items[0], 15, refine.Gem(items[0]))
+	if got := MatchBlessedRefinement(cat, items); got != 0 {
+		t.Errorf("+15 rate = %d, want 0", got)
+	}
+	items[5].Effects[0].Value = 9
+	if got := MatchBlessedRefinement(cat, items); got != 0 {
+		t.Errorf("nine Lac rate = %d, want 0", got)
+	}
+}
+
 func TestMatchArchAdditionalAndResult(t *testing.T) {
 	cat := Catalog{Pos: map[int]int{1644: 4, 1656: 4, 1661: 4}}
 	source := world.Item{Index: 1644, Effects: [3]world.Effect{{Effect: efSanc, Value: 9}, {Effect: 2, Value: 30}, {Effect: 7, Value: 7}}}

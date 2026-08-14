@@ -111,5 +111,25 @@ func DefaultCombineFamilies(cat combine.Catalog) map[protocol.Type]CombineFamily
 			ResultInput: func(_ []world.Item, _ func(int) int) int { return 1 },
 			Apply:       combine.ArchWeaponAdditionalResult,
 		},
+		protocol.MsgCombineItemEhre: {
+			Name: "BlessedRefinement",
+			Rate: func(items []world.Item) int {
+				return combine.MatchBlessedRefinement(cat, items)
+			},
+			Cost: 10_000_000,
+			FailureInputs: func([]world.Item) []int {
+				// The source remains and loses one refine; all ingredients are spent.
+				return []int{1, 2, 3, 4, 5}
+			},
+			ConsumeAmount: func(input int, _ world.Item) int {
+				if input == 5 {
+					return 10 // Poeira de Lactolerium
+				}
+				return 0
+			},
+			ResultInput:  func(_ []world.Item, _ func(int) int) int { return 0 },
+			Apply:        combine.BlessedRefinementResult,
+			FailureApply: combine.BlessedRefinementFailure,
+		},
 	}
 }
