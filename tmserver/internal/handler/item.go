@@ -245,8 +245,8 @@ func isSplittable(index int16) bool {
 // grow past 255.
 // The legacy two-effect representation is an unsigned 16-bit amount. We cap
 // it at the product limit (rather than 65,535) so every operation agrees on
-// the advertised 65,000-item stack policy.
-const maxExtendedStackAmount = 65_000
+// the 9,999-item client and server stack policy.
+const maxExtendedStackAmount = 9_999
 
 const maxStackAmount = maxExtendedStackAmount
 

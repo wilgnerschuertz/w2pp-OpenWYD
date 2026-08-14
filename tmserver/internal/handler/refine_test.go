@@ -19,6 +19,7 @@ const (
 	itemPoeiraOri = 412
 	itemPoeiraLac = 413
 	itemArmor     = 555 // a plain refinable armor
+	itemAccessory = 614 // an accessory-family target (nPos 0xF00)
 	// itemSephirotTransKnight is a quest/trophy stone (issue #133): equippable,
 	// no EF_VOLATILE, now tagged EF_NOSANC in ItemList.csv.
 	itemSephirotTransKnight = 1760
@@ -93,7 +94,7 @@ func TestRefineSuccessRaisesLevel(t *testing.T) {
 	f := newRefineFixture(t, alwaysRate(100), nil)
 	f.e.Carry[1] = world.Item{Index: itemArmor}
 
-	f.refine(itemPoeiraLac)
+	f.refine(itemPoeiraOri)
 
 	if got := refine.Level(f.target()); got != 1 {
 		t.Errorf("level = %d, want 1", got)
@@ -114,7 +115,7 @@ func TestRefineFailKeepsItemAndAccruesPity(t *testing.T) {
 	f.e.Carry[1] = world.Item{Index: itemArmor}
 	before := f.target().Index
 
-	f.refine(itemPoeiraLac)
+	f.refine(itemPoeiraOri)
 
 	if f.target().Index != before {
 		t.Errorf("item index changed on failure: %d → %d", before, f.target().Index)
@@ -138,7 +139,7 @@ func TestRefinePityAccrues(t *testing.T) {
 	f := newRefineFixture(t, alwaysRate(0), nil)
 	f.e.Carry[1] = world.Item{Index: itemArmor}
 	for i := 0; i < 6; i++ {
-		f.refine(itemPoeiraLac)
+		f.refine(itemPoeiraOri)
 	}
 	if got := refine.Pity(f.target()); got == 0 {
 		t.Errorf("pity = 0 after 6 failures, want > 0")
@@ -160,6 +161,12 @@ func TestRefineGates(t *testing.T) {
 			name:   "Ori refuses an item already at +6",
 			dust:   itemPoeiraOri,
 			target: world.Item{Index: itemArmor, Effects: [3]world.Effect{{Effect: efSanc, Value: 6}}},
+			want:   NoticeCantRefineMore,
+		},
+		{
+			name:   "Lac explicitly refuses an item below +6",
+			dust:   itemPoeiraLac,
+			target: world.Item{Index: itemArmor, Effects: [3]world.Effect{{Effect: efSanc, Value: 5}}},
 			want:   NoticeCantRefineMore,
 		},
 		{
@@ -230,6 +237,21 @@ func TestRefineGates(t *testing.T) {
 	}
 }
 
+func TestRefineLacAccessoryCanReachTen(t *testing.T) {
+	f := newRefineFixture(t, alwaysRate(100), nil)
+	f.d.itemPos = map[int]int{itemAccessory: accessoryPosMask}
+	f.e.Carry[1] = world.Item{Index: itemAccessory, Effects: [3]world.Effect{{Effect: efSanc, Value: 9}}}
+
+	f.refine(itemPoeiraLac)
+
+	if got := refine.Level(f.target()); got != 10 {
+		t.Errorf("accessory level = %d, want 10 after Lac +9→+10", got)
+	}
+	if !f.e.Carry[0].Empty() {
+		t.Error("successful accessory refine did not consume Lac")
+	}
+}
+
 // Ori tops out at +6 even when the roll wins.
 func TestRefineOriCapsAtSix(t *testing.T) {
 	f := newRefineFixture(t, alwaysRate(100), nil)
@@ -245,7 +267,7 @@ func TestRefineOriCapsAtSix(t *testing.T) {
 // Lac tops out at +9.
 func TestRefineLacCapsAtNine(t *testing.T) {
 	f := newRefineFixture(t, alwaysRate(100), nil)
-	f.e.Carry[1] = world.Item{Index: itemArmor}
+	f.e.Carry[1] = world.Item{Index: itemArmor, Effects: [3]world.Effect{{Effect: efSanc, Value: 6}}}
 	for i := 0; i < 20; i++ {
 		f.refine(itemPoeiraLac)
 	}
@@ -331,7 +353,7 @@ func TestRefineRNGGolden(t *testing.T) {
 		{69, 2, 1, "roll 69 loses, pity roll 0 hits the window"},
 	}
 	for i, st := range steps {
-		f.refine(itemPoeiraLac)
+		f.refine(itemPoeiraOri)
 		if got := refine.Level(f.target()); got != st.wantLevel {
 			t.Errorf("step %d (%s): level = %d, want %d", i+1, st.note, got, st.wantLevel)
 		}
@@ -354,7 +376,7 @@ func TestRefineRNGGolden(t *testing.T) {
 func TestRefineOverTheWire(t *testing.T) {
 	db := newDB()
 	st := world.CharacterState{Slot: 0, Name: "Hero", X: 5, Y: 5, HP: 1000, MaxHP: 1000}
-	st.Carry[0] = world.Item{Index: itemPoeiraLac}
+	st.Carry[0] = world.Item{Index: itemPoeiraOri}
 	st.Carry[1] = world.Item{Index: itemArmor}
 	db.loadResult = st
 
@@ -434,7 +456,7 @@ func TestRefineEggHatches(t *testing.T) {
 	})
 	f.e.Carry[1] = world.Item{Index: egg}
 
-	f.refine(itemPoeiraLac)
+	f.refine(itemPoeiraOri)
 
 	if got := f.target().Index; got != egg+eggHatchAdd {
 		t.Fatalf("index = %d, want %d (hatched mount)", got, egg+eggHatchAdd)

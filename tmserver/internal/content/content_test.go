@@ -64,7 +64,7 @@ func TestLoadSancRate(t *testing.T) {
 		// gated adds a "PO 6 <rate>" line (issue #103).
 		{"PO 6 falls back to the compiled default", sancAnvilOri, 6, 100},
 		{"PO 7 falls back to the compiled default", sancAnvilOri, 7, 0},
-		{"PL 10 falls back to the compiled default", sancAnvilLac, 10, 0},
+		{"PL 10 from file", sancAnvilLac, 10, 10},
 
 		// The Âmago lines land on row 2. In the legacy they aliased onto row 0 and
 		// clobbered every PO rate above (CReadFiles.cpp:157); issue #103 fixed that,
