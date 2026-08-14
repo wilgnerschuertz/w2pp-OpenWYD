@@ -257,6 +257,9 @@ func (d *Dispatcher) combineItem(w *world.World, s *world.Session, h protocol.He
 	if fam.Name == "BlessedRefinement" {
 		d.broadcastBlessedRefinementSuccess(w, e, e.Carry[ipos])
 	}
+	if fam.Name == "ArchWeaponAdditional" {
+		d.broadcastArchWeaponAdditionalSuccess(w, e, e.Carry[ipos])
+	}
 	if fam.Cost > 0 {
 		d.sendEtc(w, s, e)
 	}
@@ -314,6 +317,24 @@ func (d *Dispatcher) broadcastBlessedRefinementSuccess(w *world.World, player *w
 		itemName = fmt.Sprintf("item %d", item.Index)
 	}
 	text := fmt.Sprintf("O Jogador %s refinou o item %s para +%d", player.Name, itemName, refine.Level(item))
+	var payload [128]byte
+	copy(payload[:], protocol.EncodeClientText(text))
+	w.ForEachPlaying(-1, func(target *world.Session, _ *world.Entity) {
+		w.SendTo(target, protocol.Header{Type: protocol.MsgMessagePanel, ID: 0}, payload[:])
+	})
+}
+
+// broadcastArchWeaponAdditionalSuccess announces a completed additional transfer
+// only after the destination item has been written back to the player's carry.
+func (d *Dispatcher) broadcastArchWeaponAdditionalSuccess(w *world.World, player *world.Entity, item world.Item) {
+	if player == nil {
+		return
+	}
+	itemName := d.itemNames[int(item.Index)]
+	if itemName == "" {
+		itemName = fmt.Sprintf("item %d", item.Index)
+	}
+	text := fmt.Sprintf("O Jogador %s passou adicional para a arma %s", player.Name, itemName)
 	var payload [128]byte
 	copy(payload[:], protocol.EncodeClientText(text))
 	w.ForEachPlaying(-1, func(target *world.Session, _ *world.Entity) {
