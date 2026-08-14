@@ -188,6 +188,40 @@ func ArchAdditionalResult(items []world.Item) world.Item {
 	return result
 }
 
+// MatchArchWeaponAdditional validates the C/D/E weapon additional transfer to
+// the corresponding first Arch weapon. The +9 material is any A..E equipment;
+// it is consumed but never changes the chance of the source weapon.
+func MatchArchWeaponAdditional(cat Catalog, items []world.Item) int {
+	if len(items) != 3 || refine.Level(items[0]) != 9 || refine.Level(items[1]) != 9 || refine.Level(items[2]) != 9 {
+		return 0
+	}
+	if !hasTransferableAddition(items[0]) {
+		return 0
+	}
+	target, chance := archWeaponAdditionalTarget(int(items[0].Index))
+	if target == 0 || int(items[1].Index) < target || int(items[1].Index) > target+3 {
+		return 0
+	}
+	material := int(items[2].Index)
+	if material <= 0 || cat.Pos[material] == 0 {
+		return 0
+	}
+	tier := itemAbility(cat, items[2], efItemLevel)
+	if tier < 1 || tier > 5 {
+		return 0
+	}
+	return chance
+}
+
+// ArchWeaponAdditionalResult preserves the destination identity, copies the
+// source's instance effects and resets the resulting Arch weapon to +7.
+func ArchWeaponAdditionalResult(items []world.Item) world.Item {
+	result := items[1]
+	result.Effects = items[0].Effects
+	refine.Set(&result, 7, 0)
+	return result
+}
+
 func archAdditionalTarget(source int) (target, chance int) {
 	switch {
 	case source >= 1644 && source <= 1646:
@@ -232,6 +266,94 @@ func archAdditionalTarget(source int) (target, chance int) {
 		return 1220 + (source - 1225), 45 // Mortal -> Flamejante
 	}
 	return 0, 0
+}
+
+// archWeaponAdditionalTarget is the approved C/D/E -> first Arch weapon
+// matrix. Every Anct template occupies four adjacent catalogue indices, one
+// for each jewel used when it was composed.
+func archWeaponAdditionalTarget(source int) (target, chance int) {
+	switch {
+	// Machado -> Balmung.
+	case indexInRanges(source, 2475, 2479):
+		return 2491, 20
+	case indexInRanges(source, 2483, 2487):
+		return 2491, 30
+	case indexInRanges(source, 3601):
+		return 2491, 35
+	// Arco -> Skytalos.
+	case indexInRanges(source, 2535, 2539):
+		return 2551, 20
+	case indexInRanges(source, 2543, 2547):
+		return 2551, 30
+	case indexInRanges(source, 3621):
+		return 2551, 35
+	// Garra -> Khyrius.
+	case indexInRanges(source, 2595, 2599):
+		return 2611, 20
+	case indexInRanges(source, 2603, 2607):
+		return 2611, 30
+	case indexInRanges(source, 3641):
+		return 2611, 35
+	// Lanca -> Gleipnir.
+	case indexInRanges(source, 2655, 2659):
+		return 2671, 20
+	case indexInRanges(source, 2663, 2667):
+		return 2671, 30
+	case indexInRanges(source, 3661):
+		return 2671, 35
+	// Espada -> Caliburn.
+	case indexInRanges(source, 2715, 2719):
+		return 2731, 20
+	case indexInRanges(source, 2723, 2727):
+		return 2731, 30
+	case indexInRanges(source, 3681):
+		return 2731, 35
+	// Cruz -> Hermai.
+	case indexInRanges(source, 2775, 2779):
+		return 2791, 20
+	case indexInRanges(source, 2783, 2787):
+		return 2791, 30
+	case indexInRanges(source, 3701):
+		return 2791, 35
+	// Cajado Foema -> Eirenus.
+	case indexInRanges(source, 2835, 2839):
+		return 2863, 20
+	case indexInRanges(source, 2843, 2847):
+		return 2863, 30
+	case indexInRanges(source, 3725):
+		return 2863, 35
+	// Cajado espiritual -> Neorion.
+	case indexInRanges(source, 2851):
+		return 2859, 20
+	case indexInRanges(source, 2855):
+		return 2859, 30
+	case indexInRanges(source, 3721):
+		return 2859, 35
+	// Lamina dupla -> Thrasytes.
+	case indexInRanges(source, 2879, 2883):
+		return 2895, 20
+	case indexInRanges(source, 2887, 2891):
+		return 2895, 30
+	case indexInRanges(source, 3761):
+		return 2895, 35
+	// Martelo -> Basileus.
+	case indexInRanges(source, 2919, 2923):
+		return 2935, 20
+	case indexInRanges(source, 2927, 2931):
+		return 2935, 30
+	case indexInRanges(source, 3781):
+		return 2935, 35
+	}
+	return 0, 0
+}
+
+func indexInRanges(index int, starts ...int) bool {
+	for _, start := range starts {
+		if index >= start && index <= start+3 {
+			return true
+		}
+	}
+	return false
 }
 
 // anctBoosterRate returns the contribution in tenths of one percent. Tier A..E

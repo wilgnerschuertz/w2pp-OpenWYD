@@ -184,3 +184,35 @@ func TestMatchArchAdditionalAndResult(t *testing.T) {
 		t.Errorf("Legionário transfer chance = %d, want 45", got)
 	}
 }
+
+func TestMatchArchWeaponAdditionalAndResult(t *testing.T) {
+	cat := Catalog{
+		Pos: map[int]int{801: 4},
+		Effects: map[int][]content.BaseEffect{
+			801: {{Eff: efItemLevel, Val: 1}},
+		},
+	}
+	source := world.Item{Index: 2543, Effects: [3]world.Effect{{Effect: efSanc, Value: 9}, {Effect: 2, Value: 30}, {Effect: 7, Value: 7}}}
+	target := world.Item{Index: 2551, Effects: [3]world.Effect{{Effect: efSanc, Value: 9}}}
+	material := world.Item{Index: 801, Effects: [3]world.Effect{{Effect: efSanc, Value: 9}}}
+	items := []world.Item{source, target, material}
+	if got := MatchArchWeaponAdditional(cat, items); got != 30 {
+		t.Fatalf("D weapon transfer chance = %d, want 30", got)
+	}
+	got := ArchWeaponAdditionalResult(items)
+	if got.Index != target.Index || refine.Level(got) != 7 || got.Effects[1] != source.Effects[1] || got.Effects[2] != source.Effects[2] {
+		t.Errorf("weapon transfer result = %+v, want Skytalos +7 with source additions", got)
+	}
+	items[0].Index = 2535 // Arco Mythril, C.
+	if got := MatchArchWeaponAdditional(cat, items); got != 20 {
+		t.Errorf("C weapon transfer chance = %d, want 20", got)
+	}
+	items[0].Index = 3621 // Arco Guardiao, E.
+	if got := MatchArchWeaponAdditional(cat, items); got != 35 {
+		t.Errorf("E weapon transfer chance = %d, want 35", got)
+	}
+	items[1].Index = 2791 // Hermai belongs to another family.
+	if got := MatchArchWeaponAdditional(cat, items); got != 0 {
+		t.Errorf("cross-family transfer chance = %d, want 0", got)
+	}
+}

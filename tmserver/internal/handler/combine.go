@@ -145,6 +145,9 @@ func (d *Dispatcher) combineItem(w *world.World, s *world.Session, h protocol.He
 	d.log.Info("combine rate evaluated", "conn", s.Conn, "family", fam.Name, "rate", rate, "tenths", fam.TenthsRate)
 	if rate == 0 {
 		// _NN_Wrong_Combination — inputs are NOT consumed.
+		if fam.Name == "ArchWeaponAdditional" {
+			d.sendPanelText(w, s, "Composição incorreta")
+		}
 		w.Send(s, protocol.MsgCombineComplete, parmPayload(combineInvalid))
 		return
 	}

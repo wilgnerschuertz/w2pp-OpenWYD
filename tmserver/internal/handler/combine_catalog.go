@@ -98,5 +98,18 @@ func DefaultCombineFamilies(cat combine.Catalog) map[protocol.Type]CombineFamily
 			ResultInput: func(_ []world.Item, _ func(int) int) int { return 1 },
 			Apply:       combine.ArchAdditionalResult,
 		},
+		protocol.MsgCombineItemShany: {
+			Name: "ArchWeaponAdditional",
+			Rate: func(items []world.Item) int {
+				return combine.MatchArchWeaponAdditional(cat, items)
+			},
+			Cost: 100_000_000,
+			FailureInputs: func([]world.Item) []int {
+				// Failure retains source and destination; only material and gold are lost.
+				return []int{2}
+			},
+			ResultInput: func(_ []world.Item, _ func(int) int) int { return 1 },
+			Apply:       combine.ArchWeaponAdditionalResult,
+		},
 	}
 }
