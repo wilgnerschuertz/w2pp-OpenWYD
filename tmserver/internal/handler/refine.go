@@ -317,6 +317,15 @@ func (d *Dispatcher) refineFail(w *world.World, s *world.Session, e *world.Entit
 	}
 
 	dst := t.item
+	if anvil == refine.Lac && level >= lacMaxSanc && d.lacExtendedTarget(*dst) {
+		// The high-risk accessory path must be rebuilt through Ori and Lac after
+		// every miss; pity cannot survive a complete reset.
+		refine.Set(dst, 0, 0)
+		d.sendPanelText(w, s, "Falha na refinacao: item retornou para +0.")
+		d.sendSlot(w, s, t.place, t.slot, *dst)
+		w.SaveCharacterAsync(s)
+		return
+	}
 	if blessed && level == 12 {
 		refine.Set(dst, 11, 0)
 		d.sendSlot(w, s, t.place, t.slot, *dst)

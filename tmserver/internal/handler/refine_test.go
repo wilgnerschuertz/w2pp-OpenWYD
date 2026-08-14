@@ -252,6 +252,30 @@ func TestRefineLacAccessoryCanReachTen(t *testing.T) {
 	}
 }
 
+func TestRefineLacAccessoryFailureResetsHighLevels(t *testing.T) {
+	for _, level := range []int{9, 10} {
+		f := newRefineFixture(t, alwaysRate(0), nil)
+		f.d.itemPos = map[int]int{itemAccessory: accessoryPosMask}
+		f.e.Carry[1] = world.Item{Index: itemAccessory}
+		if !refine.Bootstrap(&f.e.Carry[1]) {
+			t.Fatal("could not allocate EF_SANC for accessory")
+		}
+		refine.Set(&f.e.Carry[1], level, 3)
+
+		f.refine(itemPoeiraLac)
+
+		if got := refine.Level(f.target()); got != 0 {
+			t.Errorf("accessory level after failed +%d Lac = %d, want 0", level, got)
+		}
+		if got := refine.Pity(f.target()); got != 0 {
+			t.Errorf("accessory pity after +%d reset = %d, want 0", level, got)
+		}
+		if !f.e.Carry[0].Empty() {
+			t.Errorf("failed +%d accessory refine did not consume Lac", level)
+		}
+	}
+}
+
 // Ori tops out at +6 even when the roll wins.
 func TestRefineOriCapsAtSix(t *testing.T) {
 	f := newRefineFixture(t, alwaysRate(100), nil)
